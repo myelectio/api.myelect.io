@@ -4,63 +4,183 @@ import type { PrismaEnv } from "@/middlewares/prisma";
 
 const electionsApp = new Hono<AuthEnv & PrismaEnv>();
 electionsApp.get("/", async (c) => {
-	const prisma = c.get("prisma");
-	const elections = await prisma.election.findMany();
-	return c.json(elections);
+  const prisma = c.get("prisma");
+  const elections = await prisma.election.findMany();
+  return c.json(elections);
 });
 
-electionsApp.post("/", (c) => {
-	// TODO
-	return c.json({}, 400);
+electionsApp.post("/", async (c) => {
+  const prisma = c.get("prisma");
+  const body = await c.req.json();
+
+  if (!body.title || !body.description || !body.clubId) {
+    return c.json({ error: "title, description and clubId required" }, 400);
+  }
+
+  try {
+    const election = await prisma.election.create({
+      data: {
+        title: body.title,
+        description: body.description,
+        clubId: body.clubId,
+        startedAt: body.startedAt ? new Date(body.startedAt) : null,
+        endedAt: body.endedAt ? new Date(body.endedAt) : null,
+      },
+    });
+
+    return c.json(election, 201);
+  } catch (error) {
+    return c.json({ error: "Failed to create election" }, 400);
+  }
 });
+
+
 
 electionsApp.get("/:electionId", async (c) => {
-	const electionId = parseInt(c.req.param("electionId"), 10);
+  const electionId = parseInt(c.req.param("electionId"), 10);
 
-	const prisma = c.get("prisma");
-	const election = await prisma.election.findUnique({
-		where: {
-			id: electionId,
-		},
-	});
-	if (!election) return c.notFound();
+  const prisma = c.get("prisma");
+  const election = await prisma.election.findUnique({
+    where: {
+      id: electionId,
+    },
+  });
+  if (!election) return c.notFound();
 
-	return c.json(election);
+  return c.json(election);
 });
 
-electionsApp.put("/:electionId", (c) => {
-	// biome-ignore lint/correctness/noUnusedVariables: TODO
-	const electionId = parseInt(c.req.param("electionId"), 10);
+electionsApp.put("/:electionId", async (c) => {
+  const prisma = c.get("prisma");
+  const electionId = parseInt(c.req.param("electionId"), 10);
+  const body = await c.req.json();
 
-	// TODO
-	return c.json({}, 400);
+  const oldElection = await prisma.election.findUnique({
+    where: { id: electionId },
+  });
+
+  if (!oldElection) return c.notFound();
+
+  if (oldElection.startedAt) {
+    return c.json({ error: "Election already started and cannot be edited" }, 400);
+  }
+
+  const election = await prisma.election.update({
+    where: { id: electionId },
+    data: {
+      ...(body.title && { title: body.title }),
+      ...(body.description && { description: body.description }),
+    },
+  });
+
+  return c.json(election);
+});
+
+electionsApp.post("/:electionId/start", async (c) => {
+  const prisma = c.get("prisma");
+  const electionId = parseInt(c.req.param("electionId"), 10);
+
+  const election = await prisma.election.findUnique({
+    where: { id: electionId },
+  });
+
+  if (!election) return c.notFound();
+
+  if (election.startedAt) {
+    return c.json({ error: "Election already started" }, 400);
+  }
+
+  const updatedElection = await prisma.election.update({
+    where: { id: electionId },
+    data: {
+      startedAt: new Date(),
+    },
+  });
+
+  return c.json(updatedElection);
+});
+
+electionsApp.post("/:electionId/end", async (c) => {
+  const prisma = c.get("prisma");
+  const electionId = parseInt(c.req.param("electionId"), 10);
+
+  const election = await prisma.election.findUnique({
+    where: { id: electionId },
+  });
+
+  if (!election) return c.notFound();
+
+  if (!election.startedAt) {
+    return c.json({ error: "Election has not started yet" }, 400);
+  }
+
+  if (election.endedAt) {
+    return c.json({ error: "Election already ended" }, 400);
+  }
+
+  const updatedElection = await prisma.election.update({
+    where: { id: electionId },
+    data: {
+      endedAt: new Date(),
+    },
+  });
+
+  return c.json(updatedElection);
 });
 
 electionsApp.delete("/:electionId", async (c) => {
-	const electionId = parseInt(c.req.param("electionId"), 10);
+  const prisma = c.get("prisma");
+  const electionId = parseInt(c.req.param("electionId"), 10);
 
-	const prisma = c.get("prisma");
-	await prisma.election.delete({
-		where: {
-			id: electionId,
-		},
-	});
+  const election = await prisma.election.findUnique({
+    where: { id: electionId },
+    include: {
+      ballots: true,
+    },
+  });
 
-	return c.json({});
+  if (!election) return c.notFound();
+
+  if (election.ballots.length > 0) {
+    return c.json(
+      { error: "Cannot delete election with submitted ballots" },
+      400,
+    );
+  }
+
+  await prisma.election.delete({
+    where: { id: electionId },
+  });
+
+  return c.json({ message: "Election deleted" });
 });
 
-electionsApp.get("/:electionId/candidates", (c) => {
-	// biome-ignore lint/correctness/noUnusedVariables: TODO
-	const electionId = c.req.param("electionId");
+electionsApp.get("/:electionId/candidates", async (c) => {
+  const prisma = c.get("prisma");
+  const electionId = parseInt(c.req.param("electionId"), 10);
 
-	// TODO
-	return c.notFound();
+  const election = await prisma.election.findUnique({
+    where: {
+      id: electionId,
+    },
+    include: {
+      positions: {
+        include: {
+          candidates: true,
+        },
+      },
+    },
+  });
+
+  if (!election) return c.notFound();
+
+  return c.json(election);
 });
 
 electionsApp.post("/:electionId/ballots", (c) => {
-	const electionId = c.req.param("electionId");
-	// TODO
-	return c.json({}, 400);
+  const electionId = c.req.param("electionId");
+  // TODO
+  return c.json({}, 400);
 });
 
 export default electionsApp;

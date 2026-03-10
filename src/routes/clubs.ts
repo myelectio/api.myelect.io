@@ -9,11 +9,6 @@ clubsApp.get("/", async (c) => {
 	return c.json(clubs);
 });
 
-clubsApp.post("/", (c) => {
-	// TODO
-	return c.json({}, 400);
-});
-
 clubsApp.get("/:clubId", async (c) => {
 	const clubId = parseInt(c.req.param("clubId"), 10);
 
@@ -28,27 +23,46 @@ clubsApp.get("/:clubId", async (c) => {
 	return c.json(club);
 });
 
-clubsApp.put("/:clubId", (c) => {
-	// biome-ignore lint/correctness/noUnusedVariables: TODO
-	const clubId = c.req.param("clubId");
+clubsApp.put("/:clubId", async (c) => {
+	const clubId = parseInt(c.req.param("clubId"), 10);
+	const prisma = c.get("prisma");
 
-	// TODO
-	return c.json({}, 400);
+	const body = await c.req.json();
+
+	if (!body.name && !body.category) {
+		return c.json({error: "No fields to update."}, 400);
+	}
+
+	try {
+		const club = await prisma.club.update({
+		where: {id: clubId},
+		data: {
+			...(body.name && { name: body.name }),
+        	...(body.category && { category: body.category }),
+		}
+	})
+		return c.json(club);
+	} catch {
+		return c.notFound();
+	}
 });
 
 clubsApp.delete("/:clubId", async (c) => {
-	return c.json({}, 403);
+	// CASCADE DELETION
+	const clubId = parseInt(c.req.param("clubId"), 10);
+  	const prisma = c.get("prisma");
 
-	// const clubId = parseInt(c.req.param("clubId"), 10);
+	await prisma.clubMembership.deleteMany({
+  		where: { clubId: clubId }
+	});
 
-	// const prisma = c.get("prisma");
-	// await prisma.club.delete({
-	// 	where: {
-	// 		id: clubId,
-	// 	},
-	// });
+	await prisma.election.deleteMany({
+	where: { clubId: clubId }
+	});
 
-	// return c.json({});
+	await prisma.club.delete({
+	where: { id: clubId }
+	});
 });
 
 export default clubsApp;
