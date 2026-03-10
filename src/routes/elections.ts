@@ -49,4 +49,18 @@ electionsApp.delete("/:electionId", async (c) => {
 	return c.json({});
 });
 
+electionsApp.get("/:electionId/candidates", (c) => {
+	// biome-ignore lint/correctness/noUnusedVariables: TODO
+	const electionId = c.req.param("electionId");
+
+	// TODO
+	return c.notFound();
+});
+
+electionsApp.post("/:electionId/ballots", (c) => {
+	const electionId = c.req.param("electionId");
+	// TODO
+	return c.json({}, 400);
+});
+
 export default electionsApp;
