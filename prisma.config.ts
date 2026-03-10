@@ -8,6 +8,7 @@ export default defineConfig({
 		path: "prisma/migrations",
 	},
 	datasource: {
-		url: process.env.DATABASE_URL,
+		// biome-ignore lint/complexity/useLiteralKeys: ts(4111)
+		url: process.env["DATABASE_URL"] ?? "",
 	},
 });
