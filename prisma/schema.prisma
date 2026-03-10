@@ -95,6 +95,7 @@ model Election {
   description String
   startedAt   DateTime?          @map("started_at")
   endedAt     DateTime?          @map("ended_at")
+  archivedAt  DateTime?          @map("archived_at")
   club        Club               @relation(fields: [clubId], references: [id])
   clubId      Int                @map("club_id")
   ballots     Ballot[]
@@ -132,7 +133,7 @@ model Ballot {
   election    Election     @relation(fields: [electionId], references: [id])
   electionId  Int
   submittedAt DateTime?    @map("submitted_at")
-  votes BallotVote[]
+  votes       BallotVote[]
 
   @@map("ballots")
 }

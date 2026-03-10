@@ -7,7 +7,7 @@
 	"name": "api",
 	"main": "src/index.ts",
 	"compatibility_date": "2021-11-02",
-	"compatibility_flags": ["nodejs_compat"],
+	"compatibility_flags": ["nodejs_compat", "streams_enable_constructors"],
 	"d1_databases": [
 		{
 			"binding": "DATABASE",

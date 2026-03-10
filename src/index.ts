@@ -1,4 +1,5 @@
-import { Hono } from "hono";
+import { OpenAPIHono } from "@hono/zod-openapi";
+import { Scalar } from "@scalar/hono-api-reference";
 import { cors } from "hono/cors";
 import auth from "./middlewares/auth";
 import prisma from "./middlewares/prisma";
@@ -6,7 +7,7 @@ import clubsApp from "./routes/clubs";
 import electionsApp from "./routes/elections";
 import profileApp from "./routes/profile";
 
-const app = new Hono<{ Bindings: CloudflareBindings }>();
+const app = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
 app.use(
 	cors({
 		origin: [
@@ -19,8 +20,18 @@ app.use(
 		],
 	}),
 );
+app.get("/", (c) => c.redirect("/scalar"));
+app.doc("/doc", {
+	openapi: "3.0.0",
+	info: {
+		title: "MyElect.io",
+		version: /* @__PURE__ */ new Date().toISOString(),
+	},
+});
+app.get("/scalar", Scalar({ url: "/doc" }));
+
 app.use(prisma);
-app.use(auth);
+// app.use(auth);
 app.route("/clubs", clubsApp);
 app.route("/elections", electionsApp);
 app.route("/profile", profileApp);
