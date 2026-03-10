@@ -13,6 +13,7 @@
 		"prisma:generate": "prisma generate"
 	},
 	"dependencies": {
+		"@hono/zod-validator": "^0.7.6",
 		"@prisma/adapter-d1": "^7.4.2",
 		"@prisma/client": "^7.4.2",
 		"firebase": "^12.10.0",
