@@ -79,53 +79,55 @@ electionsApp.put("/:electionId", async (c) => {
 electionsApp.post("/:electionId/start", async (c) => {
   const prisma = c.get("prisma");
   const electionId = parseInt(c.req.param("electionId"), 10);
+  const body = await c.req.json();
 
-  const election = await prisma.election.findUnique({
-    where: { id: electionId },
-  });
-
+  const election = await prisma.election.findUnique({ where: { id: electionId } });
   if (!election) return c.notFound();
 
-  if (election.startedAt) {
-    return c.json({ error: "Election already started" }, 400);
-  }
+  const now = new Date();
 
-  const updatedElection = await prisma.election.update({
+  if (election.startedAt && (!election.endedAt || now < election.endedAt)) {
+    return c.json(
+      { error: "Election already started, start time cannot be changed." },
+      400
+    );
+  }
+  const startTime = body.startedAt ? new Date(body.startedAt) : now;
+
+  const updated = await prisma.election.update({
     where: { id: electionId },
-    data: {
-      startedAt: new Date(),
-    },
+    data: { startedAt: startTime },
   });
 
-  return c.json(updatedElection);
+  return c.json(updated);
 });
 
 electionsApp.post("/:electionId/end", async (c) => {
   const prisma = c.get("prisma");
   const electionId = parseInt(c.req.param("electionId"), 10);
+  const body = await c.req.json();
 
-  const election = await prisma.election.findUnique({
-    where: { id: electionId },
-  });
-
+  const election = await prisma.election.findUnique({ where: { id: electionId } });
   if (!election) return c.notFound();
 
+  const now = new Date();
+
   if (!election.startedAt) {
-    return c.json({ error: "Election has not started yet" }, 400);
+    return c.json({ error: "Election has not started; cannot set end time." }, 400);
   }
 
-  if (election.endedAt) {
-    return c.json({ error: "Election already ended" }, 400);
+  if (election.endedAt && now >= election.endedAt) {
+    return c.json({ error: "Election already ended." }, 400);
   }
 
-  const updatedElection = await prisma.election.update({
+  const endTime = body.endedAt ? new Date(body.endedAt) : now;
+
+  const updated = await prisma.election.update({
     where: { id: electionId },
-    data: {
-      endedAt: new Date(),
-    },
+    data: { endedAt: endTime },
   });
 
-  return c.json(updatedElection);
+  return c.json({ election: updated, type: body.endedAt ? "scheduled" : "instant" });
 });
 
 electionsApp.delete("/:electionId", async (c) => {
