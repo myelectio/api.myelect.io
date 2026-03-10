@@ -1,0 +1,100 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client"
+  output        = "../src/generated/prisma"
+  runtime       = "cloudflare"
+  compilerBuild = "small"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Course {
+  code            String           @id
+  title           String
+  type            String
+  courseOfferings CourseOffering[]
+  students        User[]
+
+  @@map("courses")
+}
+
+model CourseMode {
+  mode            String           @id
+  courseOfferings CourseOffering[]
+
+  @@map("course_modes")
+}
+
+model CourseLocation {
+  location        String           @id
+  courseOfferings CourseOffering[]
+
+  @@map("course_locations")
+}
+
+model CourseOffering {
+  code           String
+  course         Course         @relation(fields: [code], references: [code])
+  mode           String
+  courseMode     CourseMode     @relation(fields: [mode], references: [mode])
+  location       String
+  courseLocation CourseLocation @relation(fields: [location], references: [location])
+  students       User[]
+
+  @@id([code, mode, location])
+  @@map("course_offerings")
+}
+
+model User {
+  id              Int              @id
+  email           String           @unique
+  firstName       String           @map("first_name")
+  lastName        String           @map("last_name")
+  course          Course           @relation(fields: [courseCode], references: [code])
+  courseOffering  CourseOffering   @relation(fields: [courseCode, courseMode, courseLocation], references: [code, mode, location])
+  courseCode      String           @map("course_code")
+  courseMode      String           @map("course_mode")
+  courseLocation  String           @map("course_location")
+  courseStartDate DateTime         @map("course_start_date")
+  clubMemberships ClubMembership[]
+
+  @@map("students")
+}
+
+model Club {
+  id          Int              @id
+  name        String
+  category    String
+  memberships ClubMembership[]
+  elections   Election[]
+
+  @@map("clubs")
+}
+
+model ClubMembership {
+  club      Club @relation(fields: [clubId], references: [id])
+  clubId    Int  @map("club_id")
+  student   User @relation(fields: [studentId], references: [id])
+  studentId Int  @map("student_id")
+
+  @@id([clubId, studentId])
+  @@map("club_memberships")
+}
+
+model Election {
+  id          Int       @id @default(autoincrement())
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  title       String
+  description String
+  startedAt   DateTime? @map("started_at")
+  endedAt     DateTime? @map("ended_at")
+  club        Club      @relation(fields: [clubId], references: [id])
+  clubId      Int       @map("club_id")
+
+  @@map("elections")
+}

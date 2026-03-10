@@ -1,0 +1,25 @@
+/**
+ * For more details on how to configure Wrangler, refer to:
+ * https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "api",
+	"main": "src/index.ts",
+	"compatibility_date": "2021-11-02",
+	"compatibility_flags": ["nodejs_compat"],
+	"d1_databases": [
+		{
+			"binding": "DATABASE",
+			"database_name": "myelectio",
+			"database_id": "5bce003c-bd61-4fc5-b1bd-cc71fa429630"
+		}
+	],
+	"secrets_store_secrets": [
+		{
+			"binding": "FIREBASE_CONFIG",
+			"store_id": "45b61bee888a48c8a834f9740c5022a2",
+			"secret_name": "FIREBASE_CONFIG"
+		}
+	]
+}
