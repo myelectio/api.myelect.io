@@ -88,19 +88,18 @@ model ClubMembership {
 }
 
 model Election {
-  id               Int                @id @default(autoincrement())
-  createdAt        DateTime           @default(now()) @map("created_at")
-  updatedAt        DateTime           @updatedAt @map("updated_at")
-  title            String
-  description      String
-  scheduledStartAt DateTime?          @map("scheduled_start_at")
-  scheduledEndAt   DateTime?          @map("scheduled_end_at")
-  startedAt        DateTime?          @map("started_at")
-  endedAt          DateTime?          @map("ended_at")
-  club             Club               @relation(fields: [clubId], references: [id])
-  clubId           Int                @map("club_id")
-  ballots          Ballot[]
-  positions        ElectionPosition[]
+  id          Int                @id @default(autoincrement())
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+  title       String
+  description String
+  status       String             @default("pending") // pending | active | ended
+  startedAt   DateTime?          @map("started_at")
+  endedAt     DateTime?          @map("ended_at")
+  club        Club               @relation(fields: [clubId], references: [id])
+  clubId      Int                @map("club_id")
+  ballots     Ballot[]
+  positions   ElectionPosition[]
 
   @@map("elections")
 }

@@ -1,9 +1,7 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import { runElection, VotingError } from "../engine/engine";
-import { plurality } from "../engine/plurality"; 
-import { preferential } from "../engine/preferential"; 
-
-const CHECK_INTERVAL_MS = 30 * 1000;
+import { plurality } from "../engine/plurality";
+import { preferential } from "../engine/preferential";
 
 // ---------------------------
 // Status Helper
@@ -11,12 +9,9 @@ const CHECK_INTERVAL_MS = 30 * 1000;
 export type ElectionStatus = "pending" | "active" | "ended";
 
 export function getElectionStatus(election: {
-  startedAt: Date | null;
-  endedAt: Date | null;
+  status: string;
 }): ElectionStatus {
-  if (!election.startedAt) return "pending";
-  if (!election.endedAt) return "active";
-  return "ended";
+  return election.status as ElectionStatus;
 }
 
 // ---------------------------
@@ -31,33 +26,64 @@ function getVotingStrategy(votingType: string) {
 }
 
 // ---------------------------
-// Election Transitions
-// ---------------------------
-async function startElection(prisma: PrismaClient, electionId: number) {
-  await prisma.election.update({
-    where: { id: electionId },
-    data: { startedAt: new Date() },
-  });
-  console.log(`[scheduler] Election ${electionId} started`);
-  // TODO: notify voters
-}
-
-async function endElection(prisma: PrismaClient, electionId: number) {
-  await prisma.election.update({
-    where: { id: electionId },
-    data: { endedAt: new Date() },
-  });
-  console.log(`[scheduler] Election ${electionId} ended`);
-  await computeElectionResults(prisma, electionId);
-}
-
-// ---------------------------
 // Result Computation
 // ---------------------------
+async function persistElectionResults(
+  prisma: PrismaClient,
+  positionId: number,
+  result: Awaited<ReturnType<typeof runElection>>,
+): Promise<void> {
+  const existing = await prisma.electionResult.findUnique({
+    where: { positionId },
+  });
+
+  if (existing) {
+    console.warn(
+      `[scheduler] Result for position ${positionId} already exists, skipping`,
+    );
+    return;
+  }
+
+  await prisma.electionResult.create({
+    data: {
+      positionId,
+      exhaustedBallots: result.exhaustedBallots,
+      winners: {
+        create: result.winners.map((candidateId, i) => ({
+          positionId,
+          candidateId,
+          rank: i + 1,
+        })),
+      },
+      rounds: {
+        create: result.rounds.map((round, i) => ({
+          roundNumber: i + 1,
+          runoff: round.runoff ?? false,
+          tallies: {
+            create: round.tallies.map((tally) => ({
+              positionId,
+              candidateId: tally.candidateId,
+              count: tally.count,
+            })),
+          },
+          eliminated: {
+            create: round.eliminated.map((candidateId) => ({
+              positionId,
+              candidateId,
+            })),
+          },
+        })),
+      },
+    },
+  });
+
+  console.log(`[scheduler] Results persisted for position ${positionId}`);
+}
+
 async function computeElectionResults(
   prisma: PrismaClient,
   electionId: number,
-) {
+): Promise<void> {
   const election = await prisma.election.findUnique({
     where: { id: electionId },
     include: {
@@ -84,10 +110,7 @@ async function computeElectionResults(
         position.ballotVotes,
         { numWinners: position.winnersCount },
       );
-      console.log(
-        `[scheduler] Position ${position.id} winners: ${result.winners}`,
-      );
-      // TODO: persist result
+      await persistElectionResults(prisma, position.id, result);
     } catch (err) {
       if (err instanceof VotingError) {
         console.error(
@@ -106,62 +129,29 @@ async function computeElectionResults(
 // ---------------------------
 // Check Loop
 // ---------------------------
-async function checkElections(prisma: PrismaClient) {
-  if (checkElections.running) {
-    console.warn("[scheduler] Previous check still running, skipping");
-    return;
-  }
-  checkElections.running = true;
-
-  try {
-    const now = new Date();
-
-    const [toStart, toEnd] = await Promise.all([
-      prisma.election.findMany({
-        where: {
-          startedAt: null,
-          scheduledStartAt: { lte: now },
+async function checkElections(prisma: PrismaClient): Promise<void> {
+  // Find ended elections that have no results persisted yet
+  const unprocessed = await prisma.election.findMany({
+    where: {
+      status: "ended",
+      positions: {
+        every: {
+          result: null,
         },
-      }),
-      prisma.election.findMany({
-        where: {
-          startedAt: { not: null },
-          endedAt: null,
-          scheduledEndAt: { lte: now },
-        },
-      }),
-    ]);
+      },
+    },
+  });
 
-    await Promise.allSettled([
-      ...toStart.map((e) =>
-        startElection(prisma, e.id).catch((err) =>
-          console.error(`[scheduler] Failed to start election ${e.id}:`, err),
+  await Promise.allSettled(
+    unprocessed.map((e) =>
+      computeElectionResults(prisma, e.id).catch((err) =>
+        console.error(
+          `[scheduler] Failed to compute results for election ${e.id}:`,
+          err,
         ),
       ),
-      ...toEnd.map((e) =>
-        endElection(prisma, e.id).catch((err) =>
-          console.error(`[scheduler] Failed to end election ${e.id}:`, err),
-        ),
-      ),
-    ]);
-  } finally {
-    checkElections.running = false;
-  }
-}
-
-checkElections.running = false;
-
-// ---------------------------
-// Lifecycle
-// ---------------------------
-export function startScheduler(prisma: PrismaClient): () => void {
-  console.log("[scheduler] Started");
-  const interval = setInterval(() => checkElections(prisma), CHECK_INTERVAL_MS);
-
-  return () => {
-    clearInterval(interval);
-    console.log("[scheduler] Stopped");
-  };
+    ),
+  );
 }
 
 // ---------------------------
