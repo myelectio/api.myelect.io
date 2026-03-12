@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { BallotVote, ElectionCandidate } from "@/generated/prisma/client";
 import { runElection, VotingError } from "./engine";
 import { plurality } from "./plurality";
-import { rankedChoice } from "./preferential";
+import { preferential } from "./preferential";
 
 // ---------------------------
 // Mock Helpers
@@ -99,7 +99,7 @@ describe("runElection", () => {
       { ballotId: 4, candidateIds: [3, 2, 1] },
       { ballotId: 5, candidateIds: [3, 1, 2] },
     ]);
-    const result = runElection(rankedChoice, candidates, votes, {
+    const result = runElection(preferential, candidates, votes, {
       numWinners: 1,
     });
     expect(result.winners).toEqual([1]);
@@ -184,7 +184,7 @@ describe("plurality", () => {
 // ---------------------------
 // Ranked Choice (IRV / STV)
 // ---------------------------
-describe("rankedChoice", () => {
+describe("preferential", () => {
   test("should elect a winner with majority in the first round", () => {
     const votes = makeRankedVotes([
       { ballotId: 1, candidateIds: [1, 2, 3] },
@@ -193,7 +193,7 @@ describe("rankedChoice", () => {
       { ballotId: 4, candidateIds: [2, 3, 1] },
       { ballotId: 5, candidateIds: [3, 1, 2] },
     ]);
-    const { winners, rounds } = rankedChoice.computeResult(candidates, votes, {
+    const { winners, rounds } = preferential.computeResult(candidates, votes, {
       numWinners: 1,
     });
     expect(winners).toEqual([1]);
@@ -210,7 +210,7 @@ describe("rankedChoice", () => {
       { ballotId: 4, candidateIds: [2, 1, 3] },
       { ballotId: 5, candidateIds: [3, 2, 1] },
     ]);
-    const { winners } = rankedChoice.computeResult(candidates, votes, {
+    const { winners } = preferential.computeResult(candidates, votes, {
       numWinners: 1,
     });
     expect(winners).toEqual([2]);
@@ -247,7 +247,7 @@ describe("rankedChoice", () => {
       })),
       { ballotId: 19, candidateIds: [5] },
     ]);
-    const { winners } = rankedChoice.computeResult(stvCandidates, votes, {
+    const { winners } = preferential.computeResult(stvCandidates, votes, {
       numWinners: 3,
     });
     expect(winners.sort()).toEqual([1, 3, 4]);
@@ -261,7 +261,7 @@ describe("rankedChoice", () => {
       { ballotId: 3, candidateIds: [2, 1] },
       { ballotId: 4, candidateIds: [3] }, // exhausts after Charlie eliminated
     ]);
-    const { winners } = rankedChoice.computeResult(candidates, votes, {
+    const { winners } = preferential.computeResult(candidates, votes, {
       numWinners: 1,
     });
     expect(winners).toHaveLength(1);
@@ -274,7 +274,7 @@ describe("rankedChoice", () => {
       { ballotId: 3, candidateIds: [2, 1, 3] },
       { ballotId: 4, candidateIds: [3, 1, 2] },
     ]);
-    const { rounds } = rankedChoice.computeResult(candidates, votes, {
+    const { rounds } = preferential.computeResult(candidates, votes, {
       numWinners: 1,
     });
     const eliminatedPerRound = rounds.flatMap((r) => r.eliminated ?? []);
@@ -282,7 +282,7 @@ describe("rankedChoice", () => {
   });
 
   test("should return no winners if there are no votes", () => {
-    const { winners } = rankedChoice.computeResult(candidates, [], {
+    const { winners } = preferential.computeResult(candidates, [], {
       numWinners: 1,
     });
     expect(winners).toHaveLength(0);

@@ -1,4 +1,10 @@
-import { BallotVote, ElectionCandidate } from "@/generated/prisma/client";
+import {
+  BallotVote,
+  ElectionCandidate,
+  ElectionResult,
+  ElectionResultRound,
+  ElectionRoundTally,
+} from "@/generated/prisma/client";
 
 // ---------------------------
 // Errors
@@ -13,21 +19,20 @@ export class VotingError extends Error {
 // ---------------------------
 // Types
 // ---------------------------
-export type Tally = {
-  candidateId: ElectionCandidate["userId"];
-  count: number;
-};
 
-export type ElectionRound = {
+// Tally maps directly to ElectionRoundTally, omitting DB-specific fields
+export type Tally = Pick<ElectionRoundTally, "candidateId" | "count">;
+
+// Round maps to ElectionResultRound, omitting DB-specific fields
+export type Round = Pick<ElectionResultRound, "runoff"> & {
   tallies: Tally[];
-  eliminated?: ElectionCandidate["userId"][];
-  runoff?: boolean;
+  eliminated: ElectionCandidate["userId"][];
 };
 
-export type ElectionResult = {
+// Result maps to ElectionResult, omitting DB-specific fields
+export type Result = Pick<ElectionResult, "exhaustedBallots"> & {
   winners: ElectionCandidate["userId"][];
-  rounds: ElectionRound[];
-  exhaustedBallots: number;
+  rounds: Round[];
 };
 
 // ---------------------------
@@ -40,7 +45,7 @@ export interface VotingRule {
     config: {
       numWinners: number;
     },
-  ): ElectionResult;
+  ): Result;
 }
 
 // ---------------------------
@@ -67,7 +72,7 @@ export function runElection(
   config: {
     numWinners: number;
   },
-): ElectionResult {
+): Result {
   if (candidates.length === 0) throw new VotingError("No candidates provided");
   if (config.numWinners < 1) throw new VotingError("numWinners must be at least 1");
   if (config.numWinners > candidates.length) throw new VotingError("numWinners exceeds candidate count");

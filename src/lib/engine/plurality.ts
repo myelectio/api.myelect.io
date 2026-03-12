@@ -1,10 +1,10 @@
 import type { BallotVote, ElectionCandidate } from "@/generated/prisma/client";
 import {
-  type ElectionResult,
-  type ElectionRound,
-  seededRandom,
+  type Result,
+  type Round,
   type Tally,
   type VotingRule,
+  seededRandom,
 } from "./engine";
 
 const DEFAULT_SEED = "default-seed";
@@ -35,7 +35,7 @@ function resolveCountingRound(
   candidates: ElectionCandidate[],
   votes: BallotVote[],
   seats: number,
-  rounds: ElectionRound[],
+  rounds: Round[],
 ): ElectionCandidate["userId"][] {
   const leaderboard = allocateVotes(candidates, votes);
   const threshold = leaderboard[seats - 1]?.count ?? 0;
@@ -103,13 +103,13 @@ export const plurality: VotingRule = {
     candidates: ElectionCandidate[],
     votes: BallotVote[],
     config: { numWinners: number },
-  ): ElectionResult {
+  ): Result {
     if (votes.length === 0) {
       return { winners: [], rounds: [], exhaustedBallots: 0 };
     }
 
     const seats = config.numWinners ?? 1;
-    const rounds: ElectionRound[] = [];
+    const rounds: Round[] = [];
     const winners = resolveCountingRound(candidates, votes, seats, rounds);
 
     return { winners, rounds, exhaustedBallots: 0 };
