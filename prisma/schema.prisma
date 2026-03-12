@@ -93,6 +93,8 @@ model Election {
   updatedAt   DateTime           @updatedAt @map("updated_at")
   title       String
   description String
+  scheduledStartAt  DateTime?          @map("scheduled_start_at")
+  scheduledEndAt    DateTime?          @map("scheduled_end_at")
   startedAt   DateTime?          @map("started_at")
   endedAt     DateTime?          @map("ended_at")
   club        Club               @relation(fields: [clubId], references: [id])
@@ -104,12 +106,14 @@ model Election {
 }
 
 model ElectionPosition {
-  id          Int                 @id @default(autoincrement())
-  election    Election            @relation(fields: [electionId], references: [id])
-  electionId  Int                 @map("election_id")
-  title       String
-  candidates  ElectionCandidate[]
-  ballotVotes BallotVote[]
+  id           Int                 @id @default(autoincrement())
+  election     Election            @relation(fields: [electionId], references: [id])
+  electionId   Int                 @map("election_id")
+  title        String
+  winnersCount Int                 @default(1) @map("winners_count")
+  votingType   String              @default("plurality") @map("voting_type")
+  candidates   ElectionCandidate[]
+  ballotVotes  BallotVote[]
 
   @@map("election_positions")
 }

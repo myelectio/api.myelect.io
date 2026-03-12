@@ -193,7 +193,7 @@ function resolveCountingRound(
 // ---------------------------
 // Voting Rule
 // ---------------------------
-export const rankedChoice: VotingRule = {
+export const preferential: VotingRule = {
   computeResult(
     candidates: ElectionCandidate[],
     votes: BallotVote[],
@@ -223,5 +223,5 @@ export const rankedChoice: VotingRule = {
   },
 };
 
-export const irv = rankedChoice; // Instant-Runoff Voting (numWinners = 1)
-export const stv = rankedChoice; // Single Transferable Vote (numWinners > 1)
+export const irv = preferential; // Instant-Runoff Voting (numWinners = 1)
+export const stv = preferential; // Single Transferable Vote (numWinners > 1)
