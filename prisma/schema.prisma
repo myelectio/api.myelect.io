@@ -169,7 +169,7 @@ model ElectionResult {
   positionId       Int                   @unique @map("position_id")
   exhaustedBallots Int                   @map("exhausted_ballots")
   winners          ElectionWinner[]
-  rounds           ElectionResultRound[]
+  rounds           ElectionRound[]
 
   @@map("election_results")
 }
@@ -186,7 +186,7 @@ model ElectionWinner {
   @@map("election_winners")
 }
 
-model ElectionResultRound {
+model ElectionRound {
   id          Int                       @id @default(autoincrement())
   result      ElectionResult            @relation(fields: [resultId], references: [id])
   resultId    Int                       @map("result_id")
@@ -200,7 +200,7 @@ model ElectionResultRound {
 }
 
 model ElectionRoundTally {
-  round       ElectionResultRound @relation(fields: [roundId], references: [id])
+  round       ElectionRound @relation(fields: [roundId], references: [id])
   roundId     Int                 @map("round_id")
   candidate   ElectionCandidate   @relation(fields: [positionId, candidateId], references: [positionId, userId])
   positionId  Int                 @map("position_id")
@@ -212,7 +212,7 @@ model ElectionRoundTally {
 }
 
 model ElectionRoundEliminated {
-  round       ElectionResultRound @relation(fields: [roundId], references: [id])
+  round       ElectionRound @relation(fields: [roundId], references: [id])
   roundId     Int                 @map("round_id")
   candidate   ElectionCandidate   @relation(fields: [positionId, candidateId], references: [positionId, userId])
   positionId  Int                 @map("position_id")

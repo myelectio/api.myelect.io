@@ -2,7 +2,7 @@ import {
   BallotVote,
   ElectionCandidate,
   ElectionResult,
-  ElectionResultRound,
+  ElectionRound,
   ElectionRoundTally,
 } from "@/generated/prisma/client";
 
@@ -23,8 +23,8 @@ export class VotingError extends Error {
 // Tally maps directly to ElectionRoundTally, omitting DB-specific fields
 export type Tally = Pick<ElectionRoundTally, "candidateId" | "count">;
 
-// Round maps to ElectionResultRound, omitting DB-specific fields
-export type Round = Pick<ElectionResultRound, "runoff"> & {
+// Round maps to ElectionRound, omitting DB-specific fields
+export type Round = Pick<ElectionRound, "runoff"> & {
   tallies: Tally[];
   eliminated: ElectionCandidate["userId"][];
 };
