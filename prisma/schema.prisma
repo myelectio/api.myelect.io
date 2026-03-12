@@ -88,40 +88,47 @@ model ClubMembership {
 }
 
 model Election {
-  id          Int                @id @default(autoincrement())
-  createdAt   DateTime           @default(now()) @map("created_at")
-  updatedAt   DateTime           @updatedAt @map("updated_at")
-  title       String
-  description String
-  startedAt   DateTime?          @map("started_at")
-  endedAt     DateTime?          @map("ended_at")
-  archivedAt  DateTime?          @map("archived_at")
-  club        Club               @relation(fields: [clubId], references: [id])
-  clubId      Int                @map("club_id")
-  ballots     Ballot[]
-  positions   ElectionPosition[]
+  id               Int                @id @default(autoincrement())
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  title            String
+  description      String
+  scheduledStartAt DateTime?          @map("scheduled_start_at")
+  scheduledEndAt   DateTime?          @map("scheduled_end_at")
+  startedAt        DateTime?          @map("started_at")
+  endedAt          DateTime?          @map("ended_at")
+  club             Club               @relation(fields: [clubId], references: [id])
+  clubId           Int                @map("club_id")
+  ballots          Ballot[]
+  positions        ElectionPosition[]
 
   @@map("elections")
 }
 
 model ElectionPosition {
-  id          Int                 @id @default(autoincrement())
-  election    Election            @relation(fields: [electionId], references: [id])
-  electionId  Int                 @map("election_id")
-  title       String
-  candidates  ElectionCandidate[]
-  ballotVotes BallotVote[]
+  id           Int                 @id @default(autoincrement())
+  election     Election            @relation(fields: [electionId], references: [id])
+  electionId   Int                 @map("election_id")
+  title        String
+  winnersCount Int                 @default(1) @map("winners_count")
+  votingType   String              @default("plurality") @map("voting_type")
+  candidates   ElectionCandidate[]
+  ballotVotes  BallotVote[]
+  result       ElectionResult?
 
   @@map("election_positions")
 }
 
 model ElectionCandidate {
-  position    ElectionPosition @relation(fields: [positionId], references: [id])
-  positionId  Int              @map("position_id")
-  user        User             @relation(fields: [userId], references: [id])
-  userId      Int              @map("student_id")
-  manifesto   String
-  ballotVotes BallotVote[]
+  position     ElectionPosition          @relation(fields: [positionId], references: [id])
+  positionId   Int                       @map("position_id")
+  user         User                      @relation(fields: [userId], references: [id])
+  userId       Int                       @map("student_id")
+  manifesto    String
+  ballotVotes  BallotVote[]
+  wins         ElectionWinner[]
+  tallies      ElectionRoundTally[]
+  eliminations ElectionRoundEliminated[]
 
   @@id([positionId, userId])
   @@map("election_candidates")
@@ -153,4 +160,64 @@ model BallotVote {
   @@id([ballotId, positionId, candidateId])
   @@unique([ballotId, positionId, preference])
   @@map("ballot_votes")
+}
+
+model ElectionResult {
+  id               Int              @id @default(autoincrement())
+  createdAt        DateTime         @default(now()) @map("created_at")
+  position         ElectionPosition @relation(fields: [positionId], references: [id])
+  positionId       Int              @unique @map("position_id")
+  exhaustedBallots Int              @map("exhausted_ballots")
+  winners          ElectionWinner[]
+  rounds           ElectionRound[]
+
+  @@map("election_results")
+}
+
+model ElectionWinner {
+  result      ElectionResult    @relation(fields: [resultId], references: [id])
+  resultId    Int               @map("result_id")
+  candidate   ElectionCandidate @relation(fields: [positionId, candidateId], references: [positionId, userId])
+  positionId  Int               @map("position_id")
+  candidateId Int               @map("candidate_id")
+  rank        Int
+
+  @@id([resultId, candidateId])
+  @@map("election_winners")
+}
+
+model ElectionRound {
+  id          Int                       @id @default(autoincrement())
+  result      ElectionResult            @relation(fields: [resultId], references: [id])
+  resultId    Int                       @map("result_id")
+  roundNumber Int                       @map("round_number")
+  runoff      Boolean                   @default(false)
+  tallies     ElectionRoundTally[]
+  eliminated  ElectionRoundEliminated[]
+
+  @@unique([resultId, roundNumber])
+  @@map("election_result_rounds")
+}
+
+model ElectionRoundTally {
+  round       ElectionRound     @relation(fields: [roundId], references: [id])
+  roundId     Int               @map("round_id")
+  candidate   ElectionCandidate @relation(fields: [positionId, candidateId], references: [positionId, userId])
+  positionId  Int               @map("position_id")
+  candidateId Int               @map("candidate_id")
+  count       Int
+
+  @@id([roundId, candidateId])
+  @@map("election_round_tallies")
+}
+
+model ElectionRoundEliminated {
+  round       ElectionRound     @relation(fields: [roundId], references: [id])
+  roundId     Int               @map("round_id")
+  candidate   ElectionCandidate @relation(fields: [positionId, candidateId], references: [positionId, userId])
+  positionId  Int               @map("position_id")
+  candidateId Int               @map("candidate_id")
+
+  @@id([roundId, candidateId])
+  @@map("election_round_eliminated")
 }
