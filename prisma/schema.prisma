@@ -62,7 +62,7 @@ model User {
   courseStartDate    DateTime            @map("course_start_date")
   clubMemberships    ClubMembership[]
   electionCandidates ElectionCandidate[]
-  ballotVotes        BallotVote[]
+  ballots            Ballot[]
 
   @@map("students")
 }
@@ -116,11 +116,12 @@ model ElectionPosition {
 }
 
 model ElectionCandidate {
-  position   ElectionPosition @relation(fields: [positionId], references: [id])
-  positionId Int              @map("position_id")
-  user       User             @relation(fields: [userId], references: [id])
-  userId     Int              @map("student_id")
-  manifesto  String
+  position    ElectionPosition @relation(fields: [positionId], references: [id])
+  positionId  Int              @map("position_id")
+  user        User             @relation(fields: [userId], references: [id])
+  userId      Int              @map("student_id")
+  manifesto   String
+  ballotVotes BallotVote[]
 
   @@id([positionId, userId])
   @@map("election_candidates")
@@ -132,6 +133,8 @@ model Ballot {
   updatedAt   DateTime     @updatedAt @map("updated_at")
   election    Election     @relation(fields: [electionId], references: [id])
   electionId  Int
+  voter       User         @relation(fields: [voterId], references: [id])
+  voterId     Int
   submittedAt DateTime?    @map("submitted_at")
   votes       BallotVote[]
 
@@ -139,13 +142,15 @@ model Ballot {
 }
 
 model BallotVote {
-  ballot     Ballot           @relation(fields: [ballotId], references: [id])
-  ballotId   Int              @map("ballot_id")
-  position   ElectionPosition @relation(fields: [positionId], references: [id])
-  positionId Int              @map("position_id")
-  user       User             @relation(fields: [userId], references: [id])
-  userId     Int              @map("student_id")
+  ballot      Ballot            @relation(fields: [ballotId], references: [id])
+  ballotId    Int               @map("ballot_id")
+  position    ElectionPosition  @relation(fields: [positionId], references: [id])
+  positionId  Int               @map("position_id")
+  candidate   ElectionCandidate @relation(fields: [positionId, candidateId], references: [positionId, userId])
+  candidateId Int               @map("candidate_id")
+  preference  Int
 
-  @@id([ballotId, positionId, userId])
+  @@id([ballotId, positionId, candidateId])
+  @@unique([ballotId, positionId, preference])
   @@map("ballot_votes")
 }
