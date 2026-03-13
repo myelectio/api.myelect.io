@@ -93,7 +93,7 @@ model Election {
   updatedAt   DateTime           @updatedAt @map("updated_at")
   title       String
   description String
-  status       String             @default("pending") // pending | active | ended
+  status      ElectionStatus     @default(PENDING)
   startedAt   DateTime?          @map("started_at")
   endedAt     DateTime?          @map("ended_at")
   club        Club               @relation(fields: [clubId], references: [id])
@@ -104,18 +104,33 @@ model Election {
   @@map("elections")
 }
 
+enum ElectionStatus {
+  PENDING @map("pending")
+  ACTIVE  @map("active")
+  ENDED   @map("ended")
+
+  @@map("election_status")
+}
+
 model ElectionPosition {
   id           Int                 @id @default(autoincrement())
   election     Election            @relation(fields: [electionId], references: [id])
   electionId   Int                 @map("election_id")
   title        String
   winnersCount Int                 @default(1) @map("winners_count")
-  votingType   String              @default("plurality") @map("voting_type")
+  method       VotingMethod        @default(PLURALITY)
   candidates   ElectionCandidate[]
   ballotVotes  BallotVote[]
   result       ElectionResult?
 
   @@map("election_positions")
+}
+
+enum VotingMethod {
+  PREFERENTIAL @map("preferential")
+  PLURALITY    @map("plurality")
+
+  @@map("voting_method")
 }
 
 model ElectionCandidate {
