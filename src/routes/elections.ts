@@ -39,12 +39,6 @@ electionsApp.post("/", async (c) => {
         title: body.title,
         description: body.description,
         clubId: body.clubId,
-        scheduledStartAt: body.scheduledStartAt
-          ? new Date(body.scheduledStartAt)
-          : null,
-        scheduledEndAt: body.scheduledEndAt
-          ? new Date(body.scheduledEndAt)
-          : null,
       },
     });
     return c.json(election, 201);
@@ -92,12 +86,6 @@ electionsApp.put("/:electionId", async (c) => {
       data: {
         ...(body.title && { title: body.title }),
         ...(body.description && { description: body.description }),
-        ...(body.scheduledStartAt && {
-          scheduledStartAt: new Date(body.scheduledStartAt),
-        }),
-        ...(body.scheduledEndAt && {
-          scheduledEndAt: new Date(body.scheduledEndAt),
-        }),
       },
     });
     return c.json(updated);
@@ -132,12 +120,11 @@ electionsApp.delete("/:electionId", async (c) => {
 });
 
 // ---------------------------
-// Scheduling
+// State Transitions
 // ---------------------------
 electionsApp.post("/:electionId/start", async (c) => {
   const prisma = c.get("prisma");
   const electionId = parseInt(c.req.param("electionId"), 10);
-  const body = await c.req.json();
 
   const election = await prisma.election.findUnique({
     where: { id: electionId },
@@ -153,21 +140,19 @@ electionsApp.post("/:electionId/start", async (c) => {
     const updated = await prisma.election.update({
       where: { id: electionId },
       data: {
-        scheduledStartAt: body.scheduledStartAt
-          ? new Date(body.scheduledStartAt)
-          : new Date(),
+        status: "active",
+        startedAt: new Date(),
       },
     });
     return c.json(updated);
   } catch {
-    return c.json({ error: "Failed to schedule election start" }, 400);
+    return c.json({ error: "Failed to start election" }, 400);
   }
 });
 
 electionsApp.post("/:electionId/end", async (c) => {
   const prisma = c.get("prisma");
   const electionId = parseInt(c.req.param("electionId"), 10);
-  const body = await c.req.json();
 
   const election = await prisma.election.findUnique({
     where: { id: electionId },
@@ -186,17 +171,13 @@ electionsApp.post("/:electionId/end", async (c) => {
     const updated = await prisma.election.update({
       where: { id: electionId },
       data: {
-        scheduledEndAt: body.scheduledEndAt
-          ? new Date(body.scheduledEndAt)
-          : new Date(),
+        status: "ended",
+        endedAt: new Date(),
       },
     });
-    return c.json({
-      election: updated,
-      type: body.scheduledEndAt ? "scheduled" : "instant",
-    });
+    return c.json(updated);
   } catch {
-    return c.json({ error: "Failed to schedule election end" }, 400);
+    return c.json({ error: "Failed to end election" }, 400);
   }
 });
 
@@ -271,7 +252,10 @@ electionsApp.get("/:electionId/results", async (c) => {
 
   const status = getElectionStatus(election);
   if (status !== "ended") {
-    return c.json({ error: "Results are not available until election ends" }, 400);
+    return c.json(
+      { error: "Results are not available until election ends" },
+      400,
+    );
   }
 
   const results = await prisma.electionResult.findMany({
@@ -289,6 +273,13 @@ electionsApp.get("/:electionId/results", async (c) => {
       },
     },
   });
+
+  if (results.length === 0) {
+    return c.json(
+      { error: "Results are being computed, please try again shortly" },
+      202,
+    );
+  }
 
   return c.json(results);
 });
