@@ -31,9 +31,16 @@ app.doc("/doc", {
 app.get("/scalar", Scalar({ url: "/doc" }));
 
 app.use(prisma);
-// app.use(auth);
+app.use(auth);
 app.route("/clubs", clubsApp);
 app.route("/elections", electionsApp);
 app.route("/profile", profileApp);
 
-export default app;
+export default {
+	fetch: app.fetch,
+	async scheduled(
+		controller: ScheduledController,
+		env: CloudflareBindings,
+		ctx: ExecutionContext,
+	) {},
+};
