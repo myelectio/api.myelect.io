@@ -1,5 +1,5 @@
-import { ElectionStatus, VotingMethod } from "@api.myelect.io/database";
-import { VotingError } from "@/lib/engine/engine";
+import { BallotVote, ElectionStatus, VotingMethod } from "@api.myelect.io/database";
+import type { ContestedPosition } from "@/lib/engine/engine";
 import { Hono } from "hono";
 import { getElectionStatus } from "@/lib/scheduler/scheduler";
 import type { AuthEnv } from "@/middlewares/auth";
@@ -11,19 +11,15 @@ const electionsApp = new Hono<AuthEnv & PrismaEnv>();
 // Ballot Validation Helper
 // ---------------------------
 type VoteInput = {
-  positionId: number;
-  candidateId: number;
-  preference: number;
+  positionId: BallotVote["positionId"]; 
+  candidateId: BallotVote["candidateId"];
+  preference: BallotVote["preference"];
 };
 
-type PositionInput = {
-  id: number;
-  method: VotingMethod;
-  candidates: { userId: number }[];
-};
+type ValidationMode = "DRAFT" | "COMPLETE";
 
 function validateVotesForPosition(
-  position: PositionInput,
+  position: ContestedPosition,
   votes: VoteInput[],
 ): string | null {
   const positionVotes = votes.filter((v) => v.positionId === position.id);
@@ -68,14 +64,14 @@ function validateVotesForPosition(
 }
 
 function validateVotes(
-  positions: PositionInput[],
+  positions: ContestedPosition[],
   votes: VoteInput[],
-  strict: boolean, // strict = all positions required (submit), false = partial ok (PUT)
+  mode: ValidationMode, //PARTIAL for draft, COMPLETE for complete vote submittion
 ): string[] {
   const errors: string[] = [];
   for (const position of positions) {
     const hasVotes = votes.some((v) => v.positionId === position.id);
-    if (!strict && !hasVotes) continue;
+    if (mode === "DRAFT" && !hasVotes) continue;
     const error = validateVotesForPosition(position, votes);
     if (error) errors.push(error);
   }
@@ -467,14 +463,14 @@ electionsApp.put("/:electionId/ballots", async (c) => {
   }
 
   // Partial validation on PUT
-  const errors = validateVotes(election.positions, body.votes, false);
+  const errors = validateVotes(election.positions, body.votes, "DRAFT");
   if (errors.length > 0) {
     return c.json({ error: "Invalid votes", details: errors }, 400);
   }
 
   try {
     const updatedPositionIds = [
-      ...new Set<number>(body.votes.map((v: VoteInput) => v.positionId)),
+      ...new Set<BallotVote["positionId"]>(body.votes.map((v: VoteInput) => v.positionId)),
     ];
     const updated = await prisma.$transaction([
       prisma.ballotVote.deleteMany({
@@ -531,7 +527,7 @@ electionsApp.post("/:electionId/ballots/submit", async (c) => {
   }
 
   // Strict validation on submit — all positions must be complete
-  const errors = validateVotes(election.positions, ballot.votes, true);
+  const errors = validateVotes(election.positions, ballot.votes, "COMPLETE");
   if (errors.length > 0) {
     return c.json({ error: "Invalid ballot", details: errors }, 400);
   }

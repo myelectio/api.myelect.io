@@ -188,7 +188,6 @@ model ElectionResult {
   createdAt        DateTime         @default(now()) @map("created_at")
   position         ElectionPosition @relation(fields: [positionId], references: [id])
   positionId       Int              @unique @map("position_id")
-  exhaustedBallots Int              @map("exhausted_ballots")
   winners          ElectionWinner[]
   rounds           ElectionRound[]
 

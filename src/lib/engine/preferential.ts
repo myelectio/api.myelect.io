@@ -1,4 +1,4 @@
-import type { BallotVote, ElectionCandidate } from "@api.myelect.io/database";
+import type { BallotVote, ElectionCandidate, ElectionPosition } from "@api.myelect.io/database";
 import {
 	type Result,
 	type Round,
@@ -22,12 +22,12 @@ type ActiveBallot = {
 // ---------------------------
 // Helpers
 // ---------------------------
-function computeQuota(totalVotes: number, seats: number): number {
-	return Math.floor(totalVotes / (seats + 1)) + 1;
+function computeQuota(totalVotes: number, winnersCount: ElectionPosition["winnersCount"]): number {
+	return Math.floor(totalVotes / (winnersCount + 1)) + 1;
 }
 
 function buildActiveBallotsFromVotes(votes: BallotVote[]): ActiveBallot[] {
-	const ballotMap = new Map<number, BallotVote[]>();
+	const ballotMap = new Map<BallotVote["ballotId"], BallotVote[]>();
 	for (const vote of votes) {
 		const votesByBallotId = ballotMap.get(vote.ballotId) ?? [];
 		if (!votesByBallotId.length) ballotMap.set(vote.ballotId, votesByBallotId);
@@ -71,16 +71,15 @@ function allocateVotes(
 function resolveCountingRound(
 	candidates: Set<CandidateId>,
 	ballots: ActiveBallot[],
-	seats: number,
+	winnersCount: ElectionPosition["winnersCount"],
 	rounds: Round[],
 	confirmedWinners: CandidateId[] = [],
-	exhaustedBallots: { count: number } = { count: 0 },
 ): CandidateId[] {
-	if (confirmedWinners.length >= seats || candidates.size === 0)
+	if (confirmedWinners.length >= winnersCount || candidates.size === 0)
 		return confirmedWinners;
 
-	// Elect all remaining if they fit exactly in remaining seats
-	const remainingSeats = seats - confirmedWinners.length;
+	// Elect all remaining if they fit exactly in remaining winnersCount
+	const remainingSeats = winnersCount - confirmedWinners.length;
 	if (candidates.size <= remainingSeats) {
 		rounds.push({
 			tallies: Array.from(candidates).map((c) => ({
@@ -103,7 +102,7 @@ function resolveCountingRound(
 		.toSorted((a, b) => b.count - a.count);
 
 	const totalVotes = tallies.reduce((sum, t) => sum + t.count, 0);
-	const quota = computeQuota(totalVotes, seats);
+	const quota = computeQuota(totalVotes, winnersCount);
 
 	// ---------------------------
 	// Election Phase
@@ -135,10 +134,9 @@ function resolveCountingRound(
 		return resolveCountingRound(
 			candidates,
 			ballots,
-			seats,
+			winnersCount,
 			rounds,
 			confirmedWinners,
-			exhaustedBallots,
 		);
 	}
 
@@ -184,7 +182,6 @@ function resolveCountingRound(
 				confirmedWinners.length + 1,
 				rounds,
 				confirmedWinners,
-				exhaustedBallots,
 			);
 		}
 	} else {
@@ -198,10 +195,9 @@ function resolveCountingRound(
 	return resolveCountingRound(
 		candidates,
 		ballots,
-		seats,
+		winnersCount,
 		rounds,
 		confirmedWinners,
-		exhaustedBallots,
 	);
 }
 
@@ -212,15 +208,14 @@ export const preferential: VotingRule = {
 	computeResult(
 		candidates: ElectionCandidate[],
 		votes: BallotVote[],
-		config: { numWinners: number },
+		config: { winnersCount: ElectionPosition["winnersCount"] },
 	): Result {
 		if (votes.length === 0) {
-			return { winners: [], rounds: [], exhaustedBallots: 0 };
+			return { winners: [], rounds: [] };
 		}
 
-		const seats = config.numWinners ?? 1;
+		const winnersCount = config.winnersCount ?? 1;
 		const rounds: Round[] = [];
-		const exhaustedBallots = { count: 0 };
 
 		const candidateSet = new Set(candidates.map((c) => c.userId));
 		const ballots = buildActiveBallotsFromVotes(votes);
@@ -228,15 +223,14 @@ export const preferential: VotingRule = {
 		const winners = resolveCountingRound(
 			candidateSet,
 			ballots,
-			seats,
+			winnersCount,
 			rounds,
 			[],
-			exhaustedBallots,
 		);
 
-		return { winners, rounds, exhaustedBallots: exhaustedBallots.count };
+		return { winners, rounds };
 	},
 };
 
-export const irv = preferential; // Instant-Runoff Voting (numWinners = 1)
-export const stv = preferential; // Single Transferable Vote (numWinners > 1)
+export const irv = preferential; // Instant-Runoff Voting (winnersCount = 1)
+export const stv = preferential; // Single Transferable Vote (winnersCount > 1)

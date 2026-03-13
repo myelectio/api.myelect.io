@@ -1,4 +1,4 @@
-import type { BallotVote, ElectionCandidate } from "@api.myelect.io/database";
+import type { BallotVote, ElectionCandidate, ElectionPosition } from "@api.myelect.io/database";
 import {
 	type Result,
 	type Round,
@@ -13,7 +13,7 @@ function allocateVotes(
 	candidates: ElectionCandidate[],
 	votes: BallotVote[],
 ): Tally[] {
-	const tallies = new Map<ElectionCandidate["userId"], number>();
+	const tallies = new Map<ElectionCandidate["userId"], Tally["count"]>();
 	for (const { userId } of candidates) tallies.set(userId, 0);
 
 	for (const vote of votes.filter((v) => v.preference === 1)) {
@@ -34,19 +34,19 @@ function allocateVotes(
 function resolveCountingRound(
 	candidates: ElectionCandidate[],
 	votes: BallotVote[],
-	seats: number,
+	winnersCount: ElectionPosition["winnersCount"],
 	rounds: Round[],
 ): ElectionCandidate["userId"][] {
 	const leaderboard = allocateVotes(candidates, votes);
-	const threshold = leaderboard[seats - 1]?.count ?? 0;
+	const threshold = leaderboard[winnersCount - 1]?.count ?? 0;
 
 	const confirmedWinners = leaderboard
-		.slice(0, seats)
+		.slice(0, winnersCount)
 		.filter((t) => t.count > threshold)
 		.map((t) => t.candidateId);
 
 	const contestedCandidates = leaderboard.filter((t) => t.count === threshold);
-	const openSeats = seats - confirmedWinners.length;
+	const openSeats = winnersCount - confirmedWinners.length;
 	const isTie = contestedCandidates.length > openSeats;
 
 	rounds.push({ tallies: leaderboard, eliminated: [], runoff: isTie });
@@ -102,16 +102,16 @@ export const plurality: VotingRule = {
 	computeResult(
 		candidates: ElectionCandidate[],
 		votes: BallotVote[],
-		config: { numWinners: number },
+		config: { winnersCount: ElectionPosition["winnersCount"] },
 	): Result {
 		if (votes.length === 0) {
-			return { winners: [], rounds: [], exhaustedBallots: 0 };
+			return { winners: [], rounds: [] };
 		}
 
-		const seats = config.numWinners ?? 1;
+		const winnersCount = config.winnersCount ?? 1;
 		const rounds: Round[] = [];
-		const winners = resolveCountingRound(candidates, votes, seats, rounds);
+		const winners = resolveCountingRound(candidates, votes, winnersCount, rounds);
 
-		return { winners, rounds, exhaustedBallots: 0 };
+		return { winners, rounds };
 	},
 };

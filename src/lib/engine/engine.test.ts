@@ -63,20 +63,20 @@ const candidates = [alice, bob, charlie, david];
 describe("runElection", () => {
 	test("should throw if no candidates provided", () => {
 		const votes = makePluralityVotes([{ ballotId: 1, candidateId: 1 }]);
-		expect(() => runElection(plurality, [], votes, { numWinners: 1 })).toThrow(
+		expect(() => runElection(plurality, [], votes, { winnersCount: 1 })).toThrow(
 			VotingError,
 		);
 	});
 
-	test("should throw if numWinners is less than 1", () => {
+	test("should throw if winnersCount is less than 1", () => {
 		expect(() =>
-			runElection(plurality, candidates, [], { numWinners: 0 }),
+			runElection(plurality, candidates, [], { winnersCount: 0 }),
 		).toThrow(VotingError);
 	});
 
-	test("should throw if numWinners exceeds candidate count", () => {
+	test("should throw if winnersCount exceeds candidate count", () => {
 		expect(() =>
-			runElection(plurality, candidates, [], { numWinners: 5 }),
+			runElection(plurality, candidates, [], { winnersCount: 5 }),
 		).toThrow(VotingError);
 	});
 
@@ -87,7 +87,7 @@ describe("runElection", () => {
 			{ ballotId: 3, candidateId: 2 },
 			{ ballotId: 4, candidateId: 3 },
 		]);
-		const result = runElection(plurality, candidates, votes, { numWinners: 1 });
+		const result = runElection(plurality, candidates, votes, { winnersCount: 1 });
 		expect(result.winners).toEqual([1]);
 	});
 
@@ -100,7 +100,7 @@ describe("runElection", () => {
 			{ ballotId: 5, candidateIds: [3, 1, 2] },
 		]);
 		const result = runElection(preferential, candidates, votes, {
-			numWinners: 1,
+			winnersCount: 1,
 		});
 		expect(result.winners).toEqual([1]);
 	});
@@ -118,7 +118,7 @@ describe("plurality", () => {
 			{ ballotId: 4, candidateId: 3 },
 		]);
 		const { winners } = plurality.computeResult(candidates, votes, {
-			numWinners: 1,
+			winnersCount: 1,
 		});
 		expect(winners).toEqual([1]);
 	});
@@ -132,7 +132,7 @@ describe("plurality", () => {
 			{ ballotId: 5, candidateId: 3 },
 		]);
 		const { winners } = plurality.computeResult(candidates, votes, {
-			numWinners: 2,
+			winnersCount: 2,
 		});
 		expect(winners.sort()).toEqual([1, 2]);
 	});
@@ -143,7 +143,7 @@ describe("plurality", () => {
 			{ ballotId: 2, candidateId: 2 },
 		]);
 		const { winners, rounds } = plurality.computeResult(candidates, votes, {
-			numWinners: 1,
+			winnersCount: 1,
 		});
 		expect(winners).toHaveLength(1);
 		expect(rounds.length).toBeGreaterThanOrEqual(2);
@@ -157,27 +157,16 @@ describe("plurality", () => {
 			{ ballotId: 3, candidateId: 3 },
 		]);
 		const { winners } = plurality.computeResult(candidates, votes, {
-			numWinners: 2,
+			winnersCount: 2,
 		});
 		expect(winners).toHaveLength(2);
 	});
 
 	test("should return no winners if there are no votes", () => {
 		const { winners } = plurality.computeResult(candidates, [], {
-			numWinners: 1,
+			winnersCount: 1,
 		});
 		expect(winners).toHaveLength(0);
-	});
-
-	test("exhaustedBallots should always be 0 for plurality", () => {
-		const votes = makePluralityVotes([
-			{ ballotId: 1, candidateId: 1 },
-			{ ballotId: 2, candidateId: 2 },
-		]);
-		const { exhaustedBallots } = plurality.computeResult(candidates, votes, {
-			numWinners: 1,
-		});
-		expect(exhaustedBallots).toBe(0);
 	});
 });
 
@@ -194,7 +183,7 @@ describe("preferential", () => {
 			{ ballotId: 5, candidateIds: [3, 1, 2] },
 		]);
 		const { winners, rounds } = preferential.computeResult(candidates, votes, {
-			numWinners: 1,
+			winnersCount: 1,
 		});
 		expect(winners).toEqual([1]);
 		expect(rounds).toHaveLength(1);
@@ -211,7 +200,7 @@ describe("preferential", () => {
 			{ ballotId: 5, candidateIds: [3, 2, 1] },
 		]);
 		const { winners } = preferential.computeResult(candidates, votes, {
-			numWinners: 1,
+			winnersCount: 1,
 		});
 		expect(winners).toEqual([2]);
 	});
@@ -248,7 +237,7 @@ describe("preferential", () => {
 			{ ballotId: 19, candidateIds: [5] },
 		]);
 		const { winners } = preferential.computeResult(stvCandidates, votes, {
-			numWinners: 3,
+			winnersCount: 3,
 		});
 		expect(winners.sort()).toEqual([1, 3, 4]);
 	});
@@ -262,7 +251,7 @@ describe("preferential", () => {
 			{ ballotId: 4, candidateIds: [3] }, // exhausts after Charlie eliminated
 		]);
 		const { winners } = preferential.computeResult(candidates, votes, {
-			numWinners: 1,
+			winnersCount: 1,
 		});
 		expect(winners).toHaveLength(1);
 	});
@@ -275,7 +264,7 @@ describe("preferential", () => {
 			{ ballotId: 4, candidateIds: [3, 1, 2] },
 		]);
 		const { rounds } = preferential.computeResult(candidates, votes, {
-			numWinners: 1,
+			winnersCount: 1,
 		});
 		const eliminatedPerRound = rounds.flatMap((r) => r.eliminated ?? []);
 		expect(eliminatedPerRound.length).toBeGreaterThan(0);
@@ -283,7 +272,7 @@ describe("preferential", () => {
 
 	test("should return no winners if there are no votes", () => {
 		const { winners } = preferential.computeResult(candidates, [], {
-			numWinners: 1,
+			winnersCount: 1,
 		});
 		expect(winners).toHaveLength(0);
 	});

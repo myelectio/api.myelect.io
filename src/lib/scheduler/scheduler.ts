@@ -52,7 +52,6 @@ async function persistElectionResults(
 	await prisma.electionResult.create({
 		data: {
 			positionId,
-			exhaustedBallots: result.exhaustedBallots,
 			winners: {
 				create: result.winners.map((candidateId, i) => ({
 					positionId,
@@ -113,7 +112,7 @@ async function computeElectionResults(
 				strategy,
 				position.candidates,
 				position.ballotVotes,
-				{ numWinners: position.winnersCount },
+				{ winnersCount: position.winnersCount },
 			);
 			await persistElectionResults(prisma, position.id, result);
 		} catch (err) {

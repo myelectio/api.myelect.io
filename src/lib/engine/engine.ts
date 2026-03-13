@@ -1,6 +1,7 @@
 import {
   BallotVote,
   ElectionCandidate,
+  ElectionPosition,
   ElectionResult,
   ElectionRound,
   ElectionRoundTally,
@@ -31,15 +32,15 @@ export type Round = Pick<ElectionRound, "runoff"> & {
 };
 
 // Result maps to ElectionResult, omitting DB-specific fields
-export type Result = Pick<ElectionResult, "exhaustedBallots"> & {
+export type Result = {
   winners: ElectionCandidate["userId"][];
   rounds: Round[];
 };
 
-export type PositionValidationInput = {
-  id: number;
+export type ContestedPosition = {
+  id: ElectionPosition["id"];
   method: VotingMethod;
-  candidates: { userId: number }[];
+  candidates: { userId: ElectionCandidate["userId"] }[];
 };
 
 // ---------------------------
@@ -50,7 +51,7 @@ export interface VotingRule {
     candidates: ElectionCandidate[],
     votes: BallotVote[],
     config: {
-      numWinners: number;
+      winnersCount: ElectionPosition["winnersCount"];
     },
   ): Result;
 }
@@ -59,7 +60,7 @@ export interface VotingRule {
 // Ballot Validation
 // ---------------------------
 export function validateBallots(
-  positions: PositionValidationInput[],
+  positions: ContestedPosition[],
   votes: BallotVote[],
 ): void {
   for (const position of positions) {
@@ -77,7 +78,7 @@ export function validateBallots(
 
     if (position.method === VotingMethod.PLURALITY) {
       // No duplicate candidates per position per ballot
-      const ballotGroups = new Map<number, BallotVote[]>();
+      const ballotGroups = new Map<BallotVote["ballotId"], BallotVote[]>();
       for (const vote of positionVotes) {
         if (!ballotGroups.has(vote.ballotId))
           ballotGroups.set(vote.ballotId, []);
@@ -100,7 +101,7 @@ export function validateBallots(
 
     if (position.method === VotingMethod.PREFERENTIAL) {
       // Preferences must be sequential starting from 1 with no gaps per ballot
-      const ballotGroups = new Map<number, BallotVote[]>();
+      const ballotGroups = new Map<BallotVote["ballotId"], BallotVote[]>();
       for (const vote of positionVotes) {
         if (!ballotGroups.has(vote.ballotId))
           ballotGroups.set(vote.ballotId, []);
@@ -145,14 +146,14 @@ export function runElection(
   candidates: ElectionCandidate[],
   votes: BallotVote[],
   config: {
-    numWinners: number;
+    winnersCount: ElectionPosition["winnersCount"];
   },
 ): Result {
   if (candidates.length === 0) throw new VotingError("No candidates provided");
-  if (config.numWinners < 1)
-    throw new VotingError("numWinners must be at least 1");
-  if (config.numWinners > candidates.length)
-    throw new VotingError("numWinners exceeds candidate count");
+  if (config.winnersCount < 1)
+    throw new VotingError("winnersCount must be at least 1");
+  if (config.winnersCount > candidates.length)
+    throw new VotingError("winnersCount exceeds candidate count");
 
   return strategy.computeResult(candidates, votes, config);
 }
