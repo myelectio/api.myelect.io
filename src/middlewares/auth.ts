@@ -15,9 +15,7 @@ const getFirebaseApp = async (
 	env: CloudflareBindings,
 	authIdToken?: string,
 ) => {
-	const FIREBASE_CONFIG = await env.FIREBASE_CONFIG.get();
-	console.log("FIREBASE_CONFIG", FIREBASE_CONFIG);
-	const firebaseConfig: FirebaseOptions = JSON.parse(FIREBASE_CONFIG);
+	const firebaseConfig: FirebaseOptions = JSON.parse(env.FIREBASE_CONFIG);
 	const firebaseApp = initializeServerApp(
 		firebaseConfig,
 		authIdToken != null ? { authIdToken } : undefined,

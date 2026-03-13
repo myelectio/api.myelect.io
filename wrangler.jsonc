@@ -15,11 +15,10 @@
 			"database_id": "5bce003c-bd61-4fc5-b1bd-cc71fa429630"
 		}
 	],
-	"secrets_store_secrets": [
-		{
-			"binding": "FIREBASE_CONFIG",
-			"store_id": "45b61bee888a48c8a834f9740c5022a2",
-			"secret_name": "FIREBASE_CONFIG"
-		}
-	]
+	"secrets": {
+		"required": ["FIREBASE_CONFIG"]
+	},
+	"triggers": {
+		"crons": ["* * * * *"]
+	}
 }
