@@ -285,9 +285,225 @@ electionsApp.get("/:electionId/results", async (c) => {
 // ---------------------------
 // Ballots
 // ---------------------------
-electionsApp.post("/:electionId/ballots", (c) => {
-	// TODO
-	return c.json({ error: "Not implemented" }, 501);
+
+
+// Fetch current user's ballot with votes
+electionsApp.get("/elections/:electionId/ballots", async (c) => {
+  const prisma = c.get("prisma");
+  const user = c.get("user");
+  const electionId = parseInt(c.req.param("electionId"), 10);
+
+  const ballot = await prisma.ballot.findFirst({
+    where: { electionId, voterId: user.id },
+    include: {
+      votes: {
+        orderBy: [{ positionId: "asc" }, { preference: "asc" }],
+      },
+    },
+  });
+
+  if (!ballot) return c.notFound();
+
+  return c.json(ballot);
+});
+
+
+// Create a draft ballot for the current user
+electionsApp.post("/elections/:electionId/ballots", async (c) => {
+  const prisma = c.get("prisma");
+  const user = c.get("user");
+  const electionId = parseInt(c.req.param("electionId"), 10);
+
+  const election = await prisma.election.findUnique({
+	where: { id: electionId },
+	include: {
+	  positions: true,
+	  club: {
+		include: {
+		  memberships: { where: { studentId: user.id } },
+		},
+	  },
+	},
+  });
+
+  if (!election) return c.notFound();
+
+  // Must be a club member to vote
+  if (election.club.memberships.length === 0) {
+	return c.json({ error: "You are not a member of this club" }, 403);
+  }
+
+  const status = getElectionStatus(election);
+  if (status !== ElectionStatus.ACTIVE) {
+	return c.json({ error: "Election is not active" }, 400);
+  }
+
+  // Check for existing ballot
+  const existing = await prisma.ballot.findFirst({
+	where: { electionId, voterId: user.id },
+  });
+  if (existing) {
+	return c.json({ error: "Ballot already exists" }, 409);
+  }
+
+  try {
+	const ballot = await prisma.ballot.create({
+	  data: {
+		electionId,
+		voterId: user.id,
+	  },
+	  include: { votes: true },
+	});
+	return c.json(ballot, 201);
+  } catch {
+	return c.json({ error: "Failed to create ballot" }, 400);
+  }
+});
+
+// Update draft votes on current user's ballot
+electionsApp.put("/elections/:electionId/ballots", async (c) => {
+  const prisma = c.get("prisma");
+  const user = c.get("user");
+  const electionId = parseInt(c.req.param("electionId"), 10);
+  const body = await c.req.json();
+
+  // votes: { positionId, candidateId, preference }[]
+  if (!Array.isArray(body.votes)) {
+	return c.json({ error: "votes must be an array" }, 400);
+  }
+
+  const election = await prisma.election.findUnique({
+	where: { id: electionId },
+	include: { positions: { include: { candidates: true } } },
+  });
+  if (!election) return c.notFound();
+
+  const status = getElectionStatus(election);
+  if (status !== ElectionStatus.ACTIVE) {
+	return c.json({ error: "Election is not active" }, 400);
+  }
+
+  const ballot = await prisma.ballot.findFirst({
+	where: { electionId, voterId: user.id },
+  });
+  if (!ballot) return c.notFound();
+
+  if (ballot.submittedAt) {
+	return c.json({ error: "Ballot has already been submitted" }, 400);
+  }
+
+  // Validate each vote references a valid position and candidate
+  for (const vote of body.votes) {
+	const position = election.positions.find((p) => p.id === vote.positionId);
+	if (!position) {
+	  return c.json(
+		{ error: `Position ${vote.positionId} not found in this election` },
+		400,
+	  );
+	}
+	const candidate = position.candidates.find(
+	  (c) => c.userId === vote.candidateId,
+	);
+	if (!candidate) {
+	  return c.json(
+		{
+		  error: `Candidate ${vote.candidateId} not found in position ${vote.positionId}`,
+		},
+		400,
+	  );
+	}
+	if (typeof vote.preference !== "number" || vote.preference < 1) {
+	  return c.json(
+		{ error: "preference must be a positive integer" },
+		400,
+	  );
+	}
+  }
+
+  try {
+	// Replace all votes atomically
+	const updated = await prisma.$transaction([
+	  prisma.ballotVote.deleteMany({ where: { ballotId: ballot.id } }),
+	  prisma.ballotVote.createMany({
+		data: body.votes.map(
+		  (v: { positionId: number; candidateId: number; preference: number }) => ({
+			ballotId: ballot.id,
+			positionId: v.positionId,
+			candidateId: v.candidateId,
+			preference: v.preference,
+		  }),
+		),
+	  }),
+	]);
+	return c.json({ deleted: updated[0].count, created: updated[1].count });
+  } catch {
+	return c.json({ error: "Failed to update ballot" }, 400);
+  }
+});
+
+// Submit the current user's ballot
+electionsApp.post("/elections/:electionId/ballots/submit", async (c) => {
+  const prisma = c.get("prisma");
+  const user = c.get("user");
+  const electionId = parseInt(c.req.param("electionId"), 10);
+
+  const election = await prisma.election.findUnique({
+    where: { id: electionId },
+    include: {
+      positions: { include: { candidates: true } },
+    },
+  });
+  if (!election) return c.notFound();
+
+  const status = getElectionStatus(election);
+  if (status !== ElectionStatus.ACTIVE) {
+    return c.json({ error: "Election is not active" }, 400);
+  }
+
+  const ballot = await prisma.ballot.findFirst({
+    where: { electionId, voterId: user.id },
+    include: {
+      votes: { orderBy: [{ positionId: "asc" }, { preference: "asc" }] },
+    },
+  });
+  if (!ballot) return c.notFound();
+
+  if (ballot.submittedAt) {
+    return c.json({ error: "Ballot has already been submitted" }, 400);
+  }
+
+  if (ballot.votes.length === 0) {
+    return c.json({ error: "Cannot submit an empty ballot" }, 400);
+  }
+
+  // Validate every position has at least one vote
+  const votedPositions = new Set(ballot.votes.map((v) => v.positionId));
+  const missingPositions = election.positions.filter(
+    (p) => !votedPositions.has(p.id),
+  );
+  if (missingPositions.length > 0) {
+    return c.json(
+      {
+        error: "All positions must have at least one vote before submitting",
+        missingPositions: missingPositions.map((p) => ({
+          id: p.id,
+          title: p.title,
+        })),
+      },
+      400,
+    );
+  }
+
+  try {
+    const updated = await prisma.ballot.update({
+      where: { id: ballot.id },
+      data: { submittedAt: new Date() },
+      include: { votes: true },
+    });
+    return c.json(updated);
+  } catch {
+    return c.json({ error: "Failed to submit ballot" }, 400);
+  }
 });
 
 export default electionsApp;

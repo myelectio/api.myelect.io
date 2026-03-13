@@ -165,6 +165,7 @@ model Ballot {
   submittedAt DateTime?    @map("submitted_at")
   votes       BallotVote[]
 
+  @@unique([electionId, voterId])
   @@map("ballots")
 }
 
