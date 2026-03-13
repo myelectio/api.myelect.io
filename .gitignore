@@ -36,5 +36,5 @@ lerna-debug.log*
 !.dev.vars.example
 !.env.example
 
-# Prisma
-/src/generated/prisma
+# Turborepo
+.turbo

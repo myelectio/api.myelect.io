@@ -8,6 +8,12 @@ generator client {
   compilerBuild = "small"
 }
 
+generator zod {
+  provider = "prisma-zod-generator"
+  output   = "../src/generated/zod"
+  mode     ="minimal"
+}
+
 datasource db {
   provider = "sqlite"
 }

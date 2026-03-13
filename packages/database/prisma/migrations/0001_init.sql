@@ -65,9 +65,9 @@ CREATE TABLE "elections" (
     "updated_at" DATETIME NOT NULL,
     "title" TEXT NOT NULL,
     "description" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'pending',
     "started_at" DATETIME,
     "ended_at" DATETIME,
-    "archived_at" DATETIME,
     "club_id" INTEGER NOT NULL,
     CONSTRAINT "elections_club_id_fkey" FOREIGN KEY ("club_id") REFERENCES "clubs" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
@@ -77,6 +77,8 @@ CREATE TABLE "election_positions" (
     "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     "election_id" INTEGER NOT NULL,
     "title" TEXT NOT NULL,
+    "winners_count" INTEGER NOT NULL DEFAULT 1,
+    "method" TEXT NOT NULL DEFAULT 'plurality',
     CONSTRAINT "election_positions_election_id_fkey" FOREIGN KEY ("election_id") REFERENCES "elections" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
@@ -97,22 +99,87 @@ CREATE TABLE "ballots" (
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" DATETIME NOT NULL,
     "electionId" INTEGER NOT NULL,
+    "voterId" INTEGER NOT NULL,
     "submitted_at" DATETIME,
-    CONSTRAINT "ballots_electionId_fkey" FOREIGN KEY ("electionId") REFERENCES "elections" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+    CONSTRAINT "ballots_electionId_fkey" FOREIGN KEY ("electionId") REFERENCES "elections" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "ballots_voterId_fkey" FOREIGN KEY ("voterId") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 -- CreateTable
 CREATE TABLE "ballot_votes" (
     "ballot_id" INTEGER NOT NULL,
     "position_id" INTEGER NOT NULL,
-    "student_id" INTEGER NOT NULL,
+    "candidate_id" INTEGER NOT NULL,
+    "preference" INTEGER NOT NULL,
 
-    PRIMARY KEY ("ballot_id", "position_id", "student_id"),
+    PRIMARY KEY ("ballot_id", "position_id", "candidate_id"),
     CONSTRAINT "ballot_votes_ballot_id_fkey" FOREIGN KEY ("ballot_id") REFERENCES "ballots" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT "ballot_votes_position_id_fkey" FOREIGN KEY ("position_id") REFERENCES "election_positions" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT "ballot_votes_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+    CONSTRAINT "ballot_votes_position_id_candidate_id_fkey" FOREIGN KEY ("position_id", "candidate_id") REFERENCES "election_candidates" ("position_id", "student_id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "election_results" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "position_id" INTEGER NOT NULL,
+    "exhausted_ballots" INTEGER NOT NULL,
+    CONSTRAINT "election_results_position_id_fkey" FOREIGN KEY ("position_id") REFERENCES "election_positions" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "election_winners" (
+    "result_id" INTEGER NOT NULL,
+    "position_id" INTEGER NOT NULL,
+    "candidate_id" INTEGER NOT NULL,
+    "rank" INTEGER NOT NULL,
+
+    PRIMARY KEY ("result_id", "candidate_id"),
+    CONSTRAINT "election_winners_result_id_fkey" FOREIGN KEY ("result_id") REFERENCES "election_results" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "election_winners_position_id_candidate_id_fkey" FOREIGN KEY ("position_id", "candidate_id") REFERENCES "election_candidates" ("position_id", "student_id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "election_result_rounds" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "result_id" INTEGER NOT NULL,
+    "round_number" INTEGER NOT NULL,
+    "runoff" BOOLEAN NOT NULL DEFAULT false,
+    CONSTRAINT "election_result_rounds_result_id_fkey" FOREIGN KEY ("result_id") REFERENCES "election_results" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "election_round_tallies" (
+    "round_id" INTEGER NOT NULL,
+    "position_id" INTEGER NOT NULL,
+    "candidate_id" INTEGER NOT NULL,
+    "count" INTEGER NOT NULL,
+
+    PRIMARY KEY ("round_id", "candidate_id"),
+    CONSTRAINT "election_round_tallies_round_id_fkey" FOREIGN KEY ("round_id") REFERENCES "election_result_rounds" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "election_round_tallies_position_id_candidate_id_fkey" FOREIGN KEY ("position_id", "candidate_id") REFERENCES "election_candidates" ("position_id", "student_id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "election_round_eliminated" (
+    "round_id" INTEGER NOT NULL,
+    "position_id" INTEGER NOT NULL,
+    "candidate_id" INTEGER NOT NULL,
+
+    PRIMARY KEY ("round_id", "candidate_id"),
+    CONSTRAINT "election_round_eliminated_round_id_fkey" FOREIGN KEY ("round_id") REFERENCES "election_result_rounds" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "election_round_eliminated_position_id_candidate_id_fkey" FOREIGN KEY ("position_id", "candidate_id") REFERENCES "election_candidates" ("position_id", "student_id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 -- CreateIndex
 CREATE UNIQUE INDEX "students_email_key" ON "students"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ballot_votes_ballot_id_position_id_preference_key" ON "ballot_votes"("ballot_id", "position_id", "preference");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "election_results_position_id_key" ON "election_results"("position_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "election_result_rounds_result_id_round_number_key" ON "election_result_rounds"("result_id", "round_number");
 

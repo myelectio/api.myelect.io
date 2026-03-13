@@ -4,7 +4,7 @@ import type {
 	ElectionResult,
 	ElectionRound,
 	ElectionRoundTally,
-} from "@/generated/prisma/client";
+} from "@api.myelect.io/database";
 
 // ---------------------------
 // Errors

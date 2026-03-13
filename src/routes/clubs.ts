@@ -30,17 +30,17 @@ clubsApp.put("/:clubId", async (c) => {
 	const body = await c.req.json();
 
 	if (!body.name && !body.category) {
-		return c.json({error: "No fields to update."}, 400);
+		return c.json({ error: "No fields to update." }, 400);
 	}
 
 	try {
 		const club = await prisma.club.update({
-		where: {id: clubId},
-		data: {
-			...(body.name && { name: body.name }),
-        	...(body.category && { category: body.category }),
-		}
-	})
+			where: { id: clubId },
+			data: {
+				...(body.name && { name: body.name }),
+				...(body.category && { category: body.category }),
+			},
+		});
 		return c.json(club);
 	} catch {
 		return c.notFound();
@@ -50,18 +50,18 @@ clubsApp.put("/:clubId", async (c) => {
 clubsApp.delete("/:clubId", async (c) => {
 	// CASCADE DELETION
 	const clubId = parseInt(c.req.param("clubId"), 10);
-  	const prisma = c.get("prisma");
+	const prisma = c.get("prisma");
 
 	await prisma.clubMembership.deleteMany({
-  		where: { clubId: clubId }
+		where: { clubId: clubId },
 	});
 
 	await prisma.election.deleteMany({
-	where: { clubId: clubId }
+		where: { clubId: clubId },
 	});
 
 	await prisma.club.delete({
-	where: { id: clubId }
+		where: { id: clubId },
 	});
 });
 

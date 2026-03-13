@@ -1,0 +1,9 @@
+{
+	"$schema": "node_modules/turbo/schema.json",
+	"tasks": {
+		"generate": {
+			"dependsOn": ["^generate"],
+			"cache": false
+		}
+	}
+}

@@ -1,0 +1,23 @@
+{
+	"name": "@api.myelect.io/database",
+	"main": "src/index.ts",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./schemas": "./src/generated/zod/schemas/index.ts"
+	},
+	"scripts": {
+		"generate": "prisma generate"
+	},
+	"dependencies": {
+		"@cloudflare/workers-types": "^4.20260313.1",
+		"@prisma/adapter-d1": "^7.5.0",
+		"@prisma/client": "^7.5.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.4.6",
+		"@tsconfig/strictest": "^2.0.8",
+		"prisma": "^7.5.0",
+		"prisma-zod-generator": "^2.1.4"
+	}
+}

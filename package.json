@@ -3,20 +3,18 @@
 	"type": "module",
 	"private": "true",
 	"scripts": {
-		"build": "pnpm run prisma:generate",
-		"dev": "pnpm run prisma:generate && wrangler dev",
+		"dev": "wrangler dev",
 		"test": "vitest",
 		"lint": "biome lint",
 		"format": "biome format --write",
+		"generate": "turbo run generate",
 		"cloudflare:deploy": "wrangler deploy --minify",
-		"cloudflare:generate": "wrangler types --env-interface CloudflareBindings",
-		"prisma:generate": "prisma generate"
+		"cloudflare:generate": "wrangler types --env-interface CloudflareBindings"
 	},
 	"dependencies": {
+		"@api.myelect.io/database": "workspace:*",
 		"@hono/zod-openapi": "^1.2.2",
 		"@hono/zod-validator": "^0.7.6",
-		"@prisma/adapter-d1": "^7.5.0",
-		"@prisma/client": "^7.5.0",
 		"@scalar/hono-api-reference": "^0.10.3",
 		"firebase": "^12.10.0",
 		"hono": "^4.12.7",
@@ -26,9 +24,9 @@
 		"@biomejs/biome": "^2.4.6",
 		"@tsconfig/strictest": "^2.0.8",
 		"@types/node": "^25.5.0",
-		"prisma": "^7.5.0",
+		"turbo": "^2.8.16",
 		"vitest": "^4.1.0",
 		"wrangler": "^4.72.0"
 	},
-	"packageManager": "pnpm@10.32.0+sha512.9b2634bb3fed5601c33633f2d92593f506270a3963b8c51d2b2d6a828da615ce4e9deebef9614ccebbc13ac8d3c0f9c9ccceb583c69c8578436fa477dbb20d70"
+	"packageManager": "pnpm@10.32.1+sha512.a706938f0e89ac1456b6563eab4edf1d1faf3368d1191fc5c59790e96dc918e4456ab2e67d613de1043d2e8c81f87303e6b40d4ffeca9df15ef1ad567348f2be"
 }

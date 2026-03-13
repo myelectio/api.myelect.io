@@ -1,3 +1,4 @@
+import type { User } from "@api.myelect.io/database";
 import {
 	type FirebaseOptions,
 	type FirebaseServerApp,
@@ -6,7 +7,6 @@ import {
 import { getAuth } from "firebase/auth";
 import { getCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
-import type { User } from "@/generated/prisma/client";
 import type { PrismaEnv } from "./prisma";
 
 const SESSION_COOKIE_KEY = "session";

@@ -1,5 +1,5 @@
+import type { BallotVote, ElectionCandidate } from "@api.myelect.io/database";
 import { describe, expect, test } from "vitest";
-import type { BallotVote, ElectionCandidate } from "@/generated/prisma/client";
 import { runElection, VotingError } from "./engine";
 import { plurality } from "./plurality";
 import { preferential } from "./preferential";

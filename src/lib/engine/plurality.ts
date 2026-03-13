@@ -1,4 +1,4 @@
-import type { BallotVote, ElectionCandidate } from "@/generated/prisma/client";
+import type { BallotVote, ElectionCandidate } from "@api.myelect.io/database";
 import {
 	type Result,
 	type Round,

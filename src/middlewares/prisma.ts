@@ -1,6 +1,5 @@
-import { PrismaD1 } from "@prisma/adapter-d1";
+import { createPrisma, type PrismaClient } from "@api.myelect.io/database";
 import { createMiddleware } from "hono/factory";
-import { PrismaClient } from "@/generated/prisma/client";
 
 export type PrismaEnv = {
 	Variables: {
@@ -10,8 +9,7 @@ export type PrismaEnv = {
 
 const prisma = createMiddleware<PrismaEnv & { Bindings: CloudflareBindings }>(
 	async (c, next) => {
-		const adapter = new PrismaD1(c.env.DATABASE);
-		const prisma = new PrismaClient({ adapter });
+		const prisma = createPrisma(c.env.DATABASE);
 		c.set("prisma", prisma);
 		await next();
 	},
