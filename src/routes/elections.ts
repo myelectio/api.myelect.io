@@ -1,3 +1,4 @@
+import { ElectionStatus, VotingMethod } from "@api.myelect.io/database";
 import { Hono } from "hono";
 import { getElectionStatus } from "@/lib/scheduler/scheduler";
 import type { AuthEnv } from "@/middlewares/auth";
@@ -73,7 +74,7 @@ electionsApp.put("/:electionId", async (c) => {
 	if (!election) return c.notFound();
 
 	const status = getElectionStatus(election);
-	if (status !== "pending") {
+	if (status !== ElectionStatus.PENDING) {
 		return c.json(
 			{ error: "Election has already started and cannot be edited" },
 			400,
@@ -104,7 +105,7 @@ electionsApp.delete("/:electionId", async (c) => {
 	if (!election) return c.notFound();
 
 	const status = getElectionStatus(election);
-	if (status !== "pending") {
+	if (status !== ElectionStatus.PENDING) {
 		return c.json({ error: "Cannot delete an active or ended election" }, 400);
 	}
 
@@ -129,7 +130,7 @@ electionsApp.post("/:electionId/start", async (c) => {
 	if (!election) return c.notFound();
 
 	const status = getElectionStatus(election);
-	if (status !== "pending") {
+	if (status !== ElectionStatus.PENDING) {
 		return c.json({ error: "Election has already started" }, 400);
 	}
 
@@ -137,7 +138,7 @@ electionsApp.post("/:electionId/start", async (c) => {
 		const updated = await prisma.election.update({
 			where: { id: electionId },
 			data: {
-				status: "active",
+				status: ElectionStatus.ACTIVE,
 				startedAt: new Date(),
 			},
 		});
@@ -157,10 +158,10 @@ electionsApp.post("/:electionId/end", async (c) => {
 	if (!election) return c.notFound();
 
 	const status = getElectionStatus(election);
-	if (status === "pending") {
+	if (status === ElectionStatus.PENDING) {
 		return c.json({ error: "Election has not started yet" }, 400);
 	}
-	if (status === "ended") {
+	if (status === ElectionStatus.ENDED) {
 		return c.json({ error: "Election has already ended" }, 400);
 	}
 
@@ -168,7 +169,7 @@ electionsApp.post("/:electionId/end", async (c) => {
 		const updated = await prisma.election.update({
 			where: { id: electionId },
 			data: {
-				status: "ended",
+				status: ElectionStatus.ENDED,
 				endedAt: new Date(),
 			},
 		});
@@ -213,7 +214,7 @@ electionsApp.post("/:electionId/positions", async (c) => {
 	if (!election) return c.notFound();
 
 	const status = getElectionStatus(election);
-	if (status !== "pending") {
+	if (status !== ElectionStatus.PENDING) {
 		return c.json(
 			{ error: "Cannot add positions to an active or ended election" },
 			400,
@@ -226,7 +227,7 @@ electionsApp.post("/:electionId/positions", async (c) => {
 				electionId,
 				title: body.title,
 				winnersCount: body.winnersCount ?? 1,
-				votingType: body.votingType ?? "plurality",
+				method: body.method ?? VotingMethod.PLURALITY,
 			},
 		});
 		return c.json(position, 201);
@@ -248,7 +249,7 @@ electionsApp.get("/:electionId/results", async (c) => {
 	if (!election) return c.notFound();
 
 	const status = getElectionStatus(election);
-	if (status !== "ended") {
+	if (status !== ElectionStatus.ENDED) {
 		return c.json(
 			{ error: "Results are not available until election ends" },
 			400,

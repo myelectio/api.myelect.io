@@ -1,7 +1,7 @@
-import type {
+import {
 	ElectionStatus,
-	PrismaClient,
-	VotingMethod,
+	type PrismaClient,
+	type VotingMethod,
 } from "@api.myelect.io/database";
 import { runElection, VotingError, type VotingRule } from "../engine/engine";
 import { plurality } from "../engine/plurality";
@@ -138,7 +138,7 @@ async function checkElections(prisma: PrismaClient): Promise<void> {
 	// Find ended elections that have no results persisted yet
 	const unprocessed = await prisma.election.findMany({
 		where: {
-			status: "ENDED",
+			status: ElectionStatus.ENDED,
 			positions: {
 				every: {
 					result: null,
