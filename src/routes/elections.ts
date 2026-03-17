@@ -1,23 +1,78 @@
-import { BallotVote, ElectionStatus, VotingMethod } from "@api.myelect.io/database";
-import type { ContestedPosition } from "@/lib/engine/engine";
+import * as z from "zod";
+import {
+  BallotVote,
+  ElectionStatus,
+  VotingMethod,
+} from "@api.myelect.io/database";
 import { Hono } from "hono";
 import { getElectionStatus } from "@/lib/scheduler/scheduler";
 import type { AuthEnv } from "@/middlewares/auth";
 import type { PrismaEnv } from "@/middlewares/prisma";
+import { ContestedPosition } from "@/lib/engine/engine";
 
 const electionsApp = new Hono<AuthEnv & PrismaEnv>();
 
 // ---------------------------
-// Ballot Validation Helper
+// Election Schemas
 // ---------------------------
 
-type ValidationMode = "DRAFT" | "COMPLETE";
+export const ElectionCreateSchema = z.object({
+  title: z.string().min(1),
+  description: z.string().min(1),
+  clubId: z.number().int().positive(),
+});
 
-type VoteInput = {
-  positionId: BallotVote["positionId"];
-  candidateId: BallotVote["candidateId"];
-  preference: BallotVote["preference"];
-};
+export const ElectionUpdateSchema = z
+  .object({
+    title: z.string().min(1).optional(),
+    description: z.string().min(1).optional(),
+  })
+  .refine(
+    (data) => data.title !== undefined || data.description !== undefined,
+    { message: "At least one of title or description must be provided" },
+  );
+
+// ---------------------------
+// Position Schemas
+// ---------------------------
+
+export const ElectionPositionCreateSchema = z.object({
+  title: z.string().min(1),
+  winnersCount: z.number().int().min(1).default(1),
+  method: z.enum(VotingMethod).default(VotingMethod.PLURALITY),
+});
+
+// ---------------------------
+// Candidate Schemas
+// ---------------------------
+
+export const ElectionCandidateCreateSchema = z.object({
+  userId: z.number().int().positive(),
+  manifesto: z.string().min(1),
+});
+
+// ---------------------------
+// Ballot Schemas
+// ---------------------------
+
+export const BallotVoteSchema = z.object({
+  positionId: z.number().int().positive(),
+  candidateId: z.number().int().positive(),
+  preference: z.number().int().min(1),
+});
+
+export const BallotUpdateSchema = z.object({
+  votes: z.array(BallotVoteSchema).min(1),
+});
+
+// ---------------------------
+// Vote validator function
+// ---------------------------
+
+type VoteInput = z.infer<typeof BallotVoteSchema>;
+
+export const ValidationModeSchema = z.enum(["DRAFT", "COMPLETE"]);
+export type ValidationMode = z.infer<typeof ValidationModeSchema>;
 
 function validateVotesForPosition(
   position: ContestedPosition,
@@ -112,18 +167,14 @@ electionsApp.get("/", async (c) => {
 electionsApp.post("/", async (c) => {
   const prisma = c.get("prisma");
   const body = await c.req.json();
-
-  if (!body.title || !body.description || !body.clubId) {
-    return c.json({ error: "title, description and clubId are required" }, 400);
+  const parsed = ElectionCreateSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: z.treeifyError(parsed.error) }, 400);
   }
 
   try {
     const election = await prisma.election.create({
-      data: {
-        title: body.title,
-        description: body.description,
-        clubId: body.clubId,
-      },
+      data: parsed.data,
     });
     return c.json(election, 201);
   } catch {
@@ -160,6 +211,10 @@ electionsApp.put("/:electionId", async (c) => {
   const prisma = c.get("prisma");
   const electionId = parseInt(c.req.param("electionId"), 10);
   const body = await c.req.json();
+  const parsed = ElectionUpdateSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: z.treeifyError(parsed.error) }, 400);
+  }
 
   const election = await prisma.election.findUnique({
     where: { id: electionId },
@@ -178,8 +233,10 @@ electionsApp.put("/:electionId", async (c) => {
     const updated = await prisma.election.update({
       where: { id: electionId },
       data: {
-        ...(body.title && { title: body.title }),
-        ...(body.description && { description: body.description }),
+        ...(parsed.data.title !== undefined && { title: parsed.data.title }),
+        ...(parsed.data.description !== undefined && {
+          description: parsed.data.description,
+        }),
       },
     });
     return c.json(updated);
@@ -327,9 +384,9 @@ electionsApp.post("/:electionId/positions", async (c) => {
   const prisma = c.get("prisma");
   const electionId = parseInt(c.req.param("electionId"), 10);
   const body = await c.req.json();
-
-  if (!body.title) {
-    return c.json({ error: "title is required" }, 400);
+  const parsed = ElectionPositionCreateSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: z.treeifyError(parsed.error) }, 400);
   }
 
   const election = await prisma.election.findUnique({
@@ -347,12 +404,7 @@ electionsApp.post("/:electionId/positions", async (c) => {
 
   try {
     const position = await prisma.electionPosition.create({
-      data: {
-        electionId,
-        title: body.title,
-        winnersCount: body.winnersCount ?? 1,
-        method: body.method ?? VotingMethod.PLURALITY,
-      },
+      data: { electionId, ...parsed.data },
     });
     return c.json(position, 201);
   } catch {
@@ -389,65 +441,68 @@ electionsApp.get("/:electionId/positions/:positionId/candidates", async (c) => {
  * Nominee must be a club member.
  * Blocked once election is ACTIVE or ENDED.
  */
-electionsApp.post("/:electionId/positions/:positionId/candidates", async (c) => {
-  const prisma = c.get("prisma");
-  const electionId = parseInt(c.req.param("electionId"), 10);
-  const positionId = parseInt(c.req.param("positionId"), 10);
-  const body = await c.req.json();
+electionsApp.post(
+  "/:electionId/positions/:positionId/candidates",
+  async (c) => {
+    const prisma = c.get("prisma");
+    const electionId = parseInt(c.req.param("electionId"), 10);
+    const positionId = parseInt(c.req.param("positionId"), 10);
+    const body = await c.req.json();
+    const parsed = ElectionCandidateCreateSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: parsed.error.flatten().fieldErrors }, 400);
+    }
 
-  if (!body.userId || !body.manifesto) {
-    return c.json({ error: "userId and manifesto are required" }, 400);
-  }
-
-  const election = await prisma.election.findUnique({
-    where: { id: electionId },
-  });
-  if (!election) return c.notFound();
-
-  const status = getElectionStatus(election);
-  if (status !== ElectionStatus.PENDING) {
-    return c.json(
-      { error: "Candidates can only be registered during pending state" },
-      400,
-    );
-  }
-
-  const position = await prisma.electionPosition.findFirst({
-    where: { id: positionId, electionId },
-  });
-  if (!position) return c.notFound();
-
-  const membership = await prisma.clubMembership.findFirst({
-    where: { clubId: election.clubId, studentId: body.userId },
-  });
-  if (!membership) {
-    return c.json({ error: "Nominee must be a member of the club" }, 400);
-  }
-
-  const existing = await prisma.electionCandidate.findFirst({
-    where: { positionId, userId: body.userId },
-  });
-  if (existing) {
-    return c.json(
-      { error: "User is already a candidate for this position" },
-      409,
-    );
-  }
-
-  try {
-    const candidate = await prisma.electionCandidate.create({
-      data: {
-        positionId,
-        userId: body.userId,
-        manifesto: body.manifesto,
-      },
-      include: { user: true },
+    const election = await prisma.election.findUnique({
+      where: { id: electionId },
     });
-    return c.json(candidate, 201);
-  } catch {
-    return c.json({ error: "Failed to register candidate" }, 400);
-  }
-});
+    if (!election) return c.notFound();
+
+    const status = getElectionStatus(election);
+    if (status !== ElectionStatus.PENDING) {
+      return c.json(
+        { error: "Candidates can only be registered during pending state" },
+        400,
+      );
+    }
+
+    const position = await prisma.electionPosition.findFirst({
+      where: { id: positionId, electionId },
+    });
+    if (!position) return c.notFound();
+
+    const membership = await prisma.clubMembership.findFirst({
+      where: { clubId: election.clubId, studentId: body.userId },
+    });
+    if (!membership) {
+      return c.json({ error: "Nominee must be a member of the club" }, 400);
+    }
+
+    const existing = await prisma.electionCandidate.findFirst({
+      where: { positionId, userId: body.userId },
+    });
+    if (existing) {
+      return c.json(
+        { error: "User is already a candidate for this position" },
+        409,
+      );
+    }
+
+    try {
+      const candidate = await prisma.electionCandidate.create({
+        data: {
+          positionId,
+          userId: parsed.data.userId,
+          manifesto: parsed.data.manifesto,
+        },
+        include: { user: true },
+      });
+      return c.json(candidate, 201);
+    } catch {
+      return c.json({ error: "Failed to register candidate" }, 400);
+    }
+  },
+);
 
 /**
  * DELETE /elections/:electionId/positions/:positionId/candidates/:userId
@@ -634,11 +689,15 @@ electionsApp.post("/:electionId/ballots", async (c) => {
  * Body: { votes: VoteInput[] }
  * Blocked if ballot is already submitted or election is not ACTIVE.
  */
-electionsApp.put("/:electionId/ballots", async (c) => {
+(electionsApp.put("/:electionId/ballots", async (c) => {
   const prisma = c.get("prisma");
   const user = c.get("user");
   const electionId = parseInt(c.req.param("electionId"), 10);
   const body = await c.req.json();
+  const parsed = BallotUpdateSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.flatten().fieldErrors }, 400);
+  }
 
   if (!Array.isArray(body.votes)) {
     return c.json({ error: "votes must be an array" }, 400);
@@ -663,7 +722,7 @@ electionsApp.put("/:electionId/ballots", async (c) => {
     return c.json({ error: "Ballot has already been submitted" }, 400);
   }
 
-  const errors = validateVotes(election.positions, body.votes, "DRAFT");
+  const errors = validateVotes(election.positions, parsed.data.votes, "DRAFT");
   if (errors.length > 0) {
     return c.json({ error: "Invalid votes", details: errors }, 400);
   }
@@ -671,7 +730,7 @@ electionsApp.put("/:electionId/ballots", async (c) => {
   try {
     const updatedPositionIds = [
       ...new Set<BallotVote["positionId"]>(
-        body.votes.map((v: VoteInput) => v.positionId),
+        parsed.data.votes.map((v) => v.positionId),
       ),
     ];
     const updated = await prisma.$transaction([
@@ -682,7 +741,7 @@ electionsApp.put("/:electionId/ballots", async (c) => {
         },
       }),
       prisma.ballotVote.createMany({
-        data: body.votes.map((v: VoteInput) => ({
+        data: parsed.data.votes.map((v) => ({
           ballotId: ballot.id,
           positionId: v.positionId,
           candidateId: v.candidateId,
@@ -694,61 +753,60 @@ electionsApp.put("/:electionId/ballots", async (c) => {
   } catch {
     return c.json({ error: "Failed to update ballot" }, 400);
   }
-});
+}),
+  /**
+   * POST /elections/:electionId/ballots/submit
+   * Submits and locks the authenticated user's ballot.
+   * Uses COMPLETE validation mode — all positions must have valid votes before submission.
+   * Once submitted, the ballot cannot be modified.
+   * Blocked if ballot is already submitted, empty, or election is not ACTIVE.
+   */
+  electionsApp.post("/:electionId/ballots/submit", async (c) => {
+    const prisma = c.get("prisma");
+    const user = c.get("user");
+    const electionId = parseInt(c.req.param("electionId"), 10);
 
-/**
- * POST /elections/:electionId/ballots/submit
- * Submits and locks the authenticated user's ballot.
- * Uses COMPLETE validation mode — all positions must have valid votes before submission.
- * Once submitted, the ballot cannot be modified.
- * Blocked if ballot is already submitted, empty, or election is not ACTIVE.
- */
-electionsApp.post("/:electionId/ballots/submit", async (c) => {
-  const prisma = c.get("prisma");
-  const user = c.get("user");
-  const electionId = parseInt(c.req.param("electionId"), 10);
-
-  const election = await prisma.election.findUnique({
-    where: { id: electionId },
-    include: { positions: { include: { candidates: true } } },
-  });
-  if (!election) return c.notFound();
-
-  if (getElectionStatus(election) !== ElectionStatus.ACTIVE) {
-    return c.json({ error: "Election is not active" }, 400);
-  }
-
-  const ballot = await prisma.ballot.findFirst({
-    where: { electionId, voterId: user.id },
-    include: {
-      votes: { orderBy: [{ positionId: "asc" }, { preference: "asc" }] },
-    },
-  });
-  if (!ballot) return c.notFound();
-
-  if (ballot.submittedAt) {
-    return c.json({ error: "Ballot has already been submitted" }, 400);
-  }
-
-  if (ballot.votes.length === 0) {
-    return c.json({ error: "Cannot submit an empty ballot" }, 400);
-  }
-
-  const errors = validateVotes(election.positions, ballot.votes, "COMPLETE");
-  if (errors.length > 0) {
-    return c.json({ error: "Invalid ballot", details: errors }, 400);
-  }
-
-  try {
-    const updated = await prisma.ballot.update({
-      where: { id: ballot.id },
-      data: { submittedAt: new Date() },
-      include: { votes: true },
+    const election = await prisma.election.findUnique({
+      where: { id: electionId },
+      include: { positions: { include: { candidates: true } } },
     });
-    return c.json(updated);
-  } catch {
-    return c.json({ error: "Failed to submit ballot" }, 400);
-  }
-});
+    if (!election) return c.notFound();
+
+    if (getElectionStatus(election) !== ElectionStatus.ACTIVE) {
+      return c.json({ error: "Election is not active" }, 400);
+    }
+
+    const ballot = await prisma.ballot.findFirst({
+      where: { electionId, voterId: user.id },
+      include: {
+        votes: { orderBy: [{ positionId: "asc" }, { preference: "asc" }] },
+      },
+    });
+    if (!ballot) return c.notFound();
+
+    if (ballot.submittedAt) {
+      return c.json({ error: "Ballot has already been submitted" }, 400);
+    }
+
+    if (ballot.votes.length === 0) {
+      return c.json({ error: "Cannot submit an empty ballot" }, 400);
+    }
+
+    const errors = validateVotes(election.positions, ballot.votes, "COMPLETE");
+    if (errors.length > 0) {
+      return c.json({ error: "Invalid ballot", details: errors }, 400);
+    }
+
+    try {
+      const updated = await prisma.ballot.update({
+        where: { id: ballot.id },
+        data: { submittedAt: new Date() },
+        include: { votes: true },
+      });
+      return c.json(updated);
+    } catch {
+      return c.json({ error: "Failed to submit ballot" }, 400);
+    }
+  }));
 
 export default electionsApp;
