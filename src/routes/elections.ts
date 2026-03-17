@@ -43,12 +43,28 @@ export const ElectionPositionCreateSchema = z.object({
   method: z.enum(VotingMethod).default(VotingMethod.PLURALITY),
 });
 
+export const ElectionPositionUpdateSchema = z.object({
+  title: z.string().min(1).optional(),
+  winnersCount: z.number().int().min(1).optional(),
+  method: z.nativeEnum(VotingMethod).optional(),
+}).refine(
+  (data) =>
+    data.title !== undefined ||
+    data.winnersCount !== undefined ||
+    data.method !== undefined,
+  { message: "At least one field must be provided" },
+);
+
 // ---------------------------
 // Candidate Schemas
 // ---------------------------
 
 export const ElectionCandidateCreateSchema = z.object({
   userId: z.number().int().positive(),
+  manifesto: z.string().min(1),
+});
+
+export const ElectionCandidateUpdateSchema = z.object({
   manifesto: z.string().min(1),
 });
 
@@ -330,6 +346,96 @@ electionsApp.post("/:electionId/positions", async (c) => {
   }
 });
 
+/**
+ * PUT /elections/:electionId/positions/:positionId
+ * Updates title, winnersCount, or method of a position.
+ * Body: { title?: string, winnersCount?: number, method?: VotingMethod }
+ * At least one field must be provided.
+ * Blocked once election is ACTIVE or ENDED.
+ */
+electionsApp.put("/:electionId/positions/:positionId", async (c) => {
+  const prisma = c.get("prisma");
+  const electionId = parseInt(c.req.param("electionId"), 10);
+  const positionId = parseInt(c.req.param("positionId"), 10);
+
+  const body = await c.req.json();
+  const parsed = ElectionPositionUpdateSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: z.treeifyError(parsed.error) }, 400);
+  }
+
+  const election = await prisma.election.findUnique({
+    where: { id: electionId },
+  });
+  if (!election) return c.notFound();
+
+  const status = getElectionStatus(election);
+  if (status !== ElectionStatus.PENDING) {
+    return c.json(
+      { error: "Cannot update positions of an active or ended election" },
+      400,
+    );
+  }
+
+  const position = await prisma.electionPosition.findFirst({
+    where: { id: positionId, electionId },
+  });
+  if (!position) return c.notFound();
+
+  try {
+    const updated = await prisma.electionPosition.update({
+      where: { id: positionId },
+      data: {
+        ...(parsed.data.title !== undefined && { title: parsed.data.title }),
+        ...(parsed.data.winnersCount !== undefined && { winnersCount: parsed.data.winnersCount }),
+        ...(parsed.data.method !== undefined && { method: parsed.data.method }),
+      },
+    });
+    return c.json(updated);
+  } catch {
+    return c.json({ error: "Failed to update position" }, 400);
+  }
+});
+
+/**
+ * DELETE /elections/:electionId/positions/:positionId
+ * Deletes a position and all its candidates.
+ * Blocked once election is ACTIVE or ENDED.
+ */
+electionsApp.delete("/:electionId/positions/:positionId", async (c) => {
+  const prisma = c.get("prisma");
+  const electionId = parseInt(c.req.param("electionId"), 10);
+  const positionId = parseInt(c.req.param("positionId"), 10);
+
+  const election = await prisma.election.findUnique({
+    where: { id: electionId },
+  });
+  if (!election) return c.notFound();
+
+  const status = getElectionStatus(election);
+  if (status !== ElectionStatus.PENDING) {
+    return c.json(
+      { error: "Cannot delete positions of an active or ended election" },
+      400,
+    );
+  }
+
+  const position = await prisma.electionPosition.findFirst({
+    where: { id: positionId, electionId },
+  });
+  if (!position) return c.notFound();
+
+  try {
+    await prisma.$transaction([
+      prisma.electionCandidate.deleteMany({ where: { positionId } }),
+      prisma.electionPosition.delete({ where: { id: positionId } }),
+    ]);
+    return c.json({ message: "Position deleted" });
+  } catch {
+    return c.json({ error: "Failed to delete position" }, 400);
+  }
+});
+
 // ---------------------------
 // Candidates
 // ---------------------------
@@ -418,6 +524,57 @@ electionsApp.post(
       return c.json(candidate, 201);
     } catch {
       return c.json({ error: "Failed to register candidate" }, 400);
+    }
+  },
+);
+
+/**
+ * PUT /elections/:electionId/positions/:positionId/candidates/:userId
+ * Updates a candidate's manifesto.
+ * Body: { manifesto: string }
+ * Blocked once election is ACTIVE or ENDED.
+ */
+electionsApp.put(
+  "/:electionId/positions/:positionId/candidates/:userId",
+  async (c) => {
+    const prisma = c.get("prisma");
+    const electionId = parseInt(c.req.param("electionId"), 10);
+    const positionId = parseInt(c.req.param("positionId"), 10);
+    const userId = parseInt(c.req.param("userId"), 10);
+
+    const body = await c.req.json();
+    const parsed = ElectionCandidateUpdateSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: z.treeifyError(parsed.error) }, 400);
+    }
+
+    const election = await prisma.election.findUnique({
+      where: { id: electionId },
+    });
+    if (!election) return c.notFound();
+
+    const status = getElectionStatus(election);
+    if (status !== ElectionStatus.PENDING) {
+      return c.json(
+        { error: "Cannot update candidates of an active or ended election" },
+        400,
+      );
+    }
+
+    const candidate = await prisma.electionCandidate.findFirst({
+      where: { positionId, userId },
+    });
+    if (!candidate) return c.notFound();
+
+    try {
+      const updated = await prisma.electionCandidate.update({
+        where: { positionId_userId: { positionId, userId } },
+        data: { manifesto: parsed.data.manifesto },
+        include: { user: true },
+      });
+      return c.json(updated);
+    } catch {
+      return c.json({ error: "Failed to update candidate" }, 400);
     }
   },
 );

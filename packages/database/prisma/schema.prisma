@@ -55,6 +55,13 @@ model CourseOffering {
   @@map("course_offerings")
 }
 
+enum MembershipRole {
+  MEMBER @map("member")
+  ADMIN  @map("admin")
+
+  @@map("membership_role")
+}
+
 model User {
   id                 Int                 @id
   email              String              @unique
@@ -82,12 +89,12 @@ model Club {
 
   @@map("clubs")
 }
-
 model ClubMembership {
-  club      Club @relation(fields: [clubId], references: [id])
-  clubId    Int  @map("club_id")
-  student   User @relation(fields: [studentId], references: [id])
-  studentId Int  @map("student_id")
+  club      Club           @relation(fields: [clubId], references: [id])
+  clubId    Int            @map("club_id")
+  student   User           @relation(fields: [studentId], references: [id])
+  studentId Int            @map("student_id")
+  role      MembershipRole @default(MEMBER)
 
   @@id([clubId, studentId])
   @@map("club_memberships")
