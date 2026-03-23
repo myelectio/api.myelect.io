@@ -1,13 +1,13 @@
+import { createPrisma } from "@api.myelect.io/database";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { Scalar } from "@scalar/hono-api-reference";
 import { cors } from "hono/cors";
+import { scheduledHandler } from "./lib/scheduler/scheduler";
 import auth from "./middlewares/auth";
 import prisma from "./middlewares/prisma";
 import clubsRoute from "./routes/clubs";
 import electionsRoute from "./routes/elections";
 import profileRoute from "./routes/profile";
-import { createPrisma } from "@api.myelect.io/database";
-import { scheduledHandler } from "./lib/scheduler/scheduler";
 
 const app = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
 app.use(

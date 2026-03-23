@@ -52,6 +52,7 @@ CREATE TABLE "clubs" (
 CREATE TABLE "club_memberships" (
     "club_id" INTEGER NOT NULL,
     "student_id" INTEGER NOT NULL,
+    "role" TEXT NOT NULL DEFAULT 'member',
 
     PRIMARY KEY ("club_id", "student_id"),
     CONSTRAINT "club_memberships_club_id_fkey" FOREIGN KEY ("club_id") REFERENCES "clubs" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -123,7 +124,6 @@ CREATE TABLE "election_results" (
     "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "position_id" INTEGER NOT NULL,
-    "exhausted_ballots" INTEGER NOT NULL,
     CONSTRAINT "election_results_position_id_fkey" FOREIGN KEY ("position_id") REFERENCES "election_positions" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
@@ -173,6 +173,9 @@ CREATE TABLE "election_round_eliminated" (
 
 -- CreateIndex
 CREATE UNIQUE INDEX "students_email_key" ON "students"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ballots_electionId_voterId_key" ON "ballots"("electionId", "voterId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "ballot_votes_ballot_id_position_id_preference_key" ON "ballot_votes"("ballot_id", "position_id", "preference");

@@ -1,0 +1,31 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "api",
+	"account_id": "088a770d7c76713725aac5d9d098fb23",
+	"compatibility_date": "2021-11-02",
+	"compatibility_flags": ["nodejs_compat", "streams_enable_constructors"],
+	"main": "src/index.ts",
+	"routes": [
+		{
+			"pattern": "api.myelect.io",
+			"custom_domain": true
+		}
+	],
+	"triggers": {
+		"crons": ["* * * * *"]
+	},
+	"minify": true,
+	"observability": {
+		"enabled": true
+	},
+	"secrets": {
+		"required": ["FIREBASE_CONFIG"]
+	},
+	"d1_databases": [
+		{
+			"binding": "DATABASE",
+			"database_name": "myelectio",
+			"database_id": "5bce003c-bd61-4fc5-b1bd-cc71fa429630"
+		}
+	]
+}
