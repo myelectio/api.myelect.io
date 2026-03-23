@@ -3,9 +3,11 @@ import { Scalar } from "@scalar/hono-api-reference";
 import { cors } from "hono/cors";
 import auth from "./middlewares/auth";
 import prisma from "./middlewares/prisma";
-import clubsApp from "./routes/clubs";
+import clubsRoute from "./routes/clubs";
 import electionsRoute from "./routes/elections";
 import profileRoute from "./routes/profile";
+import { createPrisma } from "@api.myelect.io/database";
+import { scheduledHandler } from "./lib/scheduler/scheduler";
 
 const app = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
 app.use(
@@ -32,15 +34,19 @@ app.get("/scalar", Scalar({ url: "/doc" }));
 
 app.use(prisma);
 app.use(auth);
-app.route("/clubs", clubsApp);
+app.route("/clubs", clubsRoute);
 app.route("/elections", electionsRoute);
 app.route("/profile", profileRoute);
 
 export default {
 	fetch: app.fetch,
-	async scheduled(
-		controller: ScheduledController,
-		env: CloudflareBindings,
-		ctx: ExecutionContext,
-	) {},
-};
+	async scheduled(controller, env) {
+		switch (controller.cron) {
+			case "* * * * *": {
+				const prisma = createPrisma(env.DATABASE);
+				await scheduledHandler(prisma);
+				break;
+			}
+		}
+	},
+} satisfies ExportedHandler<CloudflareBindings>;

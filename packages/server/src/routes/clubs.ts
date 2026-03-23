@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import type { AuthEnv } from "@/middlewares/auth";
 import type { PrismaEnv } from "@/middlewares/prisma";
 
-const clubsApp = new Hono<AuthEnv & PrismaEnv>();
+const clubsRoute = new Hono<AuthEnv & PrismaEnv>();
 
 // ---------------------------
 // Request Schemas
@@ -38,7 +38,7 @@ export const ClubMembershipUpdateSchema = z.object({
  * GET /clubs
  * Returns all clubs.
  */
-clubsApp.get("/", async (c) => {
+clubsRoute.get("/", async (c) => {
 	const prisma = c.get("prisma");
 	const clubs = await prisma.club.findMany();
 	return c.json(clubs);
@@ -48,7 +48,7 @@ clubsApp.get("/", async (c) => {
  * GET /clubs/:clubId
  * Returns a single club by ID.
  */
-clubsApp.get("/:clubId", async (c) => {
+clubsRoute.get("/:clubId", async (c) => {
 	const clubId = parseInt(c.req.param("clubId"), 10);
 	const prisma = c.get("prisma");
 
@@ -66,7 +66,7 @@ clubsApp.get("/:clubId", async (c) => {
  * Body: { name?: string, category?: string }
  * At least one field must be provided.
  */
-clubsApp.put("/:clubId", async (c) => {
+clubsRoute.put("/:clubId", async (c) => {
 	const clubId = parseInt(c.req.param("clubId"), 10);
 	const prisma = c.get("prisma");
 
@@ -95,7 +95,7 @@ clubsApp.put("/:clubId", async (c) => {
  * Deletes a club and all associated memberships and elections.
  * Performs cascade deletion manually since SQLite doesn't enforce FK cascades.
  */
-clubsApp.delete("/:clubId", async (c) => {
+clubsRoute.delete("/:clubId", async (c) => {
 	const clubId = parseInt(c.req.param("clubId"), 10);
 	const prisma = c.get("prisma");
 
@@ -122,7 +122,7 @@ clubsApp.delete("/:clubId", async (c) => {
  * GET /clubs/:clubId/members
  * Returns all members of a club with their user details and role.
  */
-clubsApp.get("/:clubId/members", async (c) => {
+clubsRoute.get("/:clubId/members", async (c) => {
 	const clubId = parseInt(c.req.param("clubId")!, 10);
 	const prisma = c.get("prisma");
 
@@ -147,7 +147,7 @@ clubsApp.get("/:clubId/members", async (c) => {
  * Defaults to MEMBER role if not provided.
  * Student must exist and not already be a member.
  */
-clubsApp.post("/:clubId/members", async (c) => {
+clubsRoute.post("/:clubId/members", async (c) => {
 	const clubId = parseInt(c.req.param("clubId")!, 10);
 	const prisma = c.get("prisma");
 
@@ -196,7 +196,7 @@ clubsApp.post("/:clubId/members", async (c) => {
  * Updates a member's role.
  * Body: { role: MembershipRole }
  */
-clubsApp.put("/:clubId/members/:studentId", async (c) => {
+clubsRoute.put("/:clubId/members/:studentId", async (c) => {
 	const clubId = parseInt(c.req.param("clubId")!, 10);
 	const studentId = parseInt(c.req.param("studentId")!, 10);
 	const prisma = c.get("prisma");
@@ -229,7 +229,7 @@ clubsApp.put("/:clubId/members/:studentId", async (c) => {
  * Removes a member from a club.
  * Blocked if member has submitted ballots in any club election.
  */
-clubsApp.delete("/:clubId/members/:studentId", async (c) => {
+clubsRoute.delete("/:clubId/members/:studentId", async (c) => {
 	const clubId = parseInt(c.req.param("clubId")!, 10);
 	const studentId = parseInt(c.req.param("studentId")!, 10);
 	const prisma = c.get("prisma");
@@ -263,4 +263,4 @@ clubsApp.delete("/:clubId/members/:studentId", async (c) => {
 	}
 });
 
-export default clubsApp;
+export default clubsRoute;
