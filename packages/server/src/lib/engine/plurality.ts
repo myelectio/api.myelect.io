@@ -1,4 +1,8 @@
-import type { BallotVote, ElectionCandidate, ElectionPosition } from "@api.myelect.io/database";
+import type {
+	BallotVote,
+	ElectionCandidate,
+	ElectionPosition,
+} from "@api.myelect.io/database";
 import {
 	type Result,
 	type Round,
@@ -110,7 +114,12 @@ export const plurality: VotingRule = {
 
 		const winnersCount = config.winnersCount ?? 1;
 		const rounds: Round[] = [];
-		const winners = resolveCountingRound(candidates, votes, winnersCount, rounds);
+		const winners = resolveCountingRound(
+			candidates,
+			votes,
+			winnersCount,
+			rounds,
+		);
 
 		return { winners, rounds };
 	},

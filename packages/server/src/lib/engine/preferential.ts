@@ -1,4 +1,8 @@
-import type { BallotVote, ElectionCandidate, ElectionPosition } from "@api.myelect.io/database";
+import type {
+	BallotVote,
+	ElectionCandidate,
+	ElectionPosition,
+} from "@api.myelect.io/database";
 import {
 	type Result,
 	type Round,
@@ -22,7 +26,10 @@ type ActiveBallot = {
 // ---------------------------
 // Helpers
 // ---------------------------
-function computeQuota(totalVotes: number, winnersCount: ElectionPosition["winnersCount"]): number {
+function computeQuota(
+	totalVotes: number,
+	winnersCount: ElectionPosition["winnersCount"],
+): number {
 	return Math.floor(totalVotes / (winnersCount + 1)) + 1;
 }
 

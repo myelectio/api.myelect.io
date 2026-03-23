@@ -63,9 +63,9 @@ const candidates = [alice, bob, charlie, david];
 describe("runElection", () => {
 	test("should throw if no candidates provided", () => {
 		const votes = makePluralityVotes([{ ballotId: 1, candidateId: 1 }]);
-		expect(() => runElection(plurality, [], votes, { winnersCount: 1 })).toThrow(
-			VotingError,
-		);
+		expect(() =>
+			runElection(plurality, [], votes, { winnersCount: 1 }),
+		).toThrow(VotingError);
 	});
 
 	test("should throw if winnersCount is less than 1", () => {
@@ -87,7 +87,9 @@ describe("runElection", () => {
 			{ ballotId: 3, candidateId: 2 },
 			{ ballotId: 4, candidateId: 3 },
 		]);
-		const result = runElection(plurality, candidates, votes, { winnersCount: 1 });
+		const result = runElection(plurality, candidates, votes, {
+			winnersCount: 1,
+		});
 		expect(result.winners).toEqual([1]);
 	});
 

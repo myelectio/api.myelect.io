@@ -1,0 +1,26 @@
+{
+	"name": "api.myelect.io",
+	"type": "module",
+	"private": "true",
+	"scripts": {
+		"dev": "wrangler dev",
+		"test": "vitest",
+		"deploy": "wrangler deploy --minify",
+		"generate": "wrangler types --env-interface CloudflareBindings"
+	},
+	"dependencies": {
+		"@api.myelect.io/database": "workspace:*",
+		"@hono/zod-openapi": "^1.2.3",
+		"@hono/zod-validator": "^0.7.6",
+		"@scalar/hono-api-reference": "^0.10.4",
+		"firebase": "^12.11.0",
+		"hono": "^4.12.8",
+		"zod": "^4.3.6"
+	},
+	"devDependencies": {
+		"@tsconfig/strictest": "^2.0.8",
+		"@types/node": "^25.5.0",
+		"vitest": "^4.1.0",
+		"wrangler": "^4.76.0"
+	}
+}

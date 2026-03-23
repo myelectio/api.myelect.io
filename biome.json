@@ -1,6 +1,3 @@
 {
-	"$schema": "node_modules/@biomejs/biome/configuration_schema.json",
-	"files": {
-		"includes": ["**", "!.wrangler/**/*", "!worker-configuration.d.ts"]
-	}
+	"$schema": "node_modules/@biomejs/biome/configuration_schema.json"
 }

@@ -4,6 +4,7 @@
  */
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
+	"account_id": "088a770d7c76713725aac5d9d098fb23",
 	"name": "api",
 	"main": "src/index.ts",
 	"compatibility_date": "2021-11-02",

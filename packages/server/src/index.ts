@@ -4,8 +4,8 @@ import { cors } from "hono/cors";
 import auth from "./middlewares/auth";
 import prisma from "./middlewares/prisma";
 import clubsApp from "./routes/clubs";
-import electionsApp from "./routes/elections";
-import profileApp from "./routes/profile";
+import electionsRoute from "./routes/elections";
+import profileRoute from "./routes/profile";
 
 const app = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
 app.use(
@@ -33,8 +33,8 @@ app.get("/scalar", Scalar({ url: "/doc" }));
 app.use(prisma);
 app.use(auth);
 app.route("/clubs", clubsApp);
-app.route("/elections", electionsApp);
-app.route("/profile", profileApp);
+app.route("/elections", electionsRoute);
+app.route("/profile", profileRoute);
 
 export default {
 	fetch: app.fetch,
