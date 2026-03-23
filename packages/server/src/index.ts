@@ -23,11 +23,15 @@ app.use(
 	}),
 );
 app.get("/", (c) => c.redirect("/scalar"));
-app.doc("/doc", {
-	openapi: "3.0.0",
+app.get("/favicon.ico", (c) => c.notFound());
+app.doc31("/doc", {
+	openapi: "3.1.0",
 	info: {
 		title: "MyElect.io",
-		version: /* @__PURE__ */ new Date().toISOString(),
+		version: (() => {
+			const now = new Date();
+			return `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
+		})(),
 	},
 });
 app.get("/scalar", Scalar({ url: "/doc" }));

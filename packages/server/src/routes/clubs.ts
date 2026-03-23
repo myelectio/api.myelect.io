@@ -1,25 +1,12 @@
-import { MembershipRole } from "@api.myelect.io/database";
-import { z } from "@hono/zod-openapi";
-import { Hono } from "hono";
+import { MembershipRole, Prisma } from "@api.myelect.io/database";
+import { ClubSchema as _ClubSchema } from "@api.myelect.io/database/schemas";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { AuthEnv } from "@/middlewares/auth";
 import type { PrismaEnv } from "@/middlewares/prisma";
 
-const clubsRoute = new Hono<AuthEnv & PrismaEnv>();
+const clubsRoute = new OpenAPIHono<AuthEnv & PrismaEnv>();
 
-// ---------------------------
-// Request Schemas
-// ---------------------------
-/**
- * Only name and category are updatable
- */
-const ClubUpdateSchema = z
-	.object({
-		name: z.string().min(1).optional(),
-		category: z.string().min(1).optional(),
-	})
-	.refine((data) => data.name !== undefined || data.category !== undefined, {
-		message: "At least one of name or category must be provided",
-	});
+const ClubSchema = _ClubSchema.openapi("Club");
 
 export const ClubMembershipCreateSchema = z.object({
 	studentId: z.number().int().positive(),
@@ -34,61 +21,141 @@ export const ClubMembershipUpdateSchema = z.object({
 // Routes
 // ---------------------------
 
-/**
- * GET /clubs
- * Returns all clubs.
- */
-clubsRoute.get("/", async (c) => {
-	const prisma = c.get("prisma");
-	const clubs = await prisma.club.findMany();
-	return c.json(clubs);
-});
-
-/**
- * GET /clubs/:clubId
- * Returns a single club by ID.
- */
-clubsRoute.get("/:clubId", async (c) => {
-	const clubId = parseInt(c.req.param("clubId"), 10);
-	const prisma = c.get("prisma");
-
-	const club = await prisma.club.findUnique({
-		where: { id: clubId },
-	});
-	if (!club) return c.notFound();
-
-	return c.json(club);
-});
-
-/**
- * PUT /clubs/:clubId
- * Updates name and/or category of a club.
- * Body: { name?: string, category?: string }
- * At least one field must be provided.
- */
-clubsRoute.put("/:clubId", async (c) => {
-	const clubId = parseInt(c.req.param("clubId"), 10);
-	const prisma = c.get("prisma");
-
-	const body = await c.req.json();
-	const parsed = ClubUpdateSchema.safeParse(body);
-	if (!parsed.success) {
-		return c.json({ error: z.treeifyError(parsed.error) }, 400);
-	}
-
-	try {
-		const club = await prisma.club.update({
-			where: { id: clubId },
-			data: {
-				...(parsed.data.name && { name: parsed.data.name }),
-				...(parsed.data.category && { category: parsed.data.category }),
+clubsRoute.openapi(
+	createRoute({
+		operationId: "getClubs",
+		summary: "Get clubs",
+		description: "Returns all clubs.",
+		tags: ["clubs"],
+		method: "get",
+		path: "/",
+		responses: {
+			200: {
+				description: "Clubs listed.",
+				content: {
+					"application/json": {
+						schema: z.array(ClubSchema),
+					},
+				},
 			},
+		},
+	}),
+	async (c) => {
+		const prisma = c.get("prisma");
+		const clubs = await prisma.club.findMany();
+		return c.json(clubs);
+	},
+);
+
+clubsRoute.openapi(
+	createRoute({
+		operationId: "getClubById",
+		summary: "Get club by ID",
+		description: "Returns a single club by ID.",
+		tags: ["clubs"],
+		method: "get",
+		path: "/{clubId}",
+		request: {
+			params: z.object({
+				clubId: ClubSchema.shape.id,
+			}),
+		},
+		responses: {
+			200: {
+				description: "Club found.",
+				content: {
+					"application/json": {
+						schema: ClubSchema,
+					},
+				},
+			},
+			404: {
+				description: "Club not found.",
+			},
+		},
+	}),
+	async (c) => {
+		const { clubId } = c.req.valid("param");
+		const prisma = c.get("prisma");
+
+		const club = await prisma.club.findUnique({
+			where: { id: clubId },
 		});
+		if (!club) return c.notFound();
+
 		return c.json(club);
-	} catch {
-		return c.notFound();
-	}
-});
+	},
+);
+
+const ClubUpdateInputSchema = ClubSchema.omit({
+	id: true,
+})
+	.safeExtend({
+		name: z.string().min(1, "Club name cannot be empty."),
+		category: z.string().min(1, "Club category cannot be empty."),
+	})
+	.partial()
+	.openapi("ClubUpdateInput");
+
+clubsRoute.openapi(
+	createRoute({
+		summary: "Update club by ID",
+		description: "Updates name and/or category of a club.",
+		tags: ["clubs"],
+		method: "patch",
+		path: "/{clubId}",
+		request: {
+			params: z.object({
+				clubId: ClubSchema.shape.id,
+			}),
+			body: {
+				description: "Fields to update",
+				content: {
+					"application/json": {
+						schema: ClubUpdateInputSchema,
+					},
+				},
+			},
+		},
+		responses: {
+			200: {
+				description: "Club updated.",
+				content: {
+					"application/json": {
+						schema: ClubSchema,
+					},
+				},
+			},
+			404: {
+				description: "Club not found.",
+			},
+		},
+	}),
+	async (c) => {
+		const { clubId } = c.req.valid("param");
+		const prisma = c.get("prisma");
+
+		const body = c.req.valid("json");
+
+		try {
+			const club = await prisma.club.update({
+				where: { id: clubId },
+				data: {
+					...(body.name && { name: body.name }),
+					...(body.category && { category: body.category }),
+				},
+			});
+			return c.json(club);
+		} catch (e) {
+			if (
+				e instanceof Prisma.PrismaClientKnownRequestError &&
+				e.code === "P2025"
+			)
+				return c.notFound();
+			throw e;
+		}
+	},
+);
 
 /**
  * DELETE /clubs/:clubId

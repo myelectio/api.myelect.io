@@ -17,6 +17,10 @@
 	"devDependencies": {
 		"@tsconfig/strictest": "^2.0.8",
 		"prisma": "^7.5.0",
-		"prisma-zod-generator": "^2.1.4"
+		"prisma-zod-generator": "^2.1.4",
+		"zod": "^4.3.6"
+	},
+	"peerDependencies": {
+		"zod": "^4.3.6"
 	}
 }

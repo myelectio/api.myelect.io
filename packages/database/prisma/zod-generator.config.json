@@ -1,0 +1,3 @@
+{
+  "$schema": "../node_modules/prisma-zod-generator/lib/config/schema.json"
+}

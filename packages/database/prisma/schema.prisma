@@ -11,7 +11,7 @@ generator client {
 generator zod {
   provider = "prisma-zod-generator"
   output   = "../src/generated/zod"
-  mode     ="minimal"
+  config   = "./zod-generator.config.json"
 }
 
 datasource db {
@@ -89,6 +89,7 @@ model Club {
 
   @@map("clubs")
 }
+
 model ClubMembership {
   club      Club           @relation(fields: [clubId], references: [id])
   clubId    Int            @map("club_id")
@@ -191,12 +192,12 @@ model BallotVote {
 }
 
 model ElectionResult {
-  id               Int              @id @default(autoincrement())
-  createdAt        DateTime         @default(now()) @map("created_at")
-  position         ElectionPosition @relation(fields: [positionId], references: [id])
-  positionId       Int              @unique @map("position_id")
-  winners          ElectionWinner[]
-  rounds           ElectionRound[]
+  id         Int              @id @default(autoincrement())
+  createdAt  DateTime         @default(now()) @map("created_at")
+  position   ElectionPosition @relation(fields: [positionId], references: [id])
+  positionId Int              @unique @map("position_id")
+  winners    ElectionWinner[]
+  rounds     ElectionRound[]
 
   @@map("election_results")
 }

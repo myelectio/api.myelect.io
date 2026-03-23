@@ -1,6 +1,5 @@
 import { ElectionStatus, VotingMethod } from "@api.myelect.io/database";
-import { z } from "@hono/zod-openapi";
-import { Hono } from "hono";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { getElectionStatus } from "@/lib/scheduler/scheduler";
 import type { AuthEnv } from "@/middlewares/auth";
 import type { PrismaEnv } from "@/middlewares/prisma";
@@ -10,17 +9,20 @@ import {
 	submitBallot,
 	updateBallot,
 } from "@/routes/ballots";
+import { ElectionSchema as _ElectionSchema } from "@api.myelect.io/database/schemas";
 
-const electionsRoute = new Hono<AuthEnv & PrismaEnv>();
+const electionsRoute = new OpenAPIHono<AuthEnv & PrismaEnv>();
 
 // ---------------------------
 // Election Schemas
 // ---------------------------
 
-export const ElectionCreateSchema = z.object({
-	title: z.string().min(1),
-	description: z.string().min(1),
-	clubId: z.number().int().positive(),
+const ElectionSchema = _ElectionSchema.openapi("Election");
+
+const ElectionCreateSchema = z.object({
+	title: z.string().min(1, "Election title cannot be empty"),
+	description: z.string().min(1, "Election description cannot be empty"),
+	clubId: ElectionSchema.shape.clubId,
 });
 
 export const ElectionUpdateSchema = z
@@ -74,68 +76,131 @@ export const ElectionCandidateUpdateSchema = z.object({
 // Elections CRUD
 // ---------------------------
 
-/**
- * GET /elections
- * Returns all elections for clubs the authenticated user is a member of.
- */
-electionsRoute.get("/", async (c) => {
-	const prisma = c.get("prisma");
-	const user = c.get("user");
-
-	const elections = await prisma.election.findMany({
-		where: {
-			club: {
-				memberships: {
-					some: { studentId: user.id },
+electionsRoute.openapi(
+	createRoute({
+		operationId: "getElections",
+		summary: "Get elections",
+		description:
+			"Returns all elections for clubs the authenticated user is a member of.",
+		tags: ["elections"],
+		method: "get",
+		path: "/",
+		responses: {
+			200: {
+				description: "Elections listed.",
+				content: {
+					"application/json": {
+						schema: z.array(ElectionSchema),
+					},
 				},
 			},
 		},
-	});
+	}),
+	async (c) => {
+		const prisma = c.get("prisma");
+		const user = c.get("user");
 
-	return c.json(elections);
-});
-
-/**
- * POST /elections
- * Creates a new election in PENDING state.
- * Body: { title: string, description: string, clubId: number }
- */
-electionsRoute.post("/", async (c) => {
-	const prisma = c.get("prisma");
-	const body = await c.req.json();
-	const parsed = ElectionCreateSchema.safeParse(body);
-	if (!parsed.success) {
-		return c.json({ error: z.treeifyError(parsed.error) }, 400);
-	}
-
-	try {
-		const election = await prisma.election.create({
-			data: parsed.data,
+		const elections = await prisma.election.findMany({
+			where: {
+				club: {
+					memberships: {
+						some: { studentId: user.id },
+					},
+				},
+			},
 		});
-		return c.json(election, 201);
-	} catch {
-		return c.json({ error: "Failed to create election" }, 400);
-	}
-});
 
-/**
- * GET /elections/:electionId
- * Returns a single election with its derived status field.
- */
-electionsRoute.get("/:electionId", async (c) => {
-	const prisma = c.get("prisma");
-	const electionId = parseInt(c.req.param("electionId"), 10);
+		return c.json(elections);
+	},
+);
 
-	const election = await prisma.election.findUnique({
-		where: { id: electionId },
-	});
-	if (!election) return c.notFound();
+electionsRoute.openapi(
+	createRoute({
+		operationId: "createElections",
+		summary: "Create election",
+		description: "Creates a new election in PENDING state.",
+		tags: ["elections"],
+		method: "post",
+		path: "/",
+		request: {
+			body: {
+				description: "Election data",
+				content: {
+					"application/json": {
+						schema: ElectionCreateSchema,
+					},
+				},
+			},
+		},
+		responses: {
+			201: {
+				description: "Elections created.",
+				content: {
+					"application/json": {
+						schema: ElectionSchema,
+					},
+				},
+			},
+		},
+	}),
+	async (c) => {
+		const prisma = c.get("prisma");
+		const body = c.req.valid("json");
 
-	return c.json({
-		...election,
-		status: getElectionStatus(election),
-	});
-});
+		try {
+			const election = await prisma.election.create({
+				data: body,
+			});
+			return c.json(election, 201);
+		} catch (e) {
+			// biome-ignore lint/complexity/noUselessCatch: TODO
+			throw e;
+		}
+	},
+);
+
+electionsRoute.openapi(
+	createRoute({
+		operationId: "getElectionById",
+		summary: "Get election by ID",
+		description: "Returns a single election with its derived status field.",
+		tags: ["elections"],
+		method: "get",
+		path: "/{electionId}",
+		request: {
+			params: z.object({
+				electionId: ElectionSchema.shape.id,
+			}),
+		},
+		responses: {
+			200: {
+				description: "Election found.",
+				content: {
+					"application/json": {
+						schema: ElectionSchema,
+					},
+				},
+			},
+			400: {
+				description: "Election not found.",
+			},
+		},
+	}),
+	async (c) => {
+		const prisma = c.get("prisma");
+		const { electionId } = c.req.valid("param");
+
+		const election = await prisma.election.findUnique({
+			where: { id: electionId },
+		});
+		if (!election) return c.notFound();
+
+		return c.json({
+			...election,
+			status: getElectionStatus(election),
+		});
+	},
+);
 
 /**
  * PUT /elections/:electionId
