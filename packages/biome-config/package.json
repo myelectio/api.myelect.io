@@ -1,9 +1,9 @@
 {
 	"name": "@myelect.io/biome-config",
 	"devDependencies": {
-		"@biomejs/biome": "^2.4.8"
+		"@biomejs/biome": "catalog:"
 	},
 	"peerDependencies": {
-		"@biomejs/biome": "^2.4.8"
+		"@biomejs/biome": "catalog:"
 	}
 }

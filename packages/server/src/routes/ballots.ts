@@ -1,9 +1,9 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import {
+	type DatabaseEnv,
 	ElectionStatus,
 	VotingMethod,
 } from "@api.myelect.io/database-middleware";
-import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { ContestedPosition } from "@/lib/engine/engine";

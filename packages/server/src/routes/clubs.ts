@@ -1,7 +1,7 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import {
-	MembershipRole,
 	type DatabaseEnv,
+	MembershipRole,
 } from "@api.myelect.io/database-middleware";
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 
@@ -25,7 +25,7 @@ export const ClubMembershipUpdateSchema = z.object({
  * Returns all members of a club with their user details and role.
  */
 clubsRoute.get("/:clubId/members", async (c) => {
-	const clubId = parseInt(c.req.param("clubId")!, 10);
+	const clubId = parseInt(c.req.param("clubId"), 10);
 	const prisma = c.get("prisma");
 
 	const club = await prisma.club.findUnique({
@@ -50,7 +50,7 @@ clubsRoute.get("/:clubId/members", async (c) => {
  * Student must exist and not already be a member.
  */
 clubsRoute.post("/:clubId/members", async (c) => {
-	const clubId = parseInt(c.req.param("clubId")!, 10);
+	const clubId = parseInt(c.req.param("clubId"), 10);
 	const prisma = c.get("prisma");
 
 	const body = await c.req.json();
@@ -99,8 +99,8 @@ clubsRoute.post("/:clubId/members", async (c) => {
  * Body: { role: MembershipRole }
  */
 clubsRoute.put("/:clubId/members/:studentId", async (c) => {
-	const clubId = parseInt(c.req.param("clubId")!, 10);
-	const studentId = parseInt(c.req.param("studentId")!, 10);
+	const clubId = parseInt(c.req.param("clubId"), 10);
+	const studentId = parseInt(c.req.param("studentId"), 10);
 	const prisma = c.get("prisma");
 
 	const body = await c.req.json();
@@ -132,8 +132,8 @@ clubsRoute.put("/:clubId/members/:studentId", async (c) => {
  * Blocked if member has submitted ballots in any club election.
  */
 clubsRoute.delete("/:clubId/members/:studentId", async (c) => {
-	const clubId = parseInt(c.req.param("clubId")!, 10);
-	const studentId = parseInt(c.req.param("studentId")!, 10);
+	const clubId = parseInt(c.req.param("clubId"), 10);
+	const studentId = parseInt(c.req.param("studentId"), 10);
 	const prisma = c.get("prisma");
 
 	const membership = await prisma.clubMembership.findUnique({

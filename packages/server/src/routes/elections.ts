@@ -1,9 +1,9 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import {
+	type DatabaseEnv,
 	ElectionSchema,
 	ElectionStatus,
 	VotingMethod,
-	type DatabaseEnv,
 } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {

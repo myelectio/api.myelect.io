@@ -1,7 +1,7 @@
 import { createPrisma } from "@api.myelect.io/database-middleware";
-import elections from "@myelect.io/api-elections";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import clubs from "@myelect.io/api-clubs";
+import elections from "@myelect.io/api-elections";
 import settings from "@myelect.io/api-settings";
 import { Scalar } from "@scalar/hono-api-reference";
 import { cors } from "hono/cors";

@@ -1,7 +1,7 @@
 import {
 	ElectionStatus,
-	type VotingMethod,
 	type PrismaClient,
+	type VotingMethod,
 } from "@api.myelect.io/database-middleware";
 import { runElection, VotingError, type VotingRule } from "../engine/engine";
 import { plurality } from "../engine/plurality";
