@@ -1,0 +1,55 @@
+import {
+	ClubSchema,
+	type DatabaseEnv,
+} from "@api.myelect.io/database-middleware";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+
+const route = createRoute({
+	operationId: "deleteClub",
+	summary: "Delete club by ID",
+	description: "Deletes a club and all associated memberships and elections.",
+	tags: ["clubs"],
+	method: "delete",
+	path: "/",
+	request: {
+		params: z.object({
+			clubId: ClubSchema.shape.id,
+		}),
+	},
+	responses: {
+		200: {
+			description: "Club deleted.",
+			content: {
+				"application/json": {
+					schema: ClubSchema,
+				},
+			},
+		},
+		404: {
+			description: "Club not found.",
+		},
+	},
+});
+
+const deleteClub = new OpenAPIHono<DatabaseEnv>();
+deleteClub.openapi(route, async (c) => {
+	const { clubId } = c.req.valid("param");
+	const prisma = c.get("prisma");
+
+	const club = await prisma.club.findUnique({ where: { id: clubId } });
+	if (!club) return c.notFound();
+
+	try {
+		await prisma.$transaction([
+			prisma.clubMembership.deleteMany({ where: { clubId } }),
+			prisma.election.deleteMany({ where: { clubId } }),
+			prisma.club.delete({ where: { id: clubId } }),
+		]);
+		return c.json(club);
+	} catch (e) {
+		// biome-ignore lint/complexity/noUselessCatch: TODO
+		throw e;
+	}
+});
+
+export default deleteClub;

@@ -1,0 +1,30 @@
+{
+	"name": "@myelect.io/api-settings",
+	"type": "module",
+	"main": "src/index.ts",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"private": true,
+	"scripts": {
+		"preview": "wrangler dev",
+		"deploy": "wrangler deploy",
+		"upload": "wrangler versions upload",
+		"generate": "wrangler types --env-interface CloudflareBindings"
+	},
+	"devDependencies": {
+		"@api.myelect.io/auth-middleware": "workspace:*",
+		"@api.myelect.io/database-middleware": "workspace:*",
+		"@biomejs/biome": "catalog:",
+		"@hono/zod-openapi": "catalog:",
+		"@myelect.io/biome-config": "workspace:*",
+		"@myelect.io/typescript-config": "workspace:*",
+		"typescript": "catalog:",
+		"wrangler": "catalog:"
+	},
+	"peerDependencies": {
+		"@api.myelect.io/auth-middleware": "workspace:*",
+		"@api.myelect.io/database-middleware": "workspace:*",
+		"@hono/zod-openapi": "catalog:"
+	}
+}

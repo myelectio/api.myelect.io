@@ -1,0 +1,19 @@
+{
+	"name": "@api.myelect.io/database-middleware",
+	"type": "module",
+	"main": "src/index.ts",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"private": true,
+	"dependencies": {
+		"@api.myelect.io/database": "workspace:*"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "^4.20260313.1",
+		"hono": "catalog:"
+	},
+	"peerDependencies": {
+		"hono": "catalog:"
+	}
+}

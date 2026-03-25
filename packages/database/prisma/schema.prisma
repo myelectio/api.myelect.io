@@ -2,10 +2,10 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider      = "prisma-client"
-  output        = "../src/generated/prisma"
-  runtime       = "cloudflare"
-  compilerBuild = "small"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "cloudflare"
+  // compilerBuild = "small"
 }
 
 generator zod {
@@ -63,16 +63,16 @@ enum MembershipRole {
 }
 
 model User {
-  id                 Int                 @id
+  id                 Int                 @id @default(autoincrement())
   email              String              @unique
   firstName          String              @map("first_name")
   lastName           String              @map("last_name")
-  course             Course              @relation(fields: [courseCode], references: [code])
-  courseOffering     CourseOffering      @relation(fields: [courseCode, courseMode, courseLocation], references: [code, mode, location])
-  courseCode         String              @map("course_code")
-  courseMode         String              @map("course_mode")
-  courseLocation     String              @map("course_location")
-  courseStartDate    DateTime            @map("course_start_date")
+  course             Course?             @relation(fields: [courseCode], references: [code])
+  courseOffering     CourseOffering?     @relation(fields: [courseCode, courseMode, courseLocation], references: [code, mode, location])
+  courseCode         String?             @map("course_code")
+  courseMode         String?             @map("course_mode")
+  courseLocation     String?             @map("course_location")
+  courseStartDate    DateTime?           @map("course_start_date")
   clubMemberships    ClubMembership[]
   electionCandidates ElectionCandidate[]
   ballots            Ballot[]
@@ -81,7 +81,7 @@ model User {
 }
 
 model Club {
-  id          Int              @id
+  id          Int              @id @default(autoincrement())
   name        String
   category    String
   memberships ClubMembership[]

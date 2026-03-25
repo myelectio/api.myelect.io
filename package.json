@@ -5,7 +5,10 @@
 		"test": "turbo run test",
 		"lint": "biome lint",
 		"format": "biome format --write",
-		"deploy": "turbo run deploy",
+		"build": "turbo run build --continue=dependencies-successful",
+		"preview": "turbo run preview --continue=dependencies-successful",
+		"deploy": "turbo run deploy --continue=dependencies-successful",
+		"upload": "turbo run upload --continue=dependencies-successful",
 		"generate": "turbo run generate"
 	},
 	"devDependencies": {

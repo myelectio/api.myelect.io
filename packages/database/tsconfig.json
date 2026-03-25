@@ -1,4 +1,6 @@
 {
-	"extends": ["@tsconfig/strictest/tsconfig.json"],
+	"compilerOptions": {
+		"moduleResolution": "bundler"
+	},
 	"include": ["src"]
 }

@@ -1,11 +1,12 @@
+import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
+import {
+	ElectionStatus,
+	VotingMethod,
+} from "@api.myelect.io/database-middleware";
+import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
+import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import * as z from "zod";
-import { ElectionStatus } from "@api.myelect.io/database";
 import type { ContestedPosition } from "@/lib/engine/engine";
-import { getElectionStatus } from "@/lib/scheduler/scheduler";
-import type { AuthEnv } from "@/middlewares/auth";
-import type { PrismaEnv } from "@/middlewares/prisma";
-import { VotingMethod } from "@api.myelect.io/database";
 
 // ---------------------------
 // Election Function Helpers
@@ -14,7 +15,7 @@ function parseElectionId(c: Context): number | null {
 	const param = c.req.param("electionId");
 	if (!param) return null;
 	const id = parseInt(param, 10);
-	return isNaN(id) ? null : id;
+	return Number.isNaN(id) ? null : id;
 }
 
 // ---------------------------
@@ -61,10 +62,10 @@ function validateVotesForPosition(
 	}
 
 	if (position.method === VotingMethod.PLURALITY) {
-		if (positionVotes.length !== 1) {
+		if (!positionVotes[0] || positionVotes[1]) {
 			return `Position ${position.id} must have exactly one vote for plurality`;
 		}
-		if (positionVotes[0]!.preference !== 1) {
+		if (positionVotes[0].preference !== 1) {
 			return `Position ${position.id} preference must be 1 for plurality`;
 		}
 	}
@@ -107,7 +108,7 @@ function validateVotes(
  * Returns the authenticated user's ballot with all votes.
  * Votes ordered by positionId and preference for consistent display.
  */
-export async function getBallot(c: Context<AuthEnv & PrismaEnv>) {
+export async function getBallot(c: Context<DatabaseEnv & RequireAuthEnv>) {
 	const prisma = c.get("prisma");
 	const user = c.get("user");
 	const electionId = parseElectionId(c);
@@ -133,7 +134,7 @@ export async function getBallot(c: Context<AuthEnv & PrismaEnv>) {
  * Only one ballot allowed per voter per election.
  * Blocked if election is not ACTIVE.
  */
-export async function createBallot(c: Context<AuthEnv & PrismaEnv>) {
+export async function createBallot(c: Context<DatabaseEnv & RequireAuthEnv>) {
 	const prisma = c.get("prisma");
 	const user = c.get("user");
 	const electionId = parseElectionId(c);
@@ -156,7 +157,7 @@ export async function createBallot(c: Context<AuthEnv & PrismaEnv>) {
 		return c.json({ error: "You are not a member of this club" }, 403);
 	}
 
-	const status = getElectionStatus(election);
+	const status = election.status;
 	if (status !== ElectionStatus.ACTIVE) {
 		return c.json({ error: "Election is not active" }, 400);
 	}
@@ -186,7 +187,7 @@ export async function createBallot(c: Context<AuthEnv & PrismaEnv>) {
  * Body: { votes: VoteInput[] }
  * Blocked if ballot is already submitted or election is not ACTIVE.
  */
-export async function updateBallot(c: Context<AuthEnv & PrismaEnv>) {
+export async function updateBallot(c: Context<DatabaseEnv & RequireAuthEnv>) {
 	const prisma = c.get("prisma");
 	const user = c.get("user");
 	const electionId = parseElectionId(c);
@@ -204,7 +205,7 @@ export async function updateBallot(c: Context<AuthEnv & PrismaEnv>) {
 	});
 	if (!election) return c.notFound();
 
-	if (getElectionStatus(election) !== ElectionStatus.ACTIVE) {
+	if (election.status !== ElectionStatus.ACTIVE) {
 		return c.json({ error: "Election is not active" }, 400);
 	}
 
@@ -255,7 +256,7 @@ export async function updateBallot(c: Context<AuthEnv & PrismaEnv>) {
  * Once submitted the ballot cannot be modified.
  * Blocked if ballot is already submitted, empty, or election is not ACTIVE.
  */
-export async function submitBallot(c: Context<AuthEnv & PrismaEnv>) {
+export async function submitBallot(c: Context<DatabaseEnv & RequireAuthEnv>) {
 	const prisma = c.get("prisma");
 	const user = c.get("user");
 	const electionId = parseElectionId(c);
@@ -267,7 +268,7 @@ export async function submitBallot(c: Context<AuthEnv & PrismaEnv>) {
 	});
 	if (!election) return c.notFound();
 
-	if (getElectionStatus(election) !== ElectionStatus.ACTIVE) {
+	if (election.status !== ElectionStatus.ACTIVE) {
 		return c.json({ error: "Election is not active" }, 400);
 	}
 

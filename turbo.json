@@ -2,14 +2,26 @@
 	"$schema": "node_modules/turbo/schema.json",
 	"tasks": {
 		"dev": {
+			"interactive": true,
+			"persistent": true,
+			"cache": false
+		},
+		"build": {
+			"dependsOn": ["^build", "generate"]
+		},
+		"preview": {
+			"dependsOn": ["build"],
 			"persistent": true,
 			"cache": false
 		},
 		"deploy": {
+			"dependsOn": ["build"],
 			"env": ["CLOUDFLARE_API_TOKEN"]
 		},
-		"generate": {
-			"cache": false
-		}
+		"upload": {
+			"dependsOn": ["build"],
+			"env": ["CLOUDFLARE_API_TOKEN"]
+		},
+		"generate": {}
 	}
 }

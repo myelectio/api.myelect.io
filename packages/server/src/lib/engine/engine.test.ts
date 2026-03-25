@@ -1,4 +1,7 @@
-import type { BallotVote, ElectionCandidate } from "@api.myelect.io/database";
+import type {
+	BallotVote,
+	ElectionCandidate,
+} from "@api.myelect.io/database-middleware";
 import { describe, expect, test } from "vitest";
 import { runElection, VotingError } from "./engine";
 import { plurality } from "./plurality";
@@ -149,7 +152,7 @@ describe("plurality", () => {
 		});
 		expect(winners).toHaveLength(1);
 		expect(rounds.length).toBeGreaterThanOrEqual(2);
-		expect(rounds[0]!.runoff).toBe(true);
+		expect(rounds[0]?.runoff).toBe(true);
 	});
 
 	test("should handle three-way tie with 2 seats", () => {

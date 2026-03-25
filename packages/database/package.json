@@ -4,7 +4,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./schemas": "./src/generated/zod/schemas/index.ts"
+		"./schemas": "./src/generated/zod/schemas/models/index.ts"
 	},
 	"scripts": {
 		"generate": "prisma generate"
@@ -18,9 +18,9 @@
 		"@tsconfig/strictest": "^2.0.8",
 		"prisma": "^7.5.0",
 		"prisma-zod-generator": "^2.1.4",
-		"zod": "^4.3.6"
+		"zod": "catalog:"
 	},
 	"peerDependencies": {
-		"zod": "^4.3.6"
+		"zod": "catalog:"
 	}
 }

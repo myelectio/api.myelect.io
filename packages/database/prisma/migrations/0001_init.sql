@@ -33,12 +33,12 @@ CREATE TABLE "students" (
     "email" TEXT NOT NULL,
     "first_name" TEXT NOT NULL,
     "last_name" TEXT NOT NULL,
-    "course_code" TEXT NOT NULL,
-    "course_mode" TEXT NOT NULL,
-    "course_location" TEXT NOT NULL,
-    "course_start_date" DATETIME NOT NULL,
-    CONSTRAINT "students_course_code_fkey" FOREIGN KEY ("course_code") REFERENCES "courses" ("code") ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT "students_course_code_course_mode_course_location_fkey" FOREIGN KEY ("course_code", "course_mode", "course_location") REFERENCES "course_offerings" ("code", "mode", "location") ON DELETE RESTRICT ON UPDATE CASCADE
+    "course_code" TEXT,
+    "course_mode" TEXT,
+    "course_location" TEXT,
+    "course_start_date" DATETIME,
+    CONSTRAINT "students_course_code_fkey" FOREIGN KEY ("course_code") REFERENCES "courses" ("code") ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT "students_course_code_course_mode_course_location_fkey" FOREIGN KEY ("course_code", "course_mode", "course_location") REFERENCES "course_offerings" ("code", "mode", "location") ON DELETE SET NULL ON UPDATE CASCADE
 );
 
 -- CreateTable

@@ -2,7 +2,7 @@ import type {
 	BallotVote,
 	ElectionCandidate,
 	ElectionPosition,
-} from "@api.myelect.io/database";
+} from "@api.myelect.io/database-middleware";
 import {
 	type Result,
 	type Round,

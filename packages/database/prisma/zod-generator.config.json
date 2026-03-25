@@ -1,3 +1,11 @@
 {
-  "$schema": "../node_modules/prisma-zod-generator/lib/config/schema.json"
+	"$schema": "../node_modules/prisma-zod-generator/lib/config/schema.json",
+	"mode": "custom",
+	"pureModels": true,
+	"pureModelsLean": false,
+	"variants": {
+		"pure": { "enabled": true },
+		"input": { "enabled": false },
+		"result": { "enabled": false }
+	}
 }

@@ -1,23 +1,23 @@
-import { ElectionStatus, VotingMethod } from "@api.myelect.io/database";
+import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
+import {
+	ElectionSchema,
+	ElectionStatus,
+	VotingMethod,
+	type DatabaseEnv,
+} from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { getElectionStatus } from "@/lib/scheduler/scheduler";
-import type { AuthEnv } from "@/middlewares/auth";
-import type { PrismaEnv } from "@/middlewares/prisma";
 import {
 	createBallot,
 	getBallot,
 	submitBallot,
 	updateBallot,
 } from "@/routes/ballots";
-import { ElectionSchema as _ElectionSchema } from "@api.myelect.io/database/schemas";
 
-const electionsRoute = new OpenAPIHono<AuthEnv & PrismaEnv>();
+const electionsRoute = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
 
 // ---------------------------
 // Election Schemas
 // ---------------------------
-
-const ElectionSchema = _ElectionSchema.openapi("Election");
 
 const ElectionCreateSchema = z.object({
 	title: z.string().min(1, "Election title cannot be empty"),
@@ -197,7 +197,7 @@ electionsRoute.openapi(
 
 		return c.json({
 			...election,
-			status: getElectionStatus(election),
+			status: election.status,
 		});
 	},
 );
@@ -222,7 +222,7 @@ electionsRoute.put("/:electionId", async (c) => {
 	});
 	if (!election) return c.notFound();
 
-	const status = getElectionStatus(election);
+	const status = election.status;
 	if (status !== ElectionStatus.PENDING) {
 		return c.json(
 			{ error: "Election has already started and cannot be edited" },
@@ -260,7 +260,7 @@ electionsRoute.delete("/:electionId", async (c) => {
 	});
 	if (!election) return c.notFound();
 
-	const status = getElectionStatus(election);
+	const status = election.status;
 	if (status !== ElectionStatus.PENDING) {
 		return c.json({ error: "Cannot delete an active or ended election" }, 400);
 	}
@@ -292,7 +292,7 @@ electionsRoute.post("/:electionId/start", async (c) => {
 	});
 	if (!election) return c.notFound();
 
-	const status = getElectionStatus(election);
+	const status = election.status;
 	if (status !== ElectionStatus.PENDING) {
 		return c.json({ error: "Election has already started" }, 400);
 	}
@@ -327,7 +327,7 @@ electionsRoute.post("/:electionId/end", async (c) => {
 	});
 	if (!election) return c.notFound();
 
-	const status = getElectionStatus(election);
+	const status = election.status;
 	if (status === ElectionStatus.PENDING) {
 		return c.json({ error: "Election has not started yet" }, 400);
 	}
@@ -395,7 +395,7 @@ electionsRoute.post("/:electionId/positions", async (c) => {
 	});
 	if (!election) return c.notFound();
 
-	const status = getElectionStatus(election);
+	const status = election.status;
 	if (status !== ElectionStatus.PENDING) {
 		return c.json(
 			{ error: "Cannot add positions to an active or ended election" },
@@ -436,7 +436,7 @@ electionsRoute.put("/:electionId/positions/:positionId", async (c) => {
 	});
 	if (!election) return c.notFound();
 
-	const status = getElectionStatus(election);
+	const status = election.status;
 	if (status !== ElectionStatus.PENDING) {
 		return c.json(
 			{ error: "Cannot update positions of an active or ended election" },
@@ -481,7 +481,7 @@ electionsRoute.delete("/:electionId/positions/:positionId", async (c) => {
 	});
 	if (!election) return c.notFound();
 
-	const status = getElectionStatus(election);
+	const status = election.status;
 	if (status !== ElectionStatus.PENDING) {
 		return c.json(
 			{ error: "Cannot delete positions of an active or ended election" },
@@ -554,7 +554,7 @@ electionsRoute.post(
 		});
 		if (!election) return c.notFound();
 
-		const status = getElectionStatus(election);
+		const status = election.status;
 		if (status !== ElectionStatus.PENDING) {
 			return c.json(
 				{ error: "Candidates can only be registered during pending state" },
@@ -625,7 +625,7 @@ electionsRoute.put(
 		});
 		if (!election) return c.notFound();
 
-		const status = getElectionStatus(election);
+		const status = election.status;
 		if (status !== ElectionStatus.PENDING) {
 			return c.json(
 				{ error: "Cannot update candidates of an active or ended election" },
@@ -669,7 +669,7 @@ electionsRoute.delete(
 		});
 		if (!election) return c.notFound();
 
-		const status = getElectionStatus(election);
+		const status = election.status;
 		if (status !== ElectionStatus.PENDING) {
 			return c.json(
 				{ error: "Candidates can only be withdrawn before election starts" },
@@ -713,7 +713,7 @@ electionsRoute.get("/:electionId/results", async (c) => {
 	});
 	if (!election) return c.notFound();
 
-	const status = getElectionStatus(election);
+	const status = election.status;
 	if (status !== ElectionStatus.ENDED) {
 		return c.json(
 			{ error: "Results are not available until election ends" },

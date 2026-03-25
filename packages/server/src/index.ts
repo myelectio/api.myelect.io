@@ -1,49 +1,71 @@
-import { createPrisma } from "@api.myelect.io/database";
+import { createPrisma } from "@api.myelect.io/database-middleware";
+import elections from "@myelect.io/api-elections";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import clubs from "@myelect.io/api-clubs";
+import settings from "@myelect.io/api-settings";
 import { Scalar } from "@scalar/hono-api-reference";
 import { cors } from "hono/cors";
+import { disableSSG } from "hono/ssg";
 import { scheduledHandler } from "./lib/scheduler/scheduler";
-import auth from "./middlewares/auth";
-import prisma from "./middlewares/prisma";
 import clubsRoute from "./routes/clubs";
 import electionsRoute from "./routes/elections";
-import profileRoute from "./routes/profile";
 
 const app = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
 app.use(
 	cors({
-		origin: [
-			"https://myelect.io",
-			"https://www.myelectio.workers.dev",
-			// biome-ignore lint/complexity/useLiteralKeys: ts(4111)
-			...(process.env["NODE_ENV"] === "development"
-				? ["http://localhost:3000"]
-				: []),
-		],
+		origin: ["https://myelect.io", "https://myelectio.workers.dev"],
 	}),
 );
-app.get("/", (c) => c.redirect("/scalar"));
-app.get("/favicon.ico", (c) => c.notFound());
-app.doc31("/doc", {
-	openapi: "3.1.0",
-	info: {
-		title: "MyElect.io",
-		version: (() => {
-			const now = new Date();
-			return `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.${now.getUTCDate()}`;
-		})(),
-	},
-});
-app.get("/scalar", Scalar({ url: "/doc" }));
 
-app.use(prisma);
-app.use(auth);
+// Exclude from worker code, only generate static assets.
+if (!import.meta.env.PROD || import.meta.env.SSR) {
+	app.get("/", (c) => c.redirect("/docs"));
+	app.get("/favicon.ico", (c) => c.notFound());
+	app.get(
+		"/docs",
+		Scalar({
+			url: "/openapi.json",
+		}),
+	);
+
+	const bearerAuth = app.openAPIRegistry.registerComponent(
+		"securitySchemes",
+		"bearerAuth",
+		{
+			type: "http",
+			scheme: "bearer",
+			bearerFormat: "JWT",
+		},
+	);
+
+	app.doc31("/openapi.json", {
+		openapi: "3.1.0",
+		info: {
+			title: "MyElect.io",
+			version: "0.0.0",
+		},
+		security: [
+			{
+				[bearerAuth.name]: [],
+			},
+		],
+		tags: [
+			{ name: "clubs", description: "Club management" },
+			{ name: "elections", description: "Election management" },
+			{ name: "settings", description: "User settings" },
+		],
+	});
+}
+
+app.use(disableSSG());
+app.route("/clubs", clubs);
 app.route("/clubs", clubsRoute);
+app.route("/elections", elections);
 app.route("/elections", electionsRoute);
-app.route("/profile", profileRoute);
+app.route("/settings", settings);
 
 export default {
-	fetch: app.fetch,
+	...app,
 	async scheduled(controller, env) {
 		switch (controller.cron) {
 			case "* * * * *": {

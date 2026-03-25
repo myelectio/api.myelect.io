@@ -1,26 +1,43 @@
 {
-	"name": "api.myelect.io",
+	"name": "@myelect.io/api",
 	"type": "module",
+	"main": "src/index.ts",
+	"exports": {
+		".": "./src/index.ts"
+	},
 	"private": "true",
 	"scripts": {
-		"dev": "wrangler dev",
+		"dev": "vite",
 		"test": "vitest",
+		"build": "vite build",
+		"preview": "vite preview",
 		"deploy": "wrangler deploy",
+		"upload": "wrangler versions upload",
 		"generate": "wrangler types --env-interface CloudflareBindings"
 	},
 	"dependencies": {
-		"@api.myelect.io/database": "workspace:*",
-		"@hono/zod-openapi": "^1.2.3",
-		"@hono/zod-validator": "^0.7.6",
+		"@api.myelect.io/auth-middleware": "workspace:*",
+		"@api.myelect.io/database-middleware": "workspace:*",
+		"@hono/zod-openapi": "catalog:",
+		"@myelect.io/api-clubs": "workspace:*",
+		"@myelect.io/api-elections": "workspace:*",
+		"@myelect.io/api-settings": "workspace:*",
 		"@scalar/hono-api-reference": "^0.10.4",
-		"firebase": "^12.11.0",
-		"hono": "^4.12.8",
-		"zod": "^4.3.6"
+		"hono": "catalog:",
+		"zod": "catalog:"
 	},
 	"devDependencies": {
+		"@cf-wasm/plugins": "^0.1.9",
+		"@cloudflare/vite-plugin": "^1.30.1",
+		"@hono/vite-build": "^1.10.1",
+		"@hono/vite-dev-server": "^0.25.1",
+		"@hono/vite-ssg": "^0.3.3",
+		"@tsconfig/node-lts": "^24.0.0",
+		"@tsconfig/node-ts": "^23.6.4",
 		"@tsconfig/strictest": "^2.0.8",
-		"@types/node": "^25.5.0",
-		"vitest": "^4.1.0",
-		"wrangler": "^4.76.0"
+		"vite": "^8.0.2",
+		"vite-tsconfig-paths": "^6.1.1",
+		"vitest": "^4.1.1",
+		"wrangler": "catalog:"
 	}
 }

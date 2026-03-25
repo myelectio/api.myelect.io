@@ -2,11 +2,10 @@ import {
 	type BallotVote,
 	type ElectionCandidate,
 	type ElectionPosition,
-	ElectionResult,
 	type ElectionRound,
 	type ElectionRoundTally,
 	VotingMethod,
-} from "@api.myelect.io/database";
+} from "@api.myelect.io/database-middleware";
 
 // ---------------------------
 // Errors
@@ -80,18 +79,18 @@ export function validateBallots(
 			// No duplicate candidates per position per ballot
 			const ballotGroups = new Map<BallotVote["ballotId"], BallotVote[]>();
 			for (const vote of positionVotes) {
-				if (!ballotGroups.has(vote.ballotId))
-					ballotGroups.set(vote.ballotId, []);
-				ballotGroups.get(vote.ballotId)!.push(vote);
+				const ballotGroup = ballotGroups.get(vote.ballotId) ?? [];
+				ballotGroup.push(vote);
+				ballotGroups.set(vote.ballotId, ballotGroup);
 			}
 
 			for (const [ballotId, ballotVotes] of ballotGroups) {
-				if (ballotVotes.length !== 1) {
+				if (!ballotVotes[0] || ballotVotes[1]) {
 					throw new VotingError(
 						`Ballot ${ballotId} position ${position.id} must have exactly one vote for plurality`,
 					);
 				}
-				if (ballotVotes[0]!.preference !== 1) {
+				if (ballotVotes[0].preference !== 1) {
 					throw new VotingError(
 						`Ballot ${ballotId} position ${position.id} preference must be 1 for plurality`,
 					);
@@ -103,9 +102,9 @@ export function validateBallots(
 			// Preferences must be sequential starting from 1 with no gaps per ballot
 			const ballotGroups = new Map<BallotVote["ballotId"], BallotVote[]>();
 			for (const vote of positionVotes) {
-				if (!ballotGroups.has(vote.ballotId))
-					ballotGroups.set(vote.ballotId, []);
-				ballotGroups.get(vote.ballotId)!.push(vote);
+				const ballotGroup = ballotGroups.get(vote.ballotId) ?? [];
+				ballotGroup.push(vote);
+				ballotGroups.set(vote.ballotId, ballotGroup);
 			}
 
 			for (const [ballotId, ballotVotes] of ballotGroups) {

@@ -1,0 +1,14 @@
+{
+	"name": "@myelect.io/typescript-config",
+	"dependencies": {
+		"@tsconfig/node-lts": "^24.0.0",
+		"@tsconfig/node-ts": "^23.6.4",
+		"@tsconfig/strictest": "^2.0.8"
+	},
+	"devDependencies": {
+		"typescript": "catalog:"
+	},
+	"peerDependencies": {
+		"typescript": "catalog:"
+	}
+}

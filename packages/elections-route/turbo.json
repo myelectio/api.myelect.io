@@ -1,0 +1,10 @@
+{
+	"$schema": "../../node_modules/turbo/schema.json",
+	"extends": ["//"],
+	"tasks": {
+		"generate": {
+			"inputs": ["wrangler.json"],
+			"outputs": ["worker-configuration.d.ts"]
+		}
+	}
+}
