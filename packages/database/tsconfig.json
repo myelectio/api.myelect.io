@@ -1,6 +1,4 @@
 {
-	"compilerOptions": {
-		"moduleResolution": "bundler"
-	},
+	"extends": ["@myelect.io/typescript-config/vite.json"],
 	"include": ["src"]
 }

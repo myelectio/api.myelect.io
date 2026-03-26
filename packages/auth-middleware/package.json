@@ -1,21 +1,52 @@
 {
 	"name": "@api.myelect.io/auth-middleware",
-	"type": "module",
-	"main": "src/index.ts",
+	"description": "MyElect.io authentication middleware for Hono",
+	"homepage": "https://github.com/myelectio/api.myelect.io#readme",
+	"bugs": "https://github.com/myelectio/api.myelect.io/issues",
+	"contributors": [
+		{
+			"name": "Mumtaz Aziz",
+			"url": "https://mumtazaziz.com",
+			"email": "developer@mumtazaziz.com"
+		},
+		{
+			"name": "Theodore Alvin Tanjaya"
+		}
+	],
+	"files": [
+		"dist"
+	],
+	"main": "dist/index.js",
 	"exports": {
-		".": "./src/index.ts"
+		".": {
+			"types": "./dist/src/index.d.ts",
+			"import": "./dist/index.js",
+			"require": "./dist/index.cjs"
+		}
 	},
-	"private": true,
+	"type": "module",
+	"types": "dist/src/index.d.ts",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/myelectio/api.myelect.io.git",
+		"directory": "packages/auth-middleware"
+	},
+	"scripts": {
+		"build": "vite build"
+	},
 	"dependencies": {
 		"firebase": "^12.11.0"
 	},
 	"devDependencies": {
-		"@api.myelect.io/database": "workspace:*",
+		"@api.myelect.io/database-middleware": "workspace:*",
+		"@myelect.io/typescript-config": "workspace:*",
 		"hono": "catalog:",
+		"vite": "catalog:",
+		"vite-plugin-dts": "catalog:",
 		"zod": "catalog:"
 	},
 	"peerDependencies": {
-		"@api.myelect.io/database": "workspace:*",
+		"@api.myelect.io/database-middleware": "workspace:*",
 		"hono": "catalog:",
 		"zod": "catalog:"
 	}
