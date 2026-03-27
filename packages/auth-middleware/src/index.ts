@@ -1,4 +1,4 @@
-import type { PrismaClient, User } from "@api.myelect.io/database";
+import type { DatabaseEnv, User } from "@api.myelect.io/database-middleware";
 import {
 	type FirebaseOptions,
 	type FirebaseServerApp,
@@ -8,12 +8,12 @@ import { getAuth } from "firebase/auth";
 import { createMiddleware } from "hono/factory";
 
 export type AuthEnv = {
-	Bindings: {
-		FIREBASE_CONFIG: string;
-	};
-	Variables: {
-		prisma?: PrismaClient;
-	} & AuthVariables;
+	Bindings: Partial<AuthBindings>;
+	Variables: Partial<DatabaseEnv["Variables"]> & AuthVariables;
+};
+
+type AuthBindings = {
+	FIREBASE_CONFIG: string;
 };
 
 type AuthVariables = {
@@ -21,15 +21,13 @@ type AuthVariables = {
 };
 
 const getFirebaseApp = async (
-	env: AuthEnv["Bindings"],
+	firebaseConfig: FirebaseOptions,
 	authIdToken?: string,
 ) => {
-	const firebaseConfig: FirebaseOptions = JSON.parse(env.FIREBASE_CONFIG);
-	const firebaseApp = initializeServerApp(
+	return initializeServerApp(
 		firebaseConfig,
 		authIdToken != null ? { authIdToken } : undefined,
 	);
-	return firebaseApp;
 };
 
 const getFirebaseAuth = async (firebaseApp: FirebaseServerApp) => {
@@ -38,7 +36,10 @@ const getFirebaseAuth = async (firebaseApp: FirebaseServerApp) => {
 	return firebaseAuth;
 };
 
-const authMiddleware = createMiddleware<AuthEnv>(async (c, next) => {
+export const authMiddleware = createMiddleware<AuthEnv>(async (c, next) => {
+	if (!c.env.FIREBASE_CONFIG)
+		throw new Error("Missing FIREBASE_CONFIG binding.");
+
 	const prisma = c.get("prisma");
 	if (!prisma)
 		throw new Error("authMiddleware must be mounted after databaseMiddleware.");
@@ -49,12 +50,10 @@ const authMiddleware = createMiddleware<AuthEnv>(async (c, next) => {
 	const bearerToken = authorization.match(
 		/^Bearer ([A-Za-z0-9_-]*.[A-Za-z0-9_-]*.[A-Za-z0-9_-]*)$/,
 	)?.[1];
-	if (!bearerToken)
-		return c.text("Unauthorized", 401, {
-			"WWW-Authenticate": "Bearer",
-		});
+	if (!bearerToken) return await next();
 
-	const firebaseApp = await getFirebaseApp(c.env, bearerToken);
+	const firebaseConfig = JSON.parse(c.env.FIREBASE_CONFIG);
+	const firebaseApp = await getFirebaseApp(firebaseConfig, bearerToken);
 	const { currentUser } = await getFirebaseAuth(firebaseApp);
 	if (!currentUser?.email) return await next();
 
@@ -88,19 +87,20 @@ export type RequireAuthEnv = {
 export const requireAuth = createMiddleware<RequireAuthEnv>(async (c, next) => {
 	const user = c.get("user");
 	if (!user)
-		return c.text("Unauthorized", 401, {
+		return c.json({ error: "Sign-in requred." }, 401, {
 			"WWW-Authenticate": "Bearer",
 		});
 	return await next();
 });
 
 export const requireSuperAdmin = createMiddleware<RequireAuthEnv>(
-  async (c, next) => {
-    const user = c.get("user");
-    if (!user.isSuperAdmin) {
-      return c.json({ error: "Superadmin access required" }, 403);
-    }
-    return await next();
-  },
+	async (c, next) => {
+		const user = c.get("user");
+		if (!user.isSuperAdmin)
+			return c.json(
+				{ error: "Access only available to super administrator." },
+				403,
+			);
+		return await next();
+	},
 );
-export default authMiddleware;

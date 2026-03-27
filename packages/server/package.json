@@ -22,22 +22,22 @@
 		"@myelect.io/api-clubs": "workspace:*",
 		"@myelect.io/api-elections": "workspace:*",
 		"@myelect.io/api-settings": "workspace:*",
-		"@scalar/hono-api-reference": "^0.10.4",
+		"@scalar/hono-api-reference": "^0.10.5",
 		"hono": "catalog:",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@cf-wasm/plugins": "^0.1.9",
-		"@cloudflare/vite-plugin": "^1.30.1",
+		"@cf-wasm/plugins": "catalog:",
+		"@cloudflare/vite-plugin": "^1.30.2",
 		"@hono/vite-build": "^1.10.1",
 		"@hono/vite-dev-server": "^0.25.1",
 		"@hono/vite-ssg": "^0.3.3",
 		"@tsconfig/node-lts": "^24.0.0",
 		"@tsconfig/node-ts": "^23.6.4",
 		"@tsconfig/strictest": "^2.0.8",
-		"vite": "^8.0.2",
+		"vite": "catalog:",
 		"vite-tsconfig-paths": "^6.1.1",
-		"vitest": "^4.1.1",
+		"vitest": "^4.1.2",
 		"wrangler": "catalog:"
 	}
 }

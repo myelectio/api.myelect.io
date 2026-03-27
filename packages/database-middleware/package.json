@@ -1,19 +1,50 @@
 {
 	"name": "@api.myelect.io/database-middleware",
-	"type": "module",
-	"main": "src/index.ts",
+	"description": "MyElect.io database middleware for Hono",
+	"homepage": "https://github.com/myelectio/api.myelect.io#readme",
+	"bugs": "https://github.com/myelectio/api.myelect.io/issues",
+	"contributors": [
+		{
+			"name": "Mumtaz Aziz",
+			"url": "https://mumtazaziz.com",
+			"email": "developer@mumtazaziz.com"
+		},
+		{
+			"name": "Theodore Alvin Tanjaya"
+		}
+	],
+	"files": [
+		"dist"
+	],
+	"main": "dist/index.js",
 	"exports": {
-		".": "./src/index.ts"
+		".": {
+			"types": "./dist/src/index.d.ts",
+			"import": "./dist/index.js",
+			"require": "./dist/index.cjs"
+		}
 	},
-	"private": true,
+	"type": "module",
+	"types": "dist/src/index.d.ts",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/myelectio/api.myelect.io.git",
+		"directory": "packages/database-middleware"
+	},
+	"scripts": {
+		"build": "vite build"
+	},
 	"dependencies": {
 		"@api.myelect.io/database": "workspace:*"
 	},
 	"devDependencies": {
-		"@cloudflare/workers-types": "^4.20260313.1",
-		"hono": "catalog:"
+		"@myelect.io/typescript-config": "workspace:*",
+		"hono": "catalog:",
+		"vite": "catalog:",
+		"vite-plugin-dts": "catalog:"
 	},
 	"peerDependencies": {
 		"hono": "catalog:"
-	}
+	},
+	"private": true
 }

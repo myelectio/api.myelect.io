@@ -18,6 +18,9 @@ datasource db {
   provider = "sqlite"
 }
 
+/**
+ * Represents a course offered by the campus.
+ */
 model Course {
   code            String           @id
   title           String
@@ -28,6 +31,9 @@ model Course {
   @@map("courses")
 }
 
+/**
+ * Represents a mode regarding how a course is taken.
+ */
 model CourseMode {
   mode            String           @id
   courseOfferings CourseOffering[]
@@ -35,6 +41,9 @@ model CourseMode {
   @@map("course_modes")
 }
 
+/**
+ * Represents a location—a city in Australia or a country—where a course is offerred.
+ */
 model CourseLocation {
   location        String           @id
   courseOfferings CourseOffering[]
@@ -42,6 +51,9 @@ model CourseLocation {
   @@map("course_locations")
 }
 
+/**
+ * Represents an offering for a course.
+ */
 model CourseOffering {
   code           String
   course         Course         @relation(fields: [code], references: [code])
@@ -62,17 +74,29 @@ enum MembershipRole {
   @@map("membership_role")
 }
 
+/**
+ * Represents a user and its details of being a student.
+ */
 model User {
   id                 Int                 @id @default(autoincrement())
+  /**
+   * The user's email address.
+   */
   email              String              @unique
+  /**
+   * The user's first name.
+   */
   firstName          String              @map("first_name")
+  /**
+   * The user's last name.
+   */
   lastName           String              @map("last_name")
-  course             Course              @relation(fields: [courseCode], references: [code])
-  courseOffering     CourseOffering      @relation(fields: [courseCode, courseMode, courseLocation], references: [code, mode, location])
-  courseCode         String              @map("course_code")
-  courseMode         String              @map("course_mode")
-  courseLocation     String              @map("course_location")
-  courseStartDate    DateTime            @map("course_start_date")
+  course             Course?             @relation(fields: [courseCode], references: [code])
+  courseOffering     CourseOffering?     @relation(fields: [courseCode, courseMode, courseLocation], references: [code, mode, location])
+  courseCode         String?             @map("course_code")
+  courseMode         String?             @map("course_mode")
+  courseLocation     String?             @map("course_location")
+  courseStartDate    DateTime?           @map("course_start_date")
   isSuperAdmin       Boolean             @default(false) @map("is_super_admin")
   escalationRequests EscalationRequest[] @relation()
   resolvedRequests   EscalationRequest[] @relation("resolved_by")
@@ -83,6 +107,9 @@ model User {
   @@map("students")
 }
 
+/**
+ * Represents a registered club in campus.
+ */
 model Club {
   id                 Int                 @id @default(autoincrement())
   name               String
@@ -94,6 +121,9 @@ model Club {
   @@map("clubs")
 }
 
+/**
+ * Represents a user's membership of a club.
+ */
 model ClubMembership {
   club      Club           @relation(fields: [clubId], references: [id])
   clubId    Int            @map("club_id")
@@ -126,11 +156,14 @@ model EscalationRequest {
   resolvedBy   User?            @relation("resolved_by", fields: [resolvedById], references: [id])
   resolvedById Int?             @map("resolved_by_id")
   resolvedAt   DateTime?        @map("resolved_at")
-  
+
   @@unique([studentId, clubId])
   @@map("escalation_requests")
 }
 
+/**
+ * Represents an election organized by a club.
+ */
 model Election {
   id          Int                @id @default(autoincrement())
   createdAt   DateTime           @default(now()) @map("created_at")
@@ -156,6 +189,9 @@ enum ElectionStatus {
   @@map("election_status")
 }
 
+/**
+ * Represents a position to vote in an election.
+ */
 model ElectionPosition {
   id           Int                 @id @default(autoincrement())
   election     Election            @relation(fields: [electionId], references: [id])
@@ -177,6 +213,9 @@ enum VotingMethod {
   @@map("voting_method")
 }
 
+/**
+ * Represents a candidate to hold a position.
+ */
 model ElectionCandidate {
   position     ElectionPosition          @relation(fields: [positionId], references: [id])
   positionId   Int                       @map("position_id")
@@ -192,6 +231,9 @@ model ElectionCandidate {
   @@map("election_candidates")
 }
 
+/**
+ * Represents a ballot sent by voters.
+ */
 model Ballot {
   id          Int          @id @default(autoincrement())
   createdAt   DateTime     @default(now()) @map("created_at")
@@ -221,6 +263,9 @@ model BallotVote {
   @@map("ballot_votes")
 }
 
+/**
+ * Represents the resulting outcome of an election.
+ */
 model ElectionResult {
   id         Int              @id @default(autoincrement())
   createdAt  DateTime         @default(now()) @map("created_at")
@@ -232,6 +277,9 @@ model ElectionResult {
   @@map("election_results")
 }
 
+/**
+ * Representing a winning candidate for a given position.
+ */
 model ElectionWinner {
   result      ElectionResult    @relation(fields: [resultId], references: [id])
   resultId    Int               @map("result_id")

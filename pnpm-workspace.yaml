@@ -1,12 +1,5 @@
 packages:
   - packages/*
-catalog:
-  "@biomejs/biome": ^2.4.8
-  "@hono/zod-openapi": ^1.2.3
-  hono: ^4.12.9
-  typescript: ^6.0.2
-  wrangler: ^4.77.0
-  zod: ^4.3.6
 allowBuilds:
   "@firebase/util": true
   "@prisma/engines": true
@@ -17,3 +10,13 @@ allowBuilds:
   protobufjs: true
   sharp: true
   workerd: true
+catalog:
+  "@biomejs/biome": ^2.4.9
+  "@cf-wasm/plugins": ^0.1.9
+  "@hono/zod-openapi": ^1.2.3
+  hono: ^4.12.9
+  typescript: ^6.0.2
+  vite: ^8.0.3
+  vite-plugin-dts: ^4.5.4
+  wrangler: ^4.78.0
+  zod: ^4.3.6

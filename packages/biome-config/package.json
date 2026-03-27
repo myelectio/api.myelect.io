@@ -1,9 +1,28 @@
 {
 	"name": "@myelect.io/biome-config",
+	"description": "Biome configuration files for MyElect.io packages",
+	"homepage": "https://github.com/myelectio/api.myelect.io#readme",
+	"bugs": "https://github.com/myelectio/api.myelect.io/issues",
+	"contributors": [
+		{
+			"name": "Mumtaz Aziz",
+			"url": "https://mumtazaziz.com",
+			"email": "developer@mumtazaziz.com"
+		},
+		{
+			"name": "Theodore Alvin Tanjaya"
+		}
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/myelectio/api.myelect.io.git",
+		"directory": "packages/biome-config"
+	},
 	"devDependencies": {
 		"@biomejs/biome": "catalog:"
 	},
 	"peerDependencies": {
 		"@biomejs/biome": "catalog:"
-	}
+	},
+	"private": true
 }

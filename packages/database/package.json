@@ -1,26 +1,61 @@
 {
 	"name": "@api.myelect.io/database",
-	"main": "src/index.ts",
-	"type": "module",
+	"description": "MyElect.io database client",
+	"homepage": "https://github.com/myelectio/api.myelect.io#readme",
+	"bugs": "https://github.com/myelectio/api.myelect.io/issues",
+	"contributors": [
+		{
+			"name": "Mumtaz Aziz",
+			"url": "https://mumtazaziz.com",
+			"email": "developer@mumtazaziz.com"
+		},
+		{
+			"name": "Theodore Alvin Tanjaya"
+		}
+	],
+	"files": [
+		"dist"
+	],
+	"main": "dist/index.js",
 	"exports": {
-		".": "./src/index.ts",
-		"./schemas": "./src/generated/zod/schemas/models/index.ts"
+		".": {
+			"types": "./dist/src/index.d.ts",
+			"import": "./dist/index.js",
+			"require": "./dist/index.cjs"
+		},
+		"./schemas": {
+			"types": "./dist/src/generated/zod/schemas/models/index.d.ts",
+			"import": "./dist/schemas.js",
+			"require": "./dist/schemas.cjs"
+		}
+	},
+	"type": "module",
+	"types": "dist/src/index.d.ts",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/myelectio/api.myelect.io.git",
+		"directory": "packages/database"
 	},
 	"scripts": {
+		"build": "vite build",
 		"generate": "prisma generate"
 	},
 	"dependencies": {
-		"@cloudflare/workers-types": "^4.20260313.1",
-		"@prisma/adapter-d1": "^7.5.0",
-		"@prisma/client": "^7.5.0"
+		"@prisma/adapter-d1": "^7.6.0",
+		"@prisma/client": "^7.6.0"
 	},
 	"devDependencies": {
-		"@tsconfig/strictest": "^2.0.8",
-		"prisma": "^7.5.0",
+		"@cf-wasm/plugins": "catalog:",
+		"@myelect.io/typescript-config": "workspace:*",
+		"prisma": "^7.6.0",
 		"prisma-zod-generator": "^2.1.4",
+		"unwasm": "^0.5.3",
+		"vite": "catalog:",
+		"vite-plugin-dts": "catalog:",
 		"zod": "catalog:"
 	},
 	"peerDependencies": {
 		"zod": "catalog:"
-	}
+	},
+	"private": true
 }

@@ -1,5 +1,23 @@
 {
 	"name": "@myelect.io/typescript-config",
+	"description": "TypeScript configuration files for MyElect.io packages",
+	"homepage": "https://github.com/myelectio/api.myelect.io#readme",
+	"bugs": "https://github.com/myelectio/api.myelect.io/issues",
+	"contributors": [
+		{
+			"name": "Mumtaz Aziz",
+			"url": "https://mumtazaziz.com",
+			"email": "developer@mumtazaziz.com"
+		},
+		{
+			"name": "Theodore Alvin Tanjaya"
+		}
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/myelectio/api.myelect.io.git",
+		"directory": "packages/typescript-config"
+	},
 	"dependencies": {
 		"@tsconfig/node-lts": "^24.0.0",
 		"@tsconfig/node-ts": "^23.6.4",
@@ -10,5 +28,6 @@
 	},
 	"peerDependencies": {
 		"typescript": "catalog:"
-	}
+	},
+	"private": true
 }

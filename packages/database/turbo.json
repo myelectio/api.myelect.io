@@ -2,7 +2,11 @@
 	"$schema": "../../node_modules/turbo/schema.json",
 	"extends": ["//"],
 	"tasks": {
+		"build": {
+			"outputs": ["dist/**"]
+		},
 		"generate": {
+			"inputs": ["prisma/**"],
 			"outputs": ["src/generated/**"]
 		}
 	}
