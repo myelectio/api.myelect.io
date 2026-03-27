@@ -9,6 +9,7 @@ import { disableSSG } from "hono/ssg";
 import { scheduledHandler } from "./lib/scheduler/scheduler";
 import clubsRoute from "./routes/clubs";
 import electionsRoute from "./routes/elections";
+import escalationsRoute from "./routes/escalations";
 
 const app = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
 app.use(
@@ -62,6 +63,7 @@ app.route("/clubs", clubs);
 app.route("/clubs", clubsRoute);
 app.route("/elections", elections);
 app.route("/elections", electionsRoute);
+app.route("/escalations", escalationsRoute);
 app.route("/settings", settings);
 
 export default {

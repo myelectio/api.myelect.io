@@ -1,4 +1,4 @@
-import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
+import { requireAuth, requireSuperAdmin, type RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import {
 	type DatabaseEnv,
 	MembershipRole,
@@ -164,5 +164,81 @@ clubsRoute.delete("/:clubId/members/:studentId", async (c) => {
 		return c.json({ error: "Failed to remove member" }, 400);
 	}
 });
+
+/**
+ * POST /clubs/:clubId/members/:studentId/promote
+ * Escalates a club member to admin role.
+ * Superadmin only.
+ * Member must already exist in the club.
+ */
+clubsRoute.post(
+  "/:clubId/members/:studentId/promote",
+  requireAuth,
+  requireSuperAdmin,
+  async (c) => {
+    const clubId = parseInt(c.req.param("clubId")!, 10);
+    const studentId = parseInt(c.req.param("studentId")!, 10);
+    const prisma = c.get("prisma");
+
+    const membership = await prisma.clubMembership.findUnique({
+      where: { clubId_studentId: { clubId, studentId } },
+      include: { student: true },
+    });
+    if (!membership) return c.notFound();
+
+    if (membership.role === MembershipRole.ADMIN) {
+      return c.json({ error: "Member is already an admin" }, 409);
+    }
+
+    try {
+      const updated = await prisma.clubMembership.update({
+        where: { clubId_studentId: { clubId, studentId } },
+        data: { role: MembershipRole.ADMIN },
+        include: { student: true },
+      });
+      return c.json(updated);
+    } catch {
+      return c.json({ error: "Failed to promote member" }, 400);
+    }
+  },
+);
+
+/**
+ * POST /clubs/:clubId/members/:studentId/demote
+ * Demotes a club admin back to member role.
+ * Superadmin only.
+ * Member must already exist in the club.
+ */
+clubsRoute.post(
+  "/:clubId/members/:studentId/demote",
+  requireAuth,
+  requireSuperAdmin,
+  async (c) => {
+    const clubId = parseInt(c.req.param("clubId")!, 10);
+    const studentId = parseInt(c.req.param("studentId")!, 10);
+    const prisma = c.get("prisma");
+
+    const membership = await prisma.clubMembership.findUnique({
+      where: { clubId_studentId: { clubId, studentId } },
+      include: { student: true },
+    });
+    if (!membership) return c.notFound();
+
+    if (membership.role === MembershipRole.MEMBER) {
+      return c.json({ error: "Member is already a regular member" }, 409);
+    }
+
+    try {
+      const updated = await prisma.clubMembership.update({
+        where: { clubId_studentId: { clubId, studentId } },
+        data: { role: MembershipRole.MEMBER },
+        include: { student: true },
+      });
+      return c.json(updated);
+    } catch {
+      return c.json({ error: "Failed to demote member" }, 400);
+    }
+  },
+);
 
 export default clubsRoute;

@@ -74,6 +74,8 @@ model User {
   courseLocation     String              @map("course_location")
   courseStartDate    DateTime            @map("course_start_date")
   isSuperAdmin       Boolean             @default(false) @map("is_super_admin")
+  escalationRequests EscalationRequest[] @relation()
+  resolvedRequests   EscalationRequest[] @relation("resolved_by")
   clubMemberships    ClubMembership[]
   electionCandidates ElectionCandidate[]
   ballots            Ballot[]
@@ -82,11 +84,12 @@ model User {
 }
 
 model Club {
-  id          Int              @id @default(autoincrement())
-  name        String
-  category    String
-  memberships ClubMembership[]
-  elections   Election[]
+  id                 Int                 @id @default(autoincrement())
+  name               String
+  category           String
+  memberships        ClubMembership[]
+  elections          Election[]
+  escalationRequests EscalationRequest[]
 
   @@map("clubs")
 }
@@ -100,6 +103,32 @@ model ClubMembership {
 
   @@id([clubId, studentId])
   @@map("club_memberships")
+}
+
+enum EscalationStatus {
+  PENDING  @map("pending")
+  APPROVED @map("approved")
+  REJECTED @map("rejected")
+
+  @@map("escalation_status")
+}
+
+model EscalationRequest {
+  id           Int              @id @default(autoincrement())
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  student      User             @relation(fields: [studentId], references: [id])
+  studentId    Int              @map("student_id")
+  club         Club             @relation(fields: [clubId], references: [id])
+  clubId       Int              @map("club_id")
+  status       EscalationStatus @default(PENDING)
+  reason       String
+  resolvedBy   User?            @relation("resolved_by", fields: [resolvedById], references: [id])
+  resolvedById Int?             @map("resolved_by_id")
+  resolvedAt   DateTime?        @map("resolved_at")
+  
+  @@unique([studentId, clubId])
+  @@map("escalation_requests")
 }
 
 model Election {

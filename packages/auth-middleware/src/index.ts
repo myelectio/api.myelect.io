@@ -94,4 +94,13 @@ export const requireAuth = createMiddleware<RequireAuthEnv>(async (c, next) => {
 	return await next();
 });
 
+export const requireSuperAdmin = createMiddleware<RequireAuthEnv>(
+  async (c, next) => {
+    const user = c.get("user");
+    if (!user.isSuperAdmin) {
+      return c.json({ error: "Superadmin access required" }, 403);
+    }
+    return await next();
+  },
+);
 export default authMiddleware;
