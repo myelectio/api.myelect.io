@@ -6,8 +6,12 @@
 			"outputs": ["dist/**"]
 		},
 		"generate": {
-			"inputs": ["prisma/**"],
+			"inputs": ["prisma/*"],
 			"outputs": ["src/generated/**"]
+		},
+		"generate:migration": {
+			"inputs": ["prisma/schema.prisma"],
+			"outputs": ["prisma/migrations/*"]
 		}
 	}
 }

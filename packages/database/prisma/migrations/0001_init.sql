@@ -37,6 +37,7 @@ CREATE TABLE "students" (
     "course_mode" TEXT,
     "course_location" TEXT,
     "course_start_date" DATETIME,
+    "is_super_admin" BOOLEAN NOT NULL DEFAULT false,
     CONSTRAINT "students_course_code_fkey" FOREIGN KEY ("course_code") REFERENCES "courses" ("code") ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT "students_course_code_course_mode_course_location_fkey" FOREIGN KEY ("course_code", "course_mode", "course_location") REFERENCES "course_offerings" ("code", "mode", "location") ON DELETE SET NULL ON UPDATE CASCADE
 );
@@ -57,6 +58,22 @@ CREATE TABLE "club_memberships" (
     PRIMARY KEY ("club_id", "student_id"),
     CONSTRAINT "club_memberships_club_id_fkey" FOREIGN KEY ("club_id") REFERENCES "clubs" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT "club_memberships_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "escalation_requests" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" DATETIME NOT NULL,
+    "student_id" INTEGER NOT NULL,
+    "club_id" INTEGER NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'pending',
+    "reason" TEXT NOT NULL,
+    "resolved_by_id" INTEGER,
+    "resolved_at" DATETIME,
+    CONSTRAINT "escalation_requests_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "escalation_requests_club_id_fkey" FOREIGN KEY ("club_id") REFERENCES "clubs" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "escalation_requests_resolved_by_id_fkey" FOREIGN KEY ("resolved_by_id") REFERENCES "students" ("id") ON DELETE SET NULL ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -173,6 +190,9 @@ CREATE TABLE "election_round_eliminated" (
 
 -- CreateIndex
 CREATE UNIQUE INDEX "students_email_key" ON "students"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "escalation_requests_student_id_club_id_key" ON "escalation_requests"("student_id", "club_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "ballots_electionId_voterId_key" ON "ballots"("electionId", "voterId");
