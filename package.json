@@ -1,8 +1,24 @@
 {
+	"homepage": "https://github.com/myelectio/api.myelect.io#readme",
+	"bugs": "https://github.com/myelectio/api.myelect.io/issues",
+	"contributors": [
+		{
+			"name": "Mumtaz Aziz",
+			"url": "https://mumtazaziz.com",
+			"email": "developer@mumtazaziz.com"
+		},
+		{
+			"name": "Theodore Alvin Tanjaya"
+		}
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/myelectio/api.myelect.io.git"
+	},
 	"scripts": {
-		"dev": "turbo run dev",
+		"dev": "turbo run dev --ui=tui",
 		"test": "turbo run test",
-		"lint": "biome lint",
+		"lint": "biome check",
 		"format": "biome format --write",
 		"build": "turbo run build --continue=dependencies-successful",
 		"preview": "turbo run preview --continue=dependencies-successful",

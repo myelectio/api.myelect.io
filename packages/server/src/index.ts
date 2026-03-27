@@ -1,4 +1,4 @@
-import { createPrisma } from "@api.myelect.io/database-middleware";
+// import { createPrisma } from "@api.myelect.io/database-middleware";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import clubs from "@myelect.io/api-clubs";
 import elections from "@myelect.io/api-elections";
@@ -6,14 +6,14 @@ import settings from "@myelect.io/api-settings";
 import { Scalar } from "@scalar/hono-api-reference";
 import { cors } from "hono/cors";
 import { disableSSG } from "hono/ssg";
-import { scheduledHandler } from "./lib/scheduler/scheduler";
+// import { scheduledHandler } from "./lib/scheduler/scheduler";
 import clubsRoute from "./routes/clubs";
 import electionsRoute from "./routes/elections";
 
 const app = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
 app.use(
 	cors({
-		origin: ["https://myelect.io", "https://myelectio.workers.dev"],
+		origin: ["https://myelect.io", "https://www.myelectio.workers.dev"],
 	}),
 );
 
@@ -66,11 +66,11 @@ app.route("/settings", settings);
 
 export default {
 	...app,
-	async scheduled(controller, env) {
+	async scheduled(controller, _env) {
 		switch (controller.cron) {
 			case "* * * * *": {
-				const prisma = createPrisma(env.DATABASE);
-				await scheduledHandler(prisma);
+				// const prisma = createPrisma(env.DATABASE);
+				// await scheduledHandler(prisma);
 				break;
 			}
 		}
