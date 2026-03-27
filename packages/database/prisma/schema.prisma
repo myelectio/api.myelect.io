@@ -67,12 +67,13 @@ model User {
   email              String              @unique
   firstName          String              @map("first_name")
   lastName           String              @map("last_name")
-  course             Course?             @relation(fields: [courseCode], references: [code])
-  courseOffering     CourseOffering?     @relation(fields: [courseCode, courseMode, courseLocation], references: [code, mode, location])
-  courseCode         String?             @map("course_code")
-  courseMode         String?             @map("course_mode")
-  courseLocation     String?             @map("course_location")
-  courseStartDate    DateTime?           @map("course_start_date")
+  course             Course              @relation(fields: [courseCode], references: [code])
+  courseOffering     CourseOffering      @relation(fields: [courseCode, courseMode, courseLocation], references: [code, mode, location])
+  courseCode         String              @map("course_code")
+  courseMode         String              @map("course_mode")
+  courseLocation     String              @map("course_location")
+  courseStartDate    DateTime            @map("course_start_date")
+  isSuperAdmin       Boolean             @default(false) @map("is_super_admin")
   clubMemberships    ClubMembership[]
   electionCandidates ElectionCandidate[]
   ballots            Ballot[]
