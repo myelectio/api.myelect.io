@@ -10,7 +10,7 @@ export default defineConfig({
 				index: "src/index.ts",
 				schemas: "src/generated/zod/schemas/models/index.ts",
 			},
-			formats: ["es", "cjs"],
+			formats: ["cjs", "es"],
 		},
 		rollupOptions: {
 			external: [

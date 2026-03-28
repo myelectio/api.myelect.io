@@ -1,14 +1,6 @@
 {
-	"extends": [
-		"@tsconfig/strictest/tsconfig.json",
-		"@tsconfig/node-lts/tsconfig.json",
-		"@tsconfig/node-ts/tsconfig.json"
-	],
+	"extends": ["@myelect.io/typescript-config/vite.json"],
 	"compilerOptions": {
-		"module": "esnext",
-		"moduleResolution": "bundler",
-		"jsx": "react-jsx",
-		"jsxImportSource": "hono/jsx",
 		"types": ["vite/client", "./worker-configuration.d.ts"],
 		"paths": {
 			"@/*": ["./src/*"]

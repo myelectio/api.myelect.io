@@ -1,30 +1,62 @@
 {
 	"name": "@myelect.io/api-settings",
-	"type": "module",
-	"main": "src/index.ts",
+	"description": "MyElect.io settings REST API endpoints",
+	"homepage": "https://github.com/myelectio/api.myelect.io#readme",
+	"bugs": "https://github.com/myelectio/api.myelect.io/issues",
+	"contributors": [
+		{
+			"name": "Mumtaz Aziz",
+			"url": "https://mumtazaziz.com",
+			"email": "developer@mumtazaziz.com"
+		},
+		{
+			"name": "Theodore Alvin Tanjaya"
+		}
+	],
+	"files": [
+		"dist"
+	],
+	"main": "dist/api_settings/index.js",
 	"exports": {
-		".": "./src/index.ts"
+		".": {
+			"types": "./dist/api_settings/src/index.d.ts",
+			"import": "./dist/api_settings/index.js",
+			"require": "./dist/api_settings/index.cjs"
+		}
 	},
-	"private": true,
+	"type": "module",
+	"types": "dist/api_settings/src/index.d.ts",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/myelectio/api.myelect.io.git",
+		"directory": "packages/settings-route"
+	},
 	"scripts": {
-		"preview": "wrangler dev",
+		"build": "tsc --noEmit && vite build",
+		"preview": "vite preview",
 		"deploy": "wrangler deploy",
 		"upload": "wrangler versions upload",
 		"generate": "wrangler types --env-interface CloudflareBindings"
 	},
-	"devDependencies": {
+	"dependencies": {
 		"@api.myelect.io/auth-middleware": "workspace:*",
-		"@api.myelect.io/database-middleware": "workspace:*",
-		"@biomejs/biome": "catalog:",
+		"@api.myelect.io/database-middleware": "workspace:*"
+	},
+	"devDependencies": {
+		"@cloudflare/vite-plugin": "^1.30.2",
 		"@hono/zod-openapi": "catalog:",
-		"@myelect.io/biome-config": "workspace:*",
+		"@hono/vite-dev-server": "^0.25.1",
 		"@myelect.io/typescript-config": "workspace:*",
+		"hono": "catalog:",
 		"typescript": "catalog:",
-		"wrangler": "catalog:"
+		"vite": "catalog:",
+		"vite-plugin-dts": "catalog:",
+		"wrangler": "catalog:",
+		"zod": "catalog:"
 	},
 	"peerDependencies": {
-		"@api.myelect.io/auth-middleware": "workspace:*",
-		"@api.myelect.io/database-middleware": "workspace:*",
-		"@hono/zod-openapi": "catalog:"
+		"@hono/zod-openapi": "catalog:",
+		"hono": "catalog:",
+		"zod": "catalog:"
 	}
 }

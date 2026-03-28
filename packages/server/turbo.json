@@ -3,6 +3,7 @@
 	"extends": ["//"],
 	"tasks": {
 		"build": {
+			"inputs": ["src/**", "tsconfig.json", "vite.config.ts", "wrangler.json"],
 			"outputs": ["dist/**"]
 		},
 		"generate": {

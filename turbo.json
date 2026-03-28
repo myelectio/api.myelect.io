@@ -2,17 +2,18 @@
 	"$schema": "node_modules/turbo/schema.json",
 	"tasks": {
 		"dev": {
+			"cache": false,
 			"interactive": true,
-			"persistent": true,
-			"cache": false
+			"persistent": true
 		},
 		"build": {
 			"dependsOn": ["^build", "generate"]
 		},
 		"preview": {
+			"cache": false,
 			"dependsOn": ["build"],
-			"persistent": true,
-			"cache": false
+			"interactive": true,
+			"persistent": true
 		},
 		"deploy": {
 			"dependsOn": ["build"],

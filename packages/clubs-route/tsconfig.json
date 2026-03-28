@@ -1,7 +1,7 @@
 {
-	"extends": ["@myelect.io/typescript-config/tsconfig.json"],
+	"extends": ["@myelect.io/typescript-config/vite.json"],
 	"compilerOptions": {
-		"types": ["./worker-configuration.d.ts"]
+		"types": ["vite/client", "./worker-configuration"]
 	},
-	"include": ["src"]
+	"include": ["src/"]
 }

@@ -37,7 +37,7 @@
 		"directory": "packages/database"
 	},
 	"scripts": {
-		"build": "vite build",
+		"build": "tsc --noEmit && vite build",
 		"generate": "prisma generate",
 		"generate:migration": "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > prisma/migrations/0001_init.sql"
 	},
@@ -50,6 +50,7 @@
 		"@myelect.io/typescript-config": "workspace:*",
 		"prisma": "^7.6.0",
 		"prisma-zod-generator": "^2.1.4",
+		"typescript": "catalog:",
 		"unwasm": "^0.5.3",
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:",

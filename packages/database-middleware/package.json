@@ -32,7 +32,7 @@
 		"directory": "packages/database-middleware"
 	},
 	"scripts": {
-		"build": "vite build"
+		"build": "tsc --noEmit && vite build"
 	},
 	"dependencies": {
 		"@api.myelect.io/database": "workspace:*"
@@ -40,11 +40,11 @@
 	"devDependencies": {
 		"@myelect.io/typescript-config": "workspace:*",
 		"hono": "catalog:",
+		"typescript": "catalog:",
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:"
 	},
 	"peerDependencies": {
 		"hono": "catalog:"
-	},
-	"private": true
+	}
 }

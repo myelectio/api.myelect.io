@@ -1,5 +1,0 @@
-# Build Output
-dist/
-
-# Cloudflare Workers: Secrets
-.dev.vars

@@ -32,7 +32,7 @@
 		"directory": "packages/auth-middleware"
 	},
 	"scripts": {
-		"build": "vite build"
+		"build": "tsc --noEmit && vite build"
 	},
 	"dependencies": {
 		"firebase": "^12.11.0"
@@ -42,12 +42,10 @@
 		"@myelect.io/typescript-config": "workspace:*",
 		"hono": "catalog:",
 		"vite": "catalog:",
-		"vite-plugin-dts": "catalog:",
-		"zod": "catalog:"
+		"vite-plugin-dts": "catalog:"
 	},
 	"peerDependencies": {
 		"@api.myelect.io/database-middleware": "workspace:*",
-		"hono": "catalog:",
-		"zod": "catalog:"
+		"hono": "catalog:"
 	}
 }

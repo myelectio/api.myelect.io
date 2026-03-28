@@ -8,7 +8,7 @@ import getClubMemberships from "./routes/get-club-memberships";
 import getClubs from "./routes/get-clubs";
 import updateClub from "./routes/update-club";
 
-const clubs = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
+const clubs = new OpenAPIHono();
 clubs.use(databaseMiddleware);
 clubs.use(authMiddleware);
 clubs.use(requireAuth);
