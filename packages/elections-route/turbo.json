@@ -13,7 +13,7 @@
 				"vite.config.app.ts",
 				"wrangler.json"
 			],
-			"outputs": ["dist/**"]
+			"outputs": [".wrangler/deploy/**", "dist/**"]
 		},
 		"build:lib": {
 			"dependsOn": ["lint"],
