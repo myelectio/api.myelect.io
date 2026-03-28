@@ -58,6 +58,5 @@
 	},
 	"peerDependencies": {
 		"zod": "catalog:"
-	},
-	"private": true
+	}
 }

@@ -23,6 +23,5 @@
 	},
 	"peerDependencies": {
 		"@biomejs/biome": "catalog:"
-	},
-	"private": true
+	}
 }

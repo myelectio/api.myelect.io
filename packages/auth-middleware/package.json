@@ -41,6 +41,7 @@
 		"@api.myelect.io/database-middleware": "workspace:*",
 		"@myelect.io/typescript-config": "workspace:*",
 		"hono": "catalog:",
+		"typescript": "catalog:",
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:"
 	},
