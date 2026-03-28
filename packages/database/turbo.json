@@ -5,8 +5,8 @@
 		"lint": {
 			"inputs": ["src/**", "tsconfig.json"]
 		},
-		"build": {
-			"dependsOn": ["$TURBO_EXTENDS$", "lint"],
+		"build:lib": {
+			"dependsOn": ["lint"],
 			"inputs": [
 				"src/**",
 				"!src/generated/zod/.prisma-zod-generator-manifest.json",

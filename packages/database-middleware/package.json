@@ -33,7 +33,8 @@
 	},
 	"scripts": {
 		"lint": "tsc --noEmit",
-		"build": "vite build"
+		"build": "turbo run build:lib",
+		"build:lib": "vite build"
 	},
 	"dependencies": {
 		"@api.myelect.io/database": "workspace:*"

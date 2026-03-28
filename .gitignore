@@ -12,3 +12,6 @@ dist/
 
 # Environment Variables
 .dev.vars*
+
+# Turborepo
+.turbo

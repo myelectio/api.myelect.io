@@ -38,7 +38,8 @@
 	},
 	"scripts": {
 		"lint": "tsc --noEmit",
-		"build": "vite build",
+		"build": "turbo run build:lib",
+		"build:lib": "vite build",
 		"generate": "prisma generate",
 		"generate:migration": "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > prisma/migrations/0001_init.sql"
 	},
