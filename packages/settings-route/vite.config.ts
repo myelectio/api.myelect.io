@@ -17,7 +17,5 @@ export default defineConfig({
 			].flatMap(Object.keys),
 		},
 	},
-	plugins: [
-		dts(),
-	],
+	plugins: [dts()],
 });

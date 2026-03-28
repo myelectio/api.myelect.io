@@ -17,12 +17,7 @@
 		},
 		"build:lib": {
 			"dependsOn": ["lint"],
-			"inputs": [
-				"src/**",
-				"tsconfig.json",
-				"vite.config.ts",
-				"wrangler.json"
-			],
+			"inputs": ["src/**", "tsconfig.json", "vite.config.ts", "wrangler.json"],
 			"outputs": ["dist/**"]
 		},
 		"preview": {
