@@ -67,7 +67,7 @@ app.route("/escalations", escalationsRoute);
 app.route("/settings", settings);
 
 export default {
-	...app,
+	fetch: app.fetch,
 	async scheduled(controller, _env) {
 		switch (controller.cron) {
 			case "* * * * *": {

@@ -32,7 +32,8 @@
 		"directory": "packages/database-middleware"
 	},
 	"scripts": {
-		"build": "tsc --noEmit && vite build"
+		"lint": "tsc --noEmit",
+		"build": "vite build"
 	},
 	"dependencies": {
 		"@api.myelect.io/database": "workspace:*"

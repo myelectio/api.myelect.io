@@ -2,7 +2,11 @@
 	"$schema": "../../node_modules/turbo/schema.json",
 	"extends": ["//"],
 	"tasks": {
+		"lint": {
+			"inputs": ["src/**", "tsconfig.json"]
+		},
 		"build": {
+			"dependsOn": ["$TURBO_EXTENDS$", "lint"],
 			"inputs": [
 				"src/**",
 				"!src/generated/zod/.prisma-zod-generator-manifest.json",

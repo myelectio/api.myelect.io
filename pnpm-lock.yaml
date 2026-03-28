@@ -223,9 +223,6 @@ importers:
       '@api.myelect.io/database-middleware':
         specifier: workspace:*
         version: link:../database-middleware
-      '@hono/zod-openapi':
-        specifier: 'catalog:'
-        version: 1.2.3(hono@4.12.9)(zod@4.3.6)
       '@myelect.io/api-clubs':
         specifier: workspace:*
         version: link:../clubs-route
@@ -251,6 +248,9 @@ importers:
       '@hono/vite-dev-server':
         specifier: ^0.25.1
         version: 0.25.1(hono@4.12.9)(miniflare@4.20260317.3)(wrangler@4.78.0(@cloudflare/workers-types@4.20260317.1))
+      '@hono/zod-openapi':
+        specifier: 'catalog:'
+        version: 1.2.3(hono@4.12.9)(zod@4.3.6)
       '@myelect.io/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
@@ -260,6 +260,9 @@ importers:
       vite:
         specifier: 'catalog:'
         version: 8.0.3(@types/node@25.5.0)(esbuild@0.27.4)(jiti@2.6.1)(yaml@2.8.3)
+      vite-plugin-dts:
+        specifier: 'catalog:'
+        version: 4.5.4(@types/node@25.5.0)(rollup@4.60.0)(typescript@6.0.2)(vite@8.0.3(@types/node@25.5.0)(esbuild@0.27.4)(jiti@2.6.1)(yaml@2.8.3))
       vite-tsconfig-paths:
         specifier: ^6.1.1
         version: 6.1.1(typescript@6.0.2)(vite@8.0.3(@types/node@25.5.0)(esbuild@0.27.4)(jiti@2.6.1)(yaml@2.8.3))

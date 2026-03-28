@@ -16,23 +16,26 @@
 	"files": [
 		"dist"
 	],
-	"main": "dist/api_settings/index.js",
+	"main": "dist/index.js",
 	"exports": {
 		".": {
-			"types": "./dist/api_settings/src/index.d.ts",
-			"import": "./dist/api_settings/index.js",
-			"require": "./dist/api_settings/index.cjs"
+			"types": "./dist/src/index.d.ts",
+			"import": "./dist/index.js",
+			"require": "./dist/index.cjs"
 		}
 	},
 	"type": "module",
-	"types": "dist/api_settings/src/index.d.ts",
+	"types": "dist/src/index.d.ts",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/myelectio/api.myelect.io.git",
 		"directory": "packages/settings-route"
 	},
 	"scripts": {
-		"build": "tsc --noEmit && vite build",
+		"lint": "tsc --noEmit",
+		"build": "turbo run build:lib",
+		"build:app": "vite build -c vite.config.app.ts",
+		"build:lib": "vite build",
 		"preview": "vite preview",
 		"deploy": "wrangler deploy",
 		"upload": "wrangler versions upload",

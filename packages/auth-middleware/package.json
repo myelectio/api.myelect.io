@@ -32,7 +32,8 @@
 		"directory": "packages/auth-middleware"
 	},
 	"scripts": {
-		"build": "tsc --noEmit && vite build"
+		"lint": "tsc --noEmit",
+		"build": "vite build"
 	},
 	"dependencies": {
 		"firebase": "^12.11.0"

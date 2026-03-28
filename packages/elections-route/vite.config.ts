@@ -1,6 +1,3 @@
-import { cloudflare } from "@cloudflare/vite-plugin";
-import devServer from "@hono/vite-dev-server";
-import cloudflareAdapter from "@hono/vite-dev-server/cloudflare";
 import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
 import packageJson from "./package.json";
@@ -21,13 +18,6 @@ export default defineConfig({
 		},
 	},
 	plugins: [
-		cloudflare(),
-		devServer({
-			adapter: cloudflareAdapter,
-		}),
-		dts({
-			// rollupTypes: true,
-			insertTypesEntry: true,
-		}),
+		dts(),
 	],
 });

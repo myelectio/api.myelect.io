@@ -37,7 +37,8 @@
 		"directory": "packages/database"
 	},
 	"scripts": {
-		"build": "tsc --noEmit && vite build",
+		"lint": "tsc --noEmit",
+		"build": "vite build",
 		"generate": "prisma generate",
 		"generate:migration": "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > prisma/migrations/0001_init.sql"
 	},

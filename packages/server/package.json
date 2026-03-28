@@ -29,7 +29,10 @@
 	"scripts": {
 		"dev": "vite",
 		"test": "vitest",
-		"build": "tsc --noEmit && vite build",
+		"lint": "tsc --noEmit",
+		"build": "turbo run build:lib",
+		"build:app": "vite build -c vite.config.app.ts",
+		"build:lib": "vite build",
 		"preview": "vite preview",
 		"deploy": "wrangler deploy",
 		"upload": "wrangler versions upload",
@@ -38,7 +41,6 @@
 	"dependencies": {
 		"@api.myelect.io/auth-middleware": "workspace:*",
 		"@api.myelect.io/database-middleware": "workspace:*",
-		"@hono/zod-openapi": "catalog:",
 		"@myelect.io/api-clubs": "workspace:*",
 		"@myelect.io/api-elections": "workspace:*",
 		"@myelect.io/api-settings": "workspace:*",
@@ -49,11 +51,20 @@
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "^1.30.2",
 		"@hono/vite-dev-server": "^0.25.1",
+		"@hono/zod-openapi": "catalog:",
 		"@myelect.io/typescript-config": "workspace:*",
+		"hono": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:",
+		"vite-plugin-dts": "catalog:",
 		"vite-tsconfig-paths": "^6.1.1",
 		"vitest": "^4.1.2",
-		"wrangler": "catalog:"
+		"wrangler": "catalog:",
+		"zod": "catalog:"
+	},
+	"peerDependencies": {
+		"@hono/zod-openapi": "catalog:",
+		"hono": "catalog:",
+		"zod": "catalog:"
 	}
 }
