@@ -48,7 +48,6 @@
 		"@prisma/client": "^7.6.0"
 	},
 	"devDependencies": {
-		"@cf-wasm/plugins": "catalog:",
 		"@myelect.io/typescript-config": "workspace:*",
 		"prisma": "^7.6.0",
 		"prisma-zod-generator": "^2.1.4",

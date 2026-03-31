@@ -27,7 +27,7 @@
 		"directory": "packages/server"
 	},
 	"scripts": {
-		"dev": "vite",
+		"dev": "vite -c vite.config.app.ts",
 		"test": "vitest",
 		"lint": "tsc --noEmit",
 		"build": "turbo run build:lib",
@@ -55,9 +55,9 @@
 		"@myelect.io/typescript-config": "workspace:*",
 		"hono": "catalog:",
 		"typescript": "catalog:",
+		"unwasm": "^0.5.3",
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:",
-		"vite-tsconfig-paths": "^6.1.1",
 		"vitest": "^4.1.2",
 		"wrangler": "catalog:",
 		"zod": "catalog:"
