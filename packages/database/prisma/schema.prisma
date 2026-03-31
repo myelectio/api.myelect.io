@@ -107,6 +107,13 @@ model User {
   @@map("students")
 }
 
+enum ClubStatus {
+  ACTIVE   @map("active")
+  INACTIVE @map("inactive")
+
+  @@map("club_status")
+}
+
 /**
  * Represents a registered club in campus.
  */
@@ -114,6 +121,8 @@ model Club {
   id                 Int                 @id @default(autoincrement())
   name               String
   category           String
+  shortName          String
+  status             ClubStatus         @default(ACTIVE)
   memberships        ClubMembership[]
   elections          Election[]
   escalationRequests EscalationRequest[]
