@@ -46,7 +46,9 @@ CREATE TABLE "students" (
 CREATE TABLE "clubs" (
     "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     "name" TEXT NOT NULL,
-    "category" TEXT NOT NULL
+    "category" TEXT NOT NULL,
+    "shortName" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'active'
 );
 
 -- CreateTable
