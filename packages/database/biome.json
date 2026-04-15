@@ -1,8 +1,0 @@
-{
-	"$schema": "../../node_modules/@biomejs/biome/configuration_schema.json",
-	"root": false,
-	"extends": ["../biome-config/vite.json"],
-	"files": {
-		"includes": ["!src/generated"]
-	}
-}

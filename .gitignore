@@ -1,17 +1,2 @@
-# Dependencies
-node_modules/
-
-# Turborepo
 .turbo/
-
-# Wrangler
-.wrangler/
-
-# Vite
-dist/
-
-# Environment Variables
-.dev.vars*
-
-# Turborepo
-.turbo
+node_modules/

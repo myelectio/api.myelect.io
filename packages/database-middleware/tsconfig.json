@@ -1,4 +1,4 @@
 {
-	"extends": ["@myelect.io/typescript-config/vite.json"],
-	"include": ["src/"]
+	"extends": ["@myelect.io/typescript-config/base.json"],
+	"include": ["src/**/*.ts"]
 }

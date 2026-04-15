@@ -13,28 +13,18 @@
 			"name": "Theodore Alvin Tanjaya"
 		}
 	],
-	"files": [
-		"dist"
-	],
-	"main": "dist/index.js",
+	"main": "src/index.ts",
 	"exports": {
-		".": {
-			"types": "./dist/src/index.d.ts",
-			"import": "./dist/index.js",
-			"require": "./dist/index.cjs"
-		}
+		".": "./src/index.ts"
 	},
 	"type": "module",
-	"types": "dist/src/index.d.ts",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/myelectio/api.myelect.io.git",
 		"directory": "packages/database-middleware"
 	},
 	"scripts": {
-		"lint": "tsc --noEmit",
-		"build": "turbo run build:lib",
-		"build:lib": "vite build"
+		"lint": "tsc --noEmit"
 	},
 	"dependencies": {
 		"@api.myelect.io/database": "workspace:*"
@@ -42,9 +32,7 @@
 	"devDependencies": {
 		"@myelect.io/typescript-config": "workspace:*",
 		"hono": "catalog:",
-		"typescript": "catalog:",
-		"vite": "catalog:",
-		"vite-plugin-dts": "catalog:"
+		"typescript": "catalog:"
 	},
 	"peerDependencies": {
 		"hono": "catalog:"

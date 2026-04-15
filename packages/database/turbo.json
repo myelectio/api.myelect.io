@@ -3,18 +3,8 @@
 	"extends": ["//"],
 	"tasks": {
 		"lint": {
+			"dependsOn": ["generate"],
 			"inputs": ["src/**", "tsconfig.json"]
-		},
-		"build:lib": {
-			"dependsOn": ["lint"],
-			"inputs": [
-				"src/**",
-				"!src/generated/zod/.prisma-zod-generator-manifest.json",
-				"!src/generated/zod/schemas/models/**",
-				"tsconfig.json",
-				"vite.config.ts"
-			],
-			"outputs": ["dist/**"]
 		},
 		"generate": {
 			"inputs": ["prisma/*"],

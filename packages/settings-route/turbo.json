@@ -3,16 +3,17 @@
 	"extends": ["//"],
 	"tasks": {
 		"lint": {
-			"inputs": ["src/**", "tsconfig.json", "worker-configuration.d.ts"]
-		},
-		"build:app": {
-			"dependsOn": ["lint"],
+			"dependsOn": ["generate"],
 			"inputs": [
 				"src/**",
+				"*.config.ts",
 				"tsconfig.json",
-				"vite.config.app.ts",
-				"wrangler.json"
-			],
+				"worker-configuration.d.ts"
+			]
+		},
+		"build": {
+			"dependsOn": ["$TURBO_EXTENDS$", "lint"],
+			"inputs": ["src/**", "*.config.ts", "tsconfig.json", "wrangler.json"],
 			"outputs": [".wrangler/deploy/**", "dist/**"]
 		},
 		"build:lib": {
@@ -21,13 +22,13 @@
 			"outputs": ["dist/**"]
 		},
 		"preview": {
-			"dependsOn": ["build:app"]
+			"dependsOn": ["build"]
 		},
 		"deploy": {
-			"dependsOn": ["build:app"]
+			"dependsOn": ["build"]
 		},
 		"upload": {
-			"dependsOn": ["build:app"]
+			"dependsOn": ["build"]
 		},
 		"generate": {
 			"inputs": ["wrangler.json"],
