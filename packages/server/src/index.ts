@@ -10,6 +10,7 @@ import { disableSSG } from "hono/ssg";
 import clubsRoute from "./routes/clubs";
 import electionsRoute from "./routes/elections";
 import escalationsRoute from "./routes/escalations";
+import notificationsApp from "./routes/notifications";
 
 const app = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
 app.use(
@@ -64,6 +65,7 @@ app.route("/clubs", clubsRoute);
 app.route("/elections", elections);
 app.route("/elections", electionsRoute);
 app.route("/escalations", escalationsRoute);
+app.route("/notifications", notificationsApp);
 app.route("/settings", settings);
 
 export default {

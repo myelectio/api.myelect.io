@@ -1,4 +1,5 @@
 import {
+	type Election,
 	ElectionStatus,
 	type PrismaClient,
 	type VotingMethod,
@@ -6,6 +7,7 @@ import {
 import { runElection, VotingError, type VotingRule } from "../engine/engine";
 import { plurality } from "../engine/plurality";
 import { preferential } from "../engine/preferential";
+import { notifyResultsAvailable } from "../notifications";
 
 // ---------------------------
 // Status Helper
@@ -115,6 +117,12 @@ async function computeElectionResults(
 				{ winnersCount: position.winnersCount },
 			);
 			await persistElectionResults(prisma, position.id, result);
+			await notifyResultsAvailable(
+				prisma,
+				electionId,
+				election.title,
+				election.clubId,
+			);
 		} catch (err) {
 			if (err instanceof VotingError) {
 				console.error(
@@ -147,7 +155,7 @@ async function checkElections(prisma: PrismaClient): Promise<void> {
 	});
 
 	await Promise.allSettled(
-		unprocessed.map((e) =>
+		unprocessed.map((e: Election) =>
 			computeElectionResults(prisma, e.id).catch((err) =>
 				console.error(
 					`[scheduler] Failed to compute results for election ${e.id}:`,

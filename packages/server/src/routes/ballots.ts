@@ -7,6 +7,7 @@ import {
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { ContestedPosition } from "@/lib/engine/engine";
+import { notifyBallotConfirmed } from "@/lib/notifications";
 
 // ---------------------------
 // Election Function Helpers
@@ -225,7 +226,7 @@ export async function updateBallot(c: Context<DatabaseEnv & RequireAuthEnv>) {
 
 	try {
 		const updatedPositionIds = [
-			...new Set<number>(parsed.data.votes.map((v) => v.positionId)),
+			...new Set<number>(parsed.data.votes.map((v: VoteInput) => v.positionId)),
 		];
 		const updated = await prisma.$transaction([
 			prisma.ballotVote.deleteMany({
@@ -235,7 +236,7 @@ export async function updateBallot(c: Context<DatabaseEnv & RequireAuthEnv>) {
 				},
 			}),
 			prisma.ballotVote.createMany({
-				data: parsed.data.votes.map((v) => ({
+				data: parsed.data.votes.map((v: VoteInput) => ({
 					ballotId: ballot.id,
 					positionId: v.positionId,
 					candidateId: v.candidateId,
@@ -299,6 +300,7 @@ export async function submitBallot(c: Context<DatabaseEnv & RequireAuthEnv>) {
 			data: { submittedAt: new Date() },
 			include: { votes: true },
 		});
+		await notifyBallotConfirmed(prisma, user.id, election.title, electionId);
 		return c.json(updated);
 	} catch {
 		return c.json({ error: "Failed to submit ballot" }, 400);
