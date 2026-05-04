@@ -27,7 +27,7 @@
 		"directory": "packages/server"
 	},
 	"scripts": {
-		"dev": "vite -c vite.config.app.ts",
+		"dev": "vite",
 		"test": "vitest",
 		"lint": "tsc --noEmit",
 		"build": "vite build",

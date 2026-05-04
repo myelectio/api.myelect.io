@@ -1,0 +1,33 @@
+{
+	"$schema": "../../node_modules/turbo/schema.json",
+	"extends": ["//"],
+	"tasks": {
+		"lint": {
+			"dependsOn": ["generate"],
+			"inputs": [
+				"src/**",
+				"*.config.ts",
+				"tsconfig.json",
+				"worker-configuration.d.ts"
+			]
+		},
+		"build": {
+			"dependsOn": ["$TURBO_EXTENDS$", "lint"],
+			"inputs": ["src/**", "*.config.ts", "tsconfig.json", "wrangler.json"],
+			"outputs": [".wrangler/deploy/**", "dist/**"]
+		},
+		"preview": {
+			"dependsOn": ["build"]
+		},
+		"deploy": {
+			"dependsOn": ["build"]
+		},
+		"upload": {
+			"dependsOn": ["build"]
+		},
+		"generate": {
+			"inputs": ["wrangler.json"],
+			"outputs": ["worker-configuration.d.ts"]
+		}
+	}
+}

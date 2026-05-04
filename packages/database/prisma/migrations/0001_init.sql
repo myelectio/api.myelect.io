@@ -46,8 +46,9 @@ CREATE TABLE "students" (
 CREATE TABLE "clubs" (
     "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     "name" TEXT NOT NULL,
+    "short_name" TEXT,
     "category" TEXT NOT NULL,
-    "shortName" TEXT NOT NULL,
+    "logo_url" TEXT,
     "status" TEXT NOT NULL DEFAULT 'active'
 );
 
@@ -118,11 +119,11 @@ CREATE TABLE "ballots" (
     "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" DATETIME NOT NULL,
-    "electionId" INTEGER NOT NULL,
-    "voterId" INTEGER NOT NULL,
+    "election_id" INTEGER NOT NULL,
+    "voter_id" INTEGER NOT NULL,
     "submitted_at" DATETIME,
-    CONSTRAINT "ballots_electionId_fkey" FOREIGN KEY ("electionId") REFERENCES "elections" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT "ballots_voterId_fkey" FOREIGN KEY ("voterId") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+    CONSTRAINT "ballots_election_id_fkey" FOREIGN KEY ("election_id") REFERENCES "elections" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "ballots_voter_id_fkey" FOREIGN KEY ("voter_id") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -190,6 +191,18 @@ CREATE TABLE "election_round_eliminated" (
     CONSTRAINT "election_round_eliminated_position_id_candidate_id_fkey" FOREIGN KEY ("position_id", "candidate_id") REFERENCES "election_candidates" ("position_id", "student_id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
+-- CreateTable
+CREATE TABLE "notifications" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "user_id" INTEGER NOT NULL,
+    "type" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "body" TEXT NOT NULL,
+    "metadata" TEXT,
+    CONSTRAINT "notifications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "students_email_key" ON "students"("email");
 
@@ -197,7 +210,7 @@ CREATE UNIQUE INDEX "students_email_key" ON "students"("email");
 CREATE UNIQUE INDEX "escalation_requests_student_id_club_id_key" ON "escalation_requests"("student_id", "club_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "ballots_electionId_voterId_key" ON "ballots"("electionId", "voterId");
+CREATE UNIQUE INDEX "ballots_election_id_voter_id_key" ON "ballots"("election_id", "voter_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "ballot_votes_ballot_id_position_id_preference_key" ON "ballot_votes"("ballot_id", "position_id", "preference");
@@ -207,4 +220,3 @@ CREATE UNIQUE INDEX "election_results_position_id_key" ON "election_results"("po
 
 -- CreateIndex
 CREATE UNIQUE INDEX "election_result_rounds_result_id_round_number_key" ON "election_result_rounds"("result_id", "round_number");
-

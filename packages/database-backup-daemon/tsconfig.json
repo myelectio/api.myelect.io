@@ -1,0 +1,9 @@
+{
+	"extends": ["@myelect.io/typescript-config/vite.json"],
+	"compilerOptions": {
+		"paths": {
+			"@/*": ["./src/*"]
+		}
+	},
+	"include": ["src/**/*.ts", "*.config.ts", "worker-configuration.d.ts"]
+}

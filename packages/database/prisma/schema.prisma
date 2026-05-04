@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -121,9 +118,10 @@ enum ClubStatus {
 model Club {
   id                 Int                 @id @default(autoincrement())
   name               String
+  shortName          String?             @map("short_name")
   category           String
-  shortName          String
-  status             ClubStatus         @default(ACTIVE)
+  logoURL            String?             @map("logo_url")
+  status             ClubStatus          @default(ACTIVE)
   memberships        ClubMembership[]
   elections          Election[]
   escalationRequests EscalationRequest[]
@@ -175,18 +173,19 @@ model EscalationRequest {
  * Represents an election organized by a club.
  */
 model Election {
-  id          Int                @id @default(autoincrement())
-  createdAt   DateTime           @default(now()) @map("created_at")
-  updatedAt   DateTime           @updatedAt @map("updated_at")
-  title       String
-  description String
-  status      ElectionStatus     @default(PENDING)
-  startedAt   DateTime?          @map("started_at")
-  endedAt     DateTime?          @map("ended_at")
-  club        Club               @relation(fields: [clubId], references: [id])
-  clubId      Int                @map("club_id")
-  ballots     Ballot[]
-  positions   ElectionPosition[]
+  id               Int                @id @default(autoincrement())
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  title            String
+  description      String
+  status           ElectionStatus     @default(PENDING)
+  startedAt        DateTime?          @map("started_at")
+  endedAt          DateTime?          @map("ended_at")
+  club             Club               @relation(fields: [clubId], references: [id])
+  clubId           Int                @map("club_id")
+  ballots          Ballot[]
+  positions        ElectionPosition[]
+  encryptedBallots EncryptedBallot[]
 
   @@map("elections")
 }
@@ -241,6 +240,16 @@ model ElectionCandidate {
   @@map("election_candidates")
 }
 
+model EncryptedBallot {
+  id         Int      @id @default(autoincrement())
+  createdAt  DateTime @default(now()) @map("created_at")
+  election   Election @relation(fields: [electionId], references: [id])
+  electionId Int      @map("election_id")
+  data       Bytes    @map("data")
+
+  @@map("encrypted_ballots")
+}
+
 /**
  * Represents a ballot sent by voters.
  */
@@ -249,9 +258,9 @@ model Ballot {
   createdAt   DateTime     @default(now()) @map("created_at")
   updatedAt   DateTime     @updatedAt @map("updated_at")
   election    Election     @relation(fields: [electionId], references: [id])
-  electionId  Int
+  electionId  Int          @map("election_id")
   voter       User         @relation(fields: [voterId], references: [id])
-  voterId     Int
+  voterId     Int          @map("voter_id")
   submittedAt DateTime?    @map("submitted_at")
   votes       BallotVote[]
 
@@ -356,7 +365,7 @@ model Notification {
   type      NotificationType
   title     String
   body      String
-  metadata  String?          // JSON string for related entity ids
+  metadata  String? // JSON string for related entity ids
 
   @@map("notifications")
 }

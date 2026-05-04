@@ -1,0 +1,25 @@
+{
+	"name": "@api.myelect.io/database-backup-daemon",
+	"description": "Daemon for backing up MyElect.io database",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"lint": "tsc --noEmit",
+		"build": "vite build",
+		"preview": "vite preview",
+		"deploy": "wrangler deploy",
+		"upload": "wrangler versions upload",
+		"generate": "wrangler types --env-interface CloudflareBindings"
+	},
+	"dependencies": {
+		"@api.myelect.io/database": "workspace:*",
+		"@vercel/blob": "^2.3.3"
+	},
+	"devDependencies": {
+		"@cloudflare/vite-plugin": "^1.35.0",
+		"@myelect.io/typescript-config": "workspace:*",
+		"typescript": "catalog:",
+		"vite": "catalog:",
+		"wrangler": "catalog:"
+	}
+}
