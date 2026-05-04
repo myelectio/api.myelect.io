@@ -13,7 +13,7 @@ const route = createRoute({
 	summary: "Update ballot",
 	description:
 		"Updates votes on a draft ballot using DRAFT validation mode. Blocked if ballot is already submitted or election is not ACTIVE.",
-	tags: ["elections", "ballots"],
+	tags: ["elections"],
 	method: "patch",
 	path: "/{electionId}/ballots",
 	request: {

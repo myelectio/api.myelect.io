@@ -16,7 +16,7 @@ const route = createRoute({
 	summary: "Update position",
 	description:
 		"Updates title, winnersCount, or method of a position. Blocked once election is ACTIVE or ENDED.",
-	tags: ["elections", "positions"],
+	tags: ["elections"],
 	method: "patch",
 	path: "/{electionId}/positions/{positionId}",
 	request: {

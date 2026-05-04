@@ -12,7 +12,7 @@ const route = createRoute({
 	summary: "Create position",
 	description:
 		"Creates a new position for a PENDING election. Blocked once election is ACTIVE or ENDED.",
-	tags: ["elections", "positions"],
+	tags: ["elections"],
 	method: "post",
 	path: "/{electionId}/positions",
 	request: {

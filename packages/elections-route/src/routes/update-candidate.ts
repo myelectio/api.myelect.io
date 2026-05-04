@@ -12,7 +12,7 @@ const route = createRoute({
 	summary: "Update candidate",
 	description:
 		"Updates a candidate's manifesto. Blocked once election is ACTIVE or ENDED.",
-	tags: ["elections", "candidates"],
+	tags: ["elections"],
 	method: "patch",
 	path: "/{electionId}/positions/{positionId}/candidates/{userId}",
 	request: {

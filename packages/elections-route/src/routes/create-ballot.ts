@@ -12,7 +12,7 @@ const route = createRoute({
 	summary: "Create ballot",
 	description:
 		"Creates an empty draft ballot for the authenticated user. User must be a club member to vote. Blocked if election is not ACTIVE.",
-	tags: ["elections", "ballots"],
+	tags: ["elections"],
 	method: "post",
 	path: "/{electionId}/ballots",
 	request: {

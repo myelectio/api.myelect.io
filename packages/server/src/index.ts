@@ -51,6 +51,7 @@ if (!import.meta.env.PROD || import.meta.env.SSR) {
 		tags: [
 			{ name: "clubs", description: "Club management" },
 			{ name: "elections", description: "Election management" },
+			{ name: "notifications", description: "Notification management" },
 			{ name: "settings", description: "User settings" },
 		],
 	});

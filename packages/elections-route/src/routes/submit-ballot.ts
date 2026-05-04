@@ -13,7 +13,7 @@ const route = createRoute({
 	summary: "Submit ballot",
 	description:
 		"Submits and locks the authenticated user's ballot. COMPLETE validation — all positions must have valid votes. Blocked if ballot is already submitted, empty, or election is not ACTIVE.",
-	tags: ["elections", "ballots"],
+	tags: ["elections"],
 	method: "post",
 	path: "/{electionId}/ballots/submit",
 	request: {

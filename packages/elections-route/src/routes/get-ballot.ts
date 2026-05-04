@@ -10,7 +10,7 @@ const route = createRoute({
 	summary: "Get ballot",
 	description:
 		"Returns the authenticated user's ballot with all votes for an election.",
-	tags: ["elections", "ballots"],
+	tags: ["elections"],
 	method: "get",
 	path: "/{electionId}/ballots",
 	request: {

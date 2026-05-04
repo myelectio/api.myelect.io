@@ -9,7 +9,7 @@ const route = createRoute({
 	operationId: "getCandidates",
 	summary: "Get candidates",
 	description: "Returns all candidates for a position with their user details.",
-	tags: ["elections", "candidates"],
+	tags: ["elections"],
 	method: "get",
 	path: "/{electionId}/positions/{positionId}/candidates",
 	request: {

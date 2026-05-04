@@ -12,7 +12,7 @@ const route = createRoute({
 		"Deletes a single notification belonging to the authenticated user.",
 	tags: ["notifications"],
 	method: "delete",
-	path: "/:notificationId",
+	path: "/",
 	request: {
 		params: z.object({
 			notificationId: NotificationSchema.shape.id,

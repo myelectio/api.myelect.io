@@ -10,7 +10,7 @@ const route = createRoute({
 	summary: "Delete position",
 	description:
 		"Deletes a position and all its candidates. Blocked once election is ACTIVE or ENDED.",
-	tags: ["elections", "positions"],
+	tags: ["elections"],
 	method: "delete",
 	path: "/{electionId}/positions/{positionId}",
 	request: {

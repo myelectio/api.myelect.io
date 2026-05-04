@@ -11,7 +11,7 @@ const route = createRoute({
 	summary: "Delete candidate",
 	description:
 		"Withdraws a candidate nomination. Blocked once election is ACTIVE or ENDED.",
-	tags: ["elections", "candidates"],
+	tags: ["elections"],
 	method: "delete",
 	path: "/{electionId}/positions/{positionId}/candidates/{userId}",
 	request: {

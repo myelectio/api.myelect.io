@@ -23,7 +23,7 @@ const route = createRoute({
 	description: "Superadmin rejects a pending escalation request.",
 	tags: ["clubs"],
 	method: "post",
-	path: "/:requestId/reject",
+	path: "/",
 	request: {
 		params: z.object({
 			requestId: EscalationRequestSchema.shape.id,

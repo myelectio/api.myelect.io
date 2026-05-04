@@ -12,7 +12,7 @@ const route = createRoute({
 	summary: "Create candidate",
 	description:
 		"Nominates a club member as a candidate for a position. Nominee must be a club member. Blocked once election is ACTIVE or ENDED.",
-	tags: ["elections", "candidates"],
+	tags: ["elections"],
 	method: "post",
 	path: "/{electionId}/positions/{positionId}/candidates",
 	request: {

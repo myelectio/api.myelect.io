@@ -12,6 +12,6 @@ notifications.use(requireAuth);
 
 notifications.route("/", getNotifications);
 notifications.route("/", clearNotifications);
-notifications.route("/", deleteNotification);
+notifications.route("/:notificationId", deleteNotification);
 
 export default notifications;

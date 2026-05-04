@@ -24,7 +24,7 @@ const route = createRoute({
 	description: "Superadmin approves a pending escalation request.",
 	tags: ["clubs"],
 	method: "post",
-	path: "/:requestId/approve",
+	path: "/",
 	request: {
 		params: z.object({
 			requestId: EscalationRequestSchema.shape.id,
