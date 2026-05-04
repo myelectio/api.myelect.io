@@ -1,6 +1,7 @@
 import {
 	ClubSchema,
 	type DatabaseEnv,
+	Prisma,
 } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
@@ -36,12 +37,16 @@ getClub.openapi(route, async (c) => {
 	const { clubId } = c.req.valid("param");
 	const prisma = c.get("prisma");
 
-	const club = await prisma.club.findUnique({
-		where: { id: clubId },
-	});
-	if (!club) return c.notFound();
-
-	return c.json(club);
+	try {
+		const club = await prisma.club.findUniqueOrThrow({
+			where: { id: clubId },
+		});
+		return c.json(club);
+	} catch (e) {
+		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
+			return c.notFound();
+		throw e;
+	}
 });
 
 export default getClub;

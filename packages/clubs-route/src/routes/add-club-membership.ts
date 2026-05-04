@@ -2,6 +2,7 @@ import {
 	ClubMembershipSchema,
 	ClubSchema,
 	type DatabaseEnv,
+	Prisma,
 } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
@@ -38,6 +39,12 @@ const route = createRoute({
 				},
 			},
 		},
+		404: {
+			description: "Club or student not found.",
+		},
+		409: {
+			description: "Student is already a member of this club.",
+		},
 	},
 });
 
@@ -67,7 +74,19 @@ addClubMembership.openapi(route, async (c) => {
 		});
 		return c.json(membership, 201);
 	} catch (e) {
-		// biome-ignore lint/complexity/noUselessCatch: TODO
+		if (e instanceof Prisma.PrismaClientKnownRequestError)
+			switch (e.code) {
+				case "P2002":
+					return c.json(
+						{ error: "Student is already a member of this club" },
+						409,
+					);
+				case "P2025":
+					return c.notFound();
+				default:
+					throw e;
+			}
+
 		throw e;
 	}
 });

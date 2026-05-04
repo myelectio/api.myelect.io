@@ -36,12 +36,6 @@ deleteClubMembership.openapi(route, async (c) => {
 	const { clubId, studentId } = c.req.valid("param");
 	const prisma = c.get("prisma");
 
-	const membershipCount = await prisma.clubMembership.count({
-		where: { clubId, studentId },
-		take: 1,
-	});
-	if (membershipCount === 0) return c.notFound();
-
 	const submittedBallotCount = await prisma.ballot.count({
 		where: {
 			voterId: studentId,

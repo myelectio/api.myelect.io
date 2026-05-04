@@ -1,11 +1,11 @@
+import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
+import { requireSuperAdmin } from "@api.myelect.io/auth-middleware";
 import {
 	ClubMembershipSchema,
-	ClubSchema,
 	type DatabaseEnv,
 	Prisma,
-	UserSchema,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 
 const ClubMembershipUpdateSchema = ClubMembershipSchema.omit({
 	clubId: true,
@@ -17,13 +17,11 @@ const route = createRoute({
 	summary: "Update club membership",
 	description: "Updates a member's role.",
 	tags: ["clubs"],
-	method: "patch",
+	method: "put",
 	path: "/",
+	middleware: [requireSuperAdmin] as const,
 	request: {
-		params: z.object({
-			clubId: ClubSchema.shape.id,
-			studentId: UserSchema.shape.id,
-		}),
+		params: ClubMembershipSchema.pick({ clubId: true, studentId: true }),
 		body: {
 			description: "Membership update parameters",
 			content: {
@@ -45,18 +43,20 @@ const route = createRoute({
 		404: {
 			description: "Club membership not found.",
 		},
+		409: {
+			description: "Membership is already in the requested role.",
+		},
 	},
 });
 
-const updateClubMembership = new OpenAPIHono<DatabaseEnv>();
+const updateClubMembership = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
 updateClubMembership.openapi(route, async (c) => {
 	const { clubId, studentId } = c.req.valid("param");
-	const prisma = c.get("prisma");
-
 	const body = await c.req.valid("json");
 
 	try {
-		const membership = await prisma.clubMembership.update({
+		const prisma = c.get("prisma");
+		const updated = await prisma.clubMembership.update({
 			where: {
 				clubId_studentId: {
 					clubId,
@@ -65,7 +65,7 @@ updateClubMembership.openapi(route, async (c) => {
 			},
 			data: body,
 		});
-		return c.json(membership);
+		return c.json(updated);
 	} catch (e) {
 		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
 			return c.notFound();

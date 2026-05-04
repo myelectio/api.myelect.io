@@ -36,7 +36,9 @@ getClubMemberships.openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 
 	const clubMemberships = await prisma.clubMembership.findMany({
-		where: { clubId: clubId },
+		where: { clubId },
+		include: { student: true },
+		orderBy: { role: "asc" },
 	});
 
 	return c.json(clubMemberships);
