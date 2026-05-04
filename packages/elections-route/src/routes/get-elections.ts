@@ -1,0 +1,46 @@
+import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
+import {
+	type DatabaseEnv,
+	ElectionSchema,
+} from "@api.myelect.io/database-middleware";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+
+const route = createRoute({
+	operationId: "getElections",
+	summary: "Get elections",
+	description:
+		"Returns all elections for clubs the authenticated user is a member of.",
+	tags: ["elections"],
+	method: "get",
+	path: "/",
+	responses: {
+		200: {
+			description: "Elections listed.",
+			content: {
+				"application/json": {
+					schema: z.array(ElectionSchema),
+				},
+			},
+		},
+	},
+});
+
+const getElections = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
+getElections.openapi(route, async (c) => {
+	const prisma = c.get("prisma");
+	const user = c.get("user");
+
+	const elections = await prisma.election.findMany({
+		where: {
+			club: {
+				memberships: {
+					some: { studentId: user.id },
+				},
+			},
+		},
+	});
+
+	return c.json(elections);
+});
+
+export default getElections;

@@ -30,12 +30,12 @@
 		"generate:migration": "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > prisma/migrations/0001_init.sql"
 	},
 	"dependencies": {
-		"@prisma/adapter-d1": "^7.7.0",
-		"@prisma/client": "^7.7.0"
+		"@prisma/adapter-d1": "^7.8.0",
+		"@prisma/client": "^7.8.0"
 	},
 	"devDependencies": {
 		"@myelect.io/typescript-config": "workspace:*",
-		"prisma": "^7.7.0",
+		"prisma": "^7.8.0",
 		"prisma-zod-generator": "^2.1.4",
 		"typescript": "catalog:",
 		"zod": "catalog:"

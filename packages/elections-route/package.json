@@ -36,8 +36,8 @@
 		"@api.myelect.io/database-middleware": "workspace:*"
 	},
 	"devDependencies": {
-		"@cloudflare/vite-plugin": "^1.32.2",
-		"@hono/vite-dev-server": "^0.25.1",
+		"@cloudflare/vite-plugin": "^1.35.0",
+		"@hono/vite-dev-server": "^0.25.3",
 		"@hono/zod-openapi": "catalog:",
 		"@myelect.io/typescript-config": "workspace:*",
 		"hono": "catalog:",

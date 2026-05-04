@@ -1,16 +1,14 @@
-// import { createPrisma } from "@api.myelect.io/database-middleware";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import clubs from "@myelect.io/api-clubs";
 import elections from "@myelect.io/api-elections";
+import notifications from "@myelect.io/api-notifications";
 import settings from "@myelect.io/api-settings";
 import { Scalar } from "@scalar/hono-api-reference";
 import { cors } from "hono/cors";
 import { disableSSG } from "hono/ssg";
 // import { scheduledHandler } from "./lib/scheduler/scheduler";
 import clubsRoute from "./routes/clubs";
-import electionsRoute from "./routes/elections";
 import escalationsRoute from "./routes/escalations";
-import notificationsApp from "./routes/notifications";
 
 const app = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
 app.use(
@@ -63,9 +61,8 @@ app.use(disableSSG());
 app.route("/clubs", clubs);
 app.route("/clubs", clubsRoute);
 app.route("/elections", elections);
-app.route("/elections", electionsRoute);
 app.route("/escalations", escalationsRoute);
-app.route("/notifications", notificationsApp);
+app.route("/notifications", notifications);
 app.route("/settings", settings);
 
 export default {

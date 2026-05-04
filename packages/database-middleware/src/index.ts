@@ -22,3 +22,4 @@ export const databaseMiddleware = createMiddleware<DatabaseEnv>(
 
 export * from "@api.myelect.io/database";
 export * from "@api.myelect.io/database/schemas";
+export * from "./notifications";

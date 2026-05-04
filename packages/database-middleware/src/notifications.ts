@@ -1,7 +1,4 @@
-import {
-	NotificationType,
-	type PrismaClient,
-} from "@api.myelect.io/database-middleware";
+import { NotificationType, type PrismaClient } from "./index";
 
 type NotificationPayload = {
 	userId: number;
