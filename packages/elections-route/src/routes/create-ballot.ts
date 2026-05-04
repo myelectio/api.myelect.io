@@ -5,7 +5,7 @@ import {
 	ElectionStatus,
 	Prisma,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 
 const route = createRoute({
 	operationId: "createBallot",
@@ -16,9 +16,7 @@ const route = createRoute({
 	method: "post",
 	path: "/{electionId}/ballots",
 	request: {
-		params: z.object({
-			electionId: z.coerce.number().int().positive(),
-		}),
+		params: BallotSchema.pick({ electionId: true }),
 	},
 	responses: {
 		201: {
@@ -64,10 +62,10 @@ createBallot.openapi(route, async (c) => {
 	if (!election) return c.notFound();
 
 	if (election.club.memberships.length === 0)
-		return c.json({ error: "You are not a member of this club" }, 403);
+		return c.json({ message: "You are not a member of this club" }, 403);
 
 	if (election.status !== ElectionStatus.ACTIVE)
-		return c.json({ error: "Election is not active" }, 400);
+		return c.json({ message: "Election is not active" }, 400);
 
 	try {
 		const ballot = await prisma.ballot.create({
@@ -77,7 +75,7 @@ createBallot.openapi(route, async (c) => {
 		return c.json(ballot, 201);
 	} catch (e) {
 		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")
-			return c.json({ error: "Ballot already exists" }, 409);
+			return c.json({ message: "Ballot already exists" }, 409);
 		throw e;
 	}
 });

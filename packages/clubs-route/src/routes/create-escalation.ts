@@ -73,12 +73,12 @@ createEscalation.openapi(route, async (c) => {
 		},
 	});
 	if (!membership) {
-		return c.json({ error: "You are not a member of this club" }, 403);
+		return c.json({ message: "You are not a member of this club" }, 403);
 	}
 
 	// Already an admin — no need to escalate
 	if (membership.role === MembershipRole.ADMIN) {
-		return c.json({ error: "You are already an admin of this club" }, 409);
+		return c.json({ message: "You are already an admin of this club" }, 409);
 	}
 
 	// Block duplicate pending requests
@@ -92,7 +92,9 @@ createEscalation.openapi(route, async (c) => {
 	});
 	if (existing?.status === EscalationStatus.PENDING) {
 		return c.json(
-			{ error: "You already have a pending escalation request for this club" },
+			{
+				message: "You already have a pending escalation request for this club",
+			},
 			409,
 		);
 	}

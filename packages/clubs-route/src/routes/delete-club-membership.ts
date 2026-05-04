@@ -46,7 +46,7 @@ deleteClubMembership.openapi(route, async (c) => {
 	});
 	if (submittedBallotCount > 0)
 		return c.json(
-			{ error: "Cannot remove a member who has submitted ballots" },
+			{ message: "Cannot remove a member who has submitted ballots" },
 			400,
 		);
 

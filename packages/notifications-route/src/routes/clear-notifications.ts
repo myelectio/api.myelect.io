@@ -25,7 +25,7 @@ const route = createRoute({
 			content: {
 				"application/json": {
 					schema: z.object({
-						error: z.string(),
+						message: z.string(),
 					}),
 				},
 			},
@@ -42,7 +42,7 @@ clearNotifications.openapi(route, async (c) => {
 		await prisma.notification.deleteMany({ where: { userId: user.id } });
 		return c.json({ message: "All notifications cleared" }, 200);
 	} catch {
-		return c.json({ error: "Failed to clear notifications" }, 400);
+		return c.json({ message: "Failed to clear notifications" }, 400);
 	}
 });
 

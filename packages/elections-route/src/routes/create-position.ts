@@ -1,6 +1,7 @@
 import {
 	type DatabaseEnv,
 	ElectionPositionSchema,
+	ElectionSchema,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
@@ -16,7 +17,7 @@ const route = createRoute({
 	path: "/{electionId}/positions",
 	request: {
 		params: z.object({
-			electionId: z.coerce.number().int().positive(),
+			electionId: ElectionSchema.shape.id,
 		}),
 		body: {
 			description: "Position data",
@@ -58,7 +59,7 @@ createPosition.openapi(route, async (c) => {
 
 	if (election.status !== ElectionStatus.PENDING) {
 		return c.json(
-			{ error: "Cannot add positions to an active or ended election" },
+			{ message: "Cannot add positions to an active or ended election" },
 			400,
 		);
 	}

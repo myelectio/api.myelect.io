@@ -1,8 +1,10 @@
 import {
 	type DatabaseEnv,
+	ElectionCandidateSchema,
+	ElectionSchema,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 
 const route = createRoute({
 	operationId: "deleteCandidate",
@@ -13,10 +15,11 @@ const route = createRoute({
 	method: "delete",
 	path: "/{electionId}/positions/{positionId}/candidates/{userId}",
 	request: {
-		params: z.object({
-			electionId: z.coerce.number().int().positive(),
-			positionId: z.coerce.number().int().positive(),
-			userId: z.coerce.number().int().positive(),
+		params: ElectionCandidateSchema.pick({
+			positionId: true,
+			userId: true,
+		}).safeExtend({
+			electionId: ElectionSchema.shape.id,
 		}),
 	},
 	responses: {
@@ -44,7 +47,7 @@ deleteCandidate.openapi(route, async (c) => {
 
 	if (election.status !== ElectionStatus.PENDING) {
 		return c.json(
-			{ error: "Candidates can only be withdrawn before election starts" },
+			{ message: "Candidates can only be withdrawn before election starts" },
 			400,
 		);
 	}

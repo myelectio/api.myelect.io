@@ -5,23 +5,6 @@ import {
 } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
-const NotificationQuerySchema = z.object({
-	type: NotificationSchema.shape.type.optional(),
-	limit: z.coerce
-		.number()
-		.int()
-		.min(1)
-		.max(100)
-		.default(20)
-		.openapi({ example: 20 }),
-	cursor: z.coerce.number().int().positive().optional(),
-});
-
-const GetNotificationsResponseSchema = z.object({
-	notifications: z.array(NotificationSchema),
-	nextCursor: z.number().nullable(),
-});
-
 const route = createRoute({
 	operationId: "getNotifications",
 	summary: "Get notifications",
@@ -30,16 +13,23 @@ const route = createRoute({
 	method: "get",
 	path: "/",
 	request: {
-		query: NotificationQuerySchema,
+		query: z.object({
+			type: NotificationSchema.shape.type.optional(),
+			limit: z.int().min(1).max(100).default(20),
+			cursor: NotificationSchema.shape.id.optional(),
+		}),
 	},
 	responses: {
 		200: {
 			description: "Notifications found.",
 			content: {
 				"application/json": {
-					schema: GetNotificationsResponseSchema,
+					schema: z.array(NotificationSchema),
 				},
 			},
+			headers: z.object({
+				Link: z.string().exactOptional(),
+			}),
 		},
 	},
 });
@@ -54,18 +44,25 @@ getNotifications.openapi(route, async (c) => {
 		where: {
 			userId: user.id,
 			...(type && { type }),
-			...(cursor && { id: { lt: cursor } }),
 		},
 		orderBy: { createdAt: "desc" },
-		take: limit,
+		take: limit + 1,
+		...(cursor && { cursor: { id: cursor } }),
 	});
 
-	const nextCursor =
-		notifications.length === limit
-			? (notifications[notifications.length - 1]?.id ?? null)
-			: null;
+	const nextLink = (() => {
+		if (notifications.length <= limit) return undefined;
 
-	return c.json({ notifications, nextCursor }, 200);
+		const url = new URL(c.req.url);
+		url.searchParams.set("cursor", `${notifications[limit - 1]?.id}`);
+		return url.toString();
+	})();
+
+	return c.json(notifications.slice(0, limit), 200, {
+		...(nextLink && {
+			Link: `<${nextLink}>; rel="next"`,
+		}),
+	});
 });
 
 export default getNotifications;

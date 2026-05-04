@@ -1,5 +1,6 @@
 import {
 	type DatabaseEnv,
+	ElectionSchema,
 	ElectionStatus,
 	notifyResultsAvailable,
 } from "@api.myelect.io/database-middleware";
@@ -15,7 +16,7 @@ const route = createRoute({
 	path: "/{electionId}/results",
 	request: {
 		params: z.object({
-			electionId: z.coerce.number().int().positive(),
+			electionId: ElectionSchema.shape.id,
 		}),
 	},
 	responses: {
@@ -51,7 +52,7 @@ getResults.openapi(route, async (c) => {
 
 	if (election.status !== ElectionStatus.ENDED) {
 		return c.json(
-			{ error: "Results are not available until election ends" },
+			{ message: "Results are not available until election ends" },
 			400,
 		);
 	}
@@ -74,7 +75,7 @@ getResults.openapi(route, async (c) => {
 
 	if (results.length === 0) {
 		return c.json(
-			{ error: "Results are being computed, please try again shortly" },
+			{ message: "Results are being computed, please try again shortly" },
 			202,
 		);
 	}

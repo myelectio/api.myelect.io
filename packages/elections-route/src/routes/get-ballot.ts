@@ -3,7 +3,7 @@ import {
 	BallotSchema,
 	type DatabaseEnv,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 
 const route = createRoute({
 	operationId: "getBallot",
@@ -14,9 +14,7 @@ const route = createRoute({
 	method: "get",
 	path: "/{electionId}/ballots",
 	request: {
-		params: z.object({
-			electionId: z.coerce.number().int().positive(),
-		}),
+		params: BallotSchema.pick({ electionId: true }),
 	},
 	responses: {
 		200: {

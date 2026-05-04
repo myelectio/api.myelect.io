@@ -87,7 +87,7 @@ export type RequireAuthEnv = {
 export const requireAuth = createMiddleware<RequireAuthEnv>(async (c, next) => {
 	const user = c.get("user");
 	if (!user)
-		return c.json({ error: "Sign-in requred." }, 401, {
+		return c.json({ message: "Sign-in requred." }, 401, {
 			"WWW-Authenticate": "Bearer",
 		});
 	return await next();
@@ -98,7 +98,7 @@ export const requireSuperAdmin = createMiddleware<RequireAuthEnv>(
 		const user = c.get("user");
 		if (!user.isSuperAdmin)
 			return c.json(
-				{ error: "Access only available to super administrator." },
+				{ message: "Access only available to super administrator." },
 				403,
 			);
 		return await next();

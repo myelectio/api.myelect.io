@@ -1,5 +1,8 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
-import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
+import {
+	type DatabaseEnv,
+	NotificationSchema,
+} from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
 const route = createRoute({
@@ -12,7 +15,7 @@ const route = createRoute({
 	path: "/:notificationId",
 	request: {
 		params: z.object({
-			notificationId: z.coerce.number().int(),
+			notificationId: NotificationSchema.shape.id,
 		}),
 	},
 	responses: {
@@ -64,14 +67,14 @@ deleteNotification.openapi(route, async (c) => {
 	if (!notification) return c.notFound();
 
 	if (notification.userId !== user.id) {
-		return c.json({ error: "Unauthorized" }, 403);
+		return c.json({ message: "Unauthorized" }, 403);
 	}
 
 	try {
 		await prisma.notification.delete({ where: { id: notificationId } });
 		return c.json({ message: "Notification deleted" }, 200);
 	} catch {
-		return c.json({ error: "Failed to delete notification" }, 400);
+		return c.json({ message: "Failed to delete notification" }, 400);
 	}
 });
 

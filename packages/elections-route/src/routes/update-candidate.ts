@@ -1,9 +1,10 @@
 import {
 	type DatabaseEnv,
 	ElectionCandidateSchema,
+	ElectionSchema,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { ElectionCandidateUpdateSchema } from "../schemas";
 
 const route = createRoute({
@@ -12,13 +13,14 @@ const route = createRoute({
 	description:
 		"Updates a candidate's manifesto. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections", "candidates"],
-	method: "put",
+	method: "patch",
 	path: "/{electionId}/positions/{positionId}/candidates/{userId}",
 	request: {
-		params: z.object({
-			electionId: z.coerce.number().int().positive(),
-			positionId: z.coerce.number().int().positive(),
-			userId: z.coerce.number().int().positive(),
+		params: ElectionCandidateSchema.pick({
+			positionId: true,
+			userId: true,
+		}).safeExtend({
+			electionId: ElectionSchema.shape.id,
 		}),
 		body: {
 			description: "Candidate update data",
@@ -60,7 +62,7 @@ updateCandidate.openapi(route, async (c) => {
 
 	if (election.status !== ElectionStatus.PENDING) {
 		return c.json(
-			{ error: "Cannot update candidates of an active or ended election" },
+			{ message: "Cannot update candidates of an active or ended election" },
 			400,
 		);
 	}

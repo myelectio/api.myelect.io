@@ -17,7 +17,7 @@ const route = createRoute({
 	summary: "Update club membership",
 	description: "Updates a member's role.",
 	tags: ["clubs"],
-	method: "put",
+	method: "patch",
 	path: "/",
 	middleware: [requireSuperAdmin] as const,
 	request: {

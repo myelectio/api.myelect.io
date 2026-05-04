@@ -1,5 +1,6 @@
 import {
 	type DatabaseEnv,
+	ElectionSchema,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
@@ -14,7 +15,7 @@ const route = createRoute({
 	path: "/{electionId}",
 	request: {
 		params: z.object({
-			electionId: z.coerce.number().int().positive(),
+			electionId: ElectionSchema.shape.id,
 		}),
 	},
 	responses: {
@@ -41,7 +42,10 @@ deleteElection.openapi(route, async (c) => {
 	if (!election) return c.notFound();
 
 	if (election.status !== ElectionStatus.PENDING) {
-		return c.json({ error: "Cannot delete an active or ended election" }, 400);
+		return c.json(
+			{ message: "Cannot delete an active or ended election" },
+			400,
+		);
 	}
 
 	await prisma.election.delete({ where: { id: electionId } });

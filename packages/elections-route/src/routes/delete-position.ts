@@ -1,8 +1,9 @@
 import {
 	type DatabaseEnv,
+	ElectionPositionSchema,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 
 const route = createRoute({
 	operationId: "deletePosition",
@@ -13,9 +14,10 @@ const route = createRoute({
 	method: "delete",
 	path: "/{electionId}/positions/{positionId}",
 	request: {
-		params: z.object({
-			electionId: z.coerce.number().int().positive(),
-			positionId: z.coerce.number().int().positive(),
+		params: ElectionPositionSchema.pick({
+			electionId: true,
+		}).safeExtend({
+			positionId: ElectionPositionSchema.shape.id,
 		}),
 	},
 	responses: {
@@ -43,7 +45,7 @@ deletePosition.openapi(route, async (c) => {
 
 	if (election.status !== ElectionStatus.PENDING) {
 		return c.json(
-			{ error: "Cannot delete positions of an active or ended election" },
+			{ message: "Cannot delete positions of an active or ended election" },
 			400,
 		);
 	}

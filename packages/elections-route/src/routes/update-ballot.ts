@@ -1,9 +1,10 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import {
+	BallotSchema,
 	type DatabaseEnv,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { validateVotes } from "../lib/ballot-utils";
 import { BallotUpdateSchema } from "../schemas";
 
@@ -13,12 +14,10 @@ const route = createRoute({
 	description:
 		"Updates votes on a draft ballot using DRAFT validation mode. Blocked if ballot is already submitted or election is not ACTIVE.",
 	tags: ["elections", "ballots"],
-	method: "put",
+	method: "patch",
 	path: "/{electionId}/ballots",
 	request: {
-		params: z.object({
-			electionId: z.coerce.number().int().positive(),
-		}),
+		params: BallotSchema.pick({ electionId: true }),
 		body: {
 			description: "Ballot update data",
 			content: {
@@ -55,7 +54,7 @@ updateBallot.openapi(route, async (c) => {
 	if (!election) return c.notFound();
 
 	if (election.status !== ElectionStatus.ACTIVE) {
-		return c.json({ error: "Election is not active" }, 400);
+		return c.json({ message: "Election is not active" }, 400);
 	}
 
 	const ballot = await prisma.ballot.findFirst({
@@ -64,12 +63,12 @@ updateBallot.openapi(route, async (c) => {
 	if (!ballot) return c.notFound();
 
 	if (ballot.submittedAt) {
-		return c.json({ error: "Ballot has already been submitted" }, 400);
+		return c.json({ message: "Ballot has already been submitted" }, 400);
 	}
 
 	const errors = validateVotes(election.positions, body.votes, "DRAFT");
 	if (errors.length > 0) {
-		return c.json({ error: "Invalid votes", details: errors }, 400);
+		return c.json({ message: "Invalid votes", details: errors }, 400);
 	}
 
 	const updatedPositionIds = [

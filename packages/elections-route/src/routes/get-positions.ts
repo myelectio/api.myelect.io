@@ -12,9 +12,7 @@ const route = createRoute({
 	method: "get",
 	path: "/{electionId}/positions",
 	request: {
-		params: z.object({
-			electionId: z.coerce.number().int().positive(),
-		}),
+		params: ElectionPositionSchema.pick({ electionId: true }),
 	},
 	responses: {
 		200: {

@@ -1,9 +1,10 @@
 import {
 	type DatabaseEnv,
 	ElectionCandidateSchema,
+	ElectionSchema,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { ElectionCandidateCreateSchema } from "../schemas";
 
 const route = createRoute({
@@ -15,9 +16,10 @@ const route = createRoute({
 	method: "post",
 	path: "/{electionId}/positions/{positionId}/candidates",
 	request: {
-		params: z.object({
-			electionId: z.coerce.number().int().positive(),
-			positionId: z.coerce.number().int().positive(),
+		params: ElectionCandidateSchema.pick({
+			positionId: true,
+		}).safeExtend({
+			electionId: ElectionSchema.shape.id,
 		}),
 		body: {
 			description: "Candidate data",
@@ -65,7 +67,7 @@ createCandidate.openapi(route, async (c) => {
 
 	if (election.status !== ElectionStatus.PENDING) {
 		return c.json(
-			{ error: "Candidates can only be registered during pending state" },
+			{ message: "Candidates can only be registered during pending state" },
 			400,
 		);
 	}
@@ -79,7 +81,7 @@ createCandidate.openapi(route, async (c) => {
 		where: { clubId: election.clubId, studentId: body.userId },
 	});
 	if (!membership) {
-		return c.json({ error: "Nominee must be a member of the club" }, 403);
+		return c.json({ message: "Nominee must be a member of the club" }, 403);
 	}
 
 	const existing = await prisma.electionCandidate.findFirst({
@@ -87,7 +89,7 @@ createCandidate.openapi(route, async (c) => {
 	});
 	if (existing) {
 		return c.json(
-			{ error: "User is already a candidate for this position" },
+			{ message: "User is already a candidate for this position" },
 			409,
 		);
 	}

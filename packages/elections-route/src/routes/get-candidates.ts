@@ -1,6 +1,7 @@
 import {
 	type DatabaseEnv,
 	ElectionCandidateSchema,
+	ElectionSchema,
 } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
@@ -12,9 +13,8 @@ const route = createRoute({
 	method: "get",
 	path: "/{electionId}/positions/{positionId}/candidates",
 	request: {
-		params: z.object({
-			electionId: z.coerce.number().int().positive(),
-			positionId: z.coerce.number().int().positive(),
+		params: ElectionCandidateSchema.pick({ positionId: true }).safeExtend({
+			electionId: ElectionSchema.shape.id,
 		}),
 	},
 	responses: {

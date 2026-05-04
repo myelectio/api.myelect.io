@@ -16,11 +16,11 @@ const route = createRoute({
 	description:
 		"Updates title or description of a PENDING election. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
-	method: "put",
+	method: "patch",
 	path: "/{electionId}",
 	request: {
 		params: z.object({
-			electionId: z.coerce.number().int().positive(),
+			electionId: ElectionSchema.shape.id,
 		}),
 		body: {
 			description: "Election update data",
@@ -62,7 +62,7 @@ updateElection.openapi(route, async (c) => {
 
 	if (election.status !== ElectionStatus.PENDING) {
 		return c.json(
-			{ error: "Election has already started and cannot be edited" },
+			{ message: "Election has already started and cannot be edited" },
 			400,
 		);
 	}

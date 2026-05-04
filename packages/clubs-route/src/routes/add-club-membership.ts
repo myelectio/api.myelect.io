@@ -78,7 +78,7 @@ addClubMembership.openapi(route, async (c) => {
 			switch (e.code) {
 				case "P2002":
 					return c.json(
-						{ error: "Student is already a member of this club" },
+						{ message: "Student is already a member of this club" },
 						409,
 					);
 				case "P2025":

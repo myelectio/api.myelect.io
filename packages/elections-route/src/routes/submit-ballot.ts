@@ -5,7 +5,7 @@ import {
 	ElectionStatus,
 	notifyBallotConfirmed,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { validateVotes } from "../lib/ballot-utils";
 
 const route = createRoute({
@@ -17,9 +17,7 @@ const route = createRoute({
 	method: "post",
 	path: "/{electionId}/ballots/submit",
 	request: {
-		params: z.object({
-			electionId: z.coerce.number().int().positive(),
-		}),
+		params: BallotSchema.pick({ electionId: true }),
 	},
 	responses: {
 		200: {
@@ -52,7 +50,7 @@ submitBallot.openapi(route, async (c) => {
 	if (!election) return c.notFound();
 
 	if (election.status !== ElectionStatus.ACTIVE) {
-		return c.json({ error: "Election is not active" }, 400);
+		return c.json({ message: "Election is not active" }, 400);
 	}
 
 	const ballot = await prisma.ballot.findFirst({
@@ -64,16 +62,16 @@ submitBallot.openapi(route, async (c) => {
 	if (!ballot) return c.notFound();
 
 	if (ballot.submittedAt) {
-		return c.json({ error: "Ballot has already been submitted" }, 400);
+		return c.json({ message: "Ballot has already been submitted" }, 400);
 	}
 
 	if (ballot.votes.length === 0) {
-		return c.json({ error: "Cannot submit an empty ballot" }, 400);
+		return c.json({ message: "Cannot submit an empty ballot" }, 400);
 	}
 
 	const errors = validateVotes(election.positions, ballot.votes, "COMPLETE");
 	if (errors.length > 0) {
-		return c.json({ error: "Invalid ballot", details: errors }, 400);
+		return c.json({ message: "Invalid ballot", details: errors }, 400);
 	}
 
 	const updated = await prisma.ballot.update({

@@ -17,12 +17,11 @@ const route = createRoute({
 	description:
 		"Updates title, winnersCount, or method of a position. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections", "positions"],
-	method: "put",
+	method: "patch",
 	path: "/{electionId}/positions/{positionId}",
 	request: {
-		params: z.object({
-			electionId: z.coerce.number().int().positive(),
-			positionId: z.coerce.number().int().positive(),
+		params: ElectionPositionSchema.pick({ electionId: true }).safeExtend({
+			positionId: ElectionPositionSchema.shape.id,
 		}),
 		body: {
 			description: "Position update data",
@@ -64,7 +63,7 @@ updatePosition.openapi(route, async (c) => {
 
 	if (election.status !== ElectionStatus.PENDING) {
 		return c.json(
-			{ error: "Cannot update positions of an active or ended election" },
+			{ message: "Cannot update positions of an active or ended election" },
 			400,
 		);
 	}

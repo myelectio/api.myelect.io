@@ -60,7 +60,7 @@ rejectEscalation.openapi(route, async (c) => {
 		});
 
 		if (request.status !== EscalationStatus.PENDING) {
-			return c.json({ error: "Request has already been resolved" }, 409);
+			return c.json({ message: "Request has already been resolved" }, 409);
 		}
 
 		const updated = await prisma.escalationRequest.update({

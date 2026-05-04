@@ -16,7 +16,7 @@ const route = createRoute({
 	path: "/{electionId}/start",
 	request: {
 		params: z.object({
-			electionId: z.coerce.number().int().positive(),
+			electionId: ElectionSchema.shape.id,
 		}),
 	},
 	responses: {
@@ -48,7 +48,7 @@ startElection.openapi(route, async (c) => {
 	if (!election) return c.notFound();
 
 	if (election.status !== ElectionStatus.PENDING) {
-		return c.json({ error: "Election has already started" }, 400);
+		return c.json({ message: "Election has already started" }, 400);
 	}
 
 	const updated = await prisma.election.update({
