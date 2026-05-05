@@ -50,34 +50,36 @@ const route = createRoute({
 	},
 });
 
-const updatePosition = new OpenAPIHono<DatabaseEnv>();
-updatePosition.openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const { electionId, positionId } = c.req.valid("param");
-	const body = c.req.valid("json");
+const updatePosition = new OpenAPIHono<DatabaseEnv>().openapi(
+	route,
+	async (c) => {
+		const prisma = c.get("prisma");
+		const { electionId, positionId } = c.req.valid("param");
+		const body = c.req.valid("json");
 
-	const election = await prisma.election.findUnique({
-		where: { id: electionId },
-	});
-	if (!election) return c.notFound();
+		const election = await prisma.election.findUnique({
+			where: { id: electionId },
+		});
+		if (!election) return c.notFound();
 
-	if (election.status !== ElectionStatus.PENDING) {
-		return c.json(
-			{ message: "Cannot update positions of an active or ended election" },
-			400,
-		);
-	}
+		if (election.status !== ElectionStatus.PENDING) {
+			return c.json(
+				{ message: "Cannot update positions of an active or ended election" },
+				400,
+			);
+		}
 
-	const position = await prisma.electionPosition.findFirst({
-		where: { id: positionId, electionId },
-	});
-	if (!position) return c.notFound();
+		const position = await prisma.electionPosition.findFirst({
+			where: { id: positionId, electionId },
+		});
+		if (!position) return c.notFound();
 
-	const updated = await prisma.electionPosition.update({
-		where: { id: positionId },
-		data: body,
-	});
-	return c.json(updated);
-});
+		const updated = await prisma.electionPosition.update({
+			where: { id: positionId },
+			data: body,
+		});
+		return c.json(updated);
+	},
+);
 
 export default updatePosition;

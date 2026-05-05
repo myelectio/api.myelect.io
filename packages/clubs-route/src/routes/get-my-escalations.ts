@@ -31,8 +31,9 @@ const route = createRoute({
 	},
 });
 
-const getMyEscalations = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-getMyEscalations.openapi(route, async (c) => {
+const getMyEscalations = new OpenAPIHono<
+	DatabaseEnv & RequireAuthEnv
+>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const user = c.get("user");
 

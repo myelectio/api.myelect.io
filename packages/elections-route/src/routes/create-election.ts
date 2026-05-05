@@ -34,15 +34,17 @@ const route = createRoute({
 	},
 });
 
-const createElection = new OpenAPIHono<DatabaseEnv>();
-createElection.openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const body = c.req.valid("json");
+const createElection = new OpenAPIHono<DatabaseEnv>().openapi(
+	route,
+	async (c) => {
+		const prisma = c.get("prisma");
+		const body = c.req.valid("json");
 
-	const election = await prisma.election.create({
-		data: body,
-	});
-	return c.json(election, 201);
-});
+		const election = await prisma.election.create({
+			data: body,
+		});
+		return c.json(election, 201);
+	},
+);
 
 export default createElection;

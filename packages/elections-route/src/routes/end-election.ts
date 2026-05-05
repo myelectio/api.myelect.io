@@ -36,8 +36,7 @@ const route = createRoute({
 	},
 });
 
-const endElection = new OpenAPIHono<DatabaseEnv>();
-endElection.openapi(route, async (c) => {
+const endElection = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const { electionId } = c.req.valid("param");
 

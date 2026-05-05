@@ -55,8 +55,9 @@ const route = createRoute({
 	},
 });
 
-const createEscalation = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-createEscalation.openapi(route, async (c) => {
+const createEscalation = new OpenAPIHono<
+	DatabaseEnv & RequireAuthEnv
+>().openapi(route, async (c) => {
 	const { clubId } = c.req.valid("param");
 	const prisma = c.get("prisma");
 	const user = c.get("user");

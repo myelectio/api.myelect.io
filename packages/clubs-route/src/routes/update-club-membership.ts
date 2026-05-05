@@ -1,4 +1,3 @@
-import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import { requireSuperAdmin } from "@api.myelect.io/auth-middleware";
 import {
 	ClubMembershipSchema,
@@ -49,28 +48,33 @@ const route = createRoute({
 	},
 });
 
-const updateClubMembership = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-updateClubMembership.openapi(route, async (c) => {
-	const { clubId, studentId } = c.req.valid("param");
-	const body = await c.req.valid("json");
+const updateClubMembership = new OpenAPIHono<DatabaseEnv>().openapi(
+	route,
+	async (c) => {
+		const { clubId, studentId } = c.req.valid("param");
+		const body = await c.req.valid("json");
 
-	try {
-		const prisma = c.get("prisma");
-		const updated = await prisma.clubMembership.update({
-			where: {
-				clubId_studentId: {
-					clubId,
-					studentId,
+		try {
+			const prisma = c.get("prisma");
+			const updated = await prisma.clubMembership.update({
+				where: {
+					clubId_studentId: {
+						clubId,
+						studentId,
+					},
 				},
-			},
-			data: body,
-		});
-		return c.json(updated);
-	} catch (e) {
-		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
-			return c.notFound();
-		throw e;
-	}
-});
+				data: body,
+			});
+			return c.json(updated);
+		} catch (e) {
+			if (
+				e instanceof Prisma.PrismaClientKnownRequestError &&
+				e.code === "P2025"
+			)
+				return c.notFound();
+			throw e;
+		}
+	},
+);
 
 export default updateClubMembership;

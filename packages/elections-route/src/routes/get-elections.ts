@@ -25,22 +25,24 @@ const route = createRoute({
 	},
 });
 
-const getElections = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-getElections.openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const user = c.get("user");
+const getElections = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
+	route,
+	async (c) => {
+		const prisma = c.get("prisma");
+		const user = c.get("user");
 
-	const elections = await prisma.election.findMany({
-		where: {
-			club: {
-				memberships: {
-					some: { studentId: user.id },
+		const elections = await prisma.election.findMany({
+			where: {
+				club: {
+					memberships: {
+						some: { studentId: user.id },
+					},
 				},
 			},
-		},
-	});
+		});
 
-	return c.json(elections);
-});
+		return c.json(elections);
+	},
+);
 
 export default getElections;

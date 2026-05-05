@@ -46,28 +46,30 @@ const route = createRoute({
 	},
 });
 
-const createPosition = new OpenAPIHono<DatabaseEnv>();
-createPosition.openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const { electionId } = c.req.valid("param");
-	const body = c.req.valid("json");
+const createPosition = new OpenAPIHono<DatabaseEnv>().openapi(
+	route,
+	async (c) => {
+		const prisma = c.get("prisma");
+		const { electionId } = c.req.valid("param");
+		const body = c.req.valid("json");
 
-	const election = await prisma.election.findUnique({
-		where: { id: electionId },
-	});
-	if (!election) return c.notFound();
+		const election = await prisma.election.findUnique({
+			where: { id: electionId },
+		});
+		if (!election) return c.notFound();
 
-	if (election.status !== ElectionStatus.PENDING) {
-		return c.json(
-			{ message: "Cannot add positions to an active or ended election" },
-			400,
-		);
-	}
+		if (election.status !== ElectionStatus.PENDING) {
+			return c.json(
+				{ message: "Cannot add positions to an active or ended election" },
+				400,
+			);
+		}
 
-	const position = await prisma.electionPosition.create({
-		data: { electionId, ...body },
-	});
-	return c.json(position, 201);
-});
+		const position = await prisma.electionPosition.create({
+			data: { electionId, ...body },
+		});
+		return c.json(position, 201);
+	},
+);
 
 export default createPosition;

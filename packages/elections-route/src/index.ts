@@ -21,41 +21,38 @@ import updateElection from "./routes/update-election";
 import updatePosition from "./routes/update-position";
 import verifyBallot from "./routes/verify-ballot";
 
-const elections = new OpenAPIHono();
-elections.use(databaseMiddleware);
-elections.use(authMiddleware);
-elections.use(requireAuth);
+const elections = new OpenAPIHono()
+	.use(databaseMiddleware)
+	.use(authMiddleware)
+	.use(requireAuth)
 
-elections.route("/", getElections);
-elections.route("/", createElection);
-elections.route("/:electionId", getElection);
-elections.route("/:electionId", updateElection);
-elections.route("/:electionId", deleteElection);
-elections.route("/:electionId/start", startElection);
-elections.route("/:electionId/end", endElection);
-elections.route("/:electionId/results", getResults);
+	.route("/", getElections)
+	.route("/", createElection)
+	.route("/:electionId", getElection)
+	.route("/:electionId", updateElection)
+	.route("/:electionId", deleteElection)
+	.route("/:electionId/start", startElection)
+	.route("/:electionId/end", endElection)
+	.route("/:electionId/results", getResults)
 
-elections.route("/:electionId/positions", getPositions);
-elections.route("/:electionId/positions", createPosition);
-elections.route("/:electionId/positions/:positionId", updatePosition);
-elections.route("/:electionId/positions/:positionId", deletePosition);
+	.route("/:electionId/positions", getPositions)
+	.route("/:electionId/positions", createPosition)
+	.route("/:electionId/positions/:positionId", updatePosition)
+	.route("/:electionId/positions/:positionId", deletePosition)
 
-elections.route("/:electionId/positions/:positionId/candidates", getCandidates);
-elections.route(
-	"/:electionId/positions/:positionId/candidates",
-	createCandidate,
-);
-elections.route(
-	"/:electionId/positions/:positionId/candidates/:userId",
-	updateCandidate,
-);
-elections.route(
-	"/:electionId/positions/:positionId/candidates/:userId",
-	deleteCandidate,
-);
+	.route("/:electionId/positions/:positionId/candidates", getCandidates)
+	.route("/:electionId/positions/:positionId/candidates", createCandidate)
+	.route(
+		"/:electionId/positions/:positionId/candidates/:userId",
+		updateCandidate,
+	)
+	.route(
+		"/:electionId/positions/:positionId/candidates/:userId",
+		deleteCandidate,
+	)
 
-elections.route("/request", requestToken);
-elections.route("/cast", castVote);
-elections.route("/verify", verifyBallot);
+	.route("/request", requestToken)
+	.route("/cast", castVote)
+	.route("/verify", verifyBallot);
 
 export default elections;

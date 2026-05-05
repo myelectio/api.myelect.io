@@ -29,22 +29,24 @@ const route = createRoute({
 	},
 });
 
-const getPositions = new OpenAPIHono<DatabaseEnv>();
-getPositions.openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const { electionId } = c.req.valid("param");
+const getPositions = new OpenAPIHono<DatabaseEnv>().openapi(
+	route,
+	async (c) => {
+		const prisma = c.get("prisma");
+		const { electionId } = c.req.valid("param");
 
-	const election = await prisma.election.findUnique({
-		where: { id: electionId },
-		include: {
-			positions: {
-				include: { candidates: true },
+		const election = await prisma.election.findUnique({
+			where: { id: electionId },
+			include: {
+				positions: {
+					include: { candidates: true },
+				},
 			},
-		},
-	});
-	if (!election) return c.notFound();
+		});
+		if (!election) return c.notFound();
 
-	return c.json(election.positions);
-});
+		return c.json(election.positions);
+	},
+);
 
 export default getPositions;

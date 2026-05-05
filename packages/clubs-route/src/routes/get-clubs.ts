@@ -23,8 +23,7 @@ const route = createRoute({
 	},
 });
 
-const getClubs = new OpenAPIHono<DatabaseEnv>();
-getClubs.openapi(route, async (c) => {
+const getClubs = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const clubs = await prisma.club.findMany();
 	return c.json(clubs);

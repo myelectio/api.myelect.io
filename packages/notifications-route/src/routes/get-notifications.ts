@@ -34,8 +34,9 @@ const route = createRoute({
 	},
 });
 
-const getNotifications = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-getNotifications.openapi(route, async (c) => {
+const getNotifications = new OpenAPIHono<
+	DatabaseEnv & RequireAuthEnv
+>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const user = c.get("user");
 	const { type, limit, cursor } = c.req.valid("query");

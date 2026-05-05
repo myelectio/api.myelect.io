@@ -35,32 +35,34 @@ const route = createRoute({
 	},
 });
 
-const deleteCandidate = new OpenAPIHono<DatabaseEnv>();
-deleteCandidate.openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const { electionId, positionId, userId } = c.req.valid("param");
+const deleteCandidate = new OpenAPIHono<DatabaseEnv>().openapi(
+	route,
+	async (c) => {
+		const prisma = c.get("prisma");
+		const { electionId, positionId, userId } = c.req.valid("param");
 
-	const election = await prisma.election.findUnique({
-		where: { id: electionId },
-	});
-	if (!election) return c.notFound();
+		const election = await prisma.election.findUnique({
+			where: { id: electionId },
+		});
+		if (!election) return c.notFound();
 
-	if (election.status !== ElectionStatus.PENDING) {
-		return c.json(
-			{ message: "Candidates can only be withdrawn before election starts" },
-			400,
-		);
-	}
+		if (election.status !== ElectionStatus.PENDING) {
+			return c.json(
+				{ message: "Candidates can only be withdrawn before election starts" },
+				400,
+			);
+		}
 
-	const candidate = await prisma.electionCandidate.findFirst({
-		where: { positionId, userId },
-	});
-	if (!candidate) return c.notFound();
+		const candidate = await prisma.electionCandidate.findFirst({
+			where: { positionId, userId },
+		});
+		if (!candidate) return c.notFound();
 
-	await prisma.electionCandidate.delete({
-		where: { positionId_userId: { positionId, userId } },
-	});
-	return c.json({ message: "Candidate withdrawn successfully" });
-});
+		await prisma.electionCandidate.delete({
+			where: { positionId_userId: { positionId, userId } },
+		});
+		return c.json({ message: "Candidate withdrawn successfully" });
+	},
+);
 
 export default deleteCandidate;

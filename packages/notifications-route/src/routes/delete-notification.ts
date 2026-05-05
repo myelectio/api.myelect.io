@@ -55,8 +55,9 @@ const route = createRoute({
 	},
 });
 
-const deleteNotification = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-deleteNotification.openapi(route, async (c) => {
+const deleteNotification = new OpenAPIHono<
+	DatabaseEnv & RequireAuthEnv
+>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const user = c.get("user");
 	const { notificationId } = c.req.valid("param");

@@ -50,8 +50,7 @@ const route = createRoute({
 	},
 });
 
-const castVote = new OpenAPIHono<DatabaseEnv>();
-castVote.openapi(route, async (c) => {
+const castVote = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const { token, votes } = c.req.valid("json");
 

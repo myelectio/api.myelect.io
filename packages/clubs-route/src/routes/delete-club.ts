@@ -1,4 +1,3 @@
-import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import { requireSuperAdmin } from "@api.myelect.io/auth-middleware";
 import {
 	ClubSchema,
@@ -36,8 +35,7 @@ const route = createRoute({
 	},
 });
 
-const deleteClub = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-deleteClub.openapi(route, async (c) => {
+const deleteClub = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const { clubId } = c.req.valid("param");
 	const prisma = c.get("prisma");
 

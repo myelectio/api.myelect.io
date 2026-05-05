@@ -33,8 +33,9 @@ const route = createRoute({
 	},
 });
 
-const clearNotifications = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-clearNotifications.openapi(route, async (c) => {
+const clearNotifications = new OpenAPIHono<
+	DatabaseEnv & RequireAuthEnv
+>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const user = c.get("user");
 

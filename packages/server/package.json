@@ -43,7 +43,7 @@
 		"@myelect.io/api-elections": "workspace:*",
 		"@myelect.io/api-notifications": "workspace:*",
 		"@myelect.io/api-settings": "workspace:*",
-		"@scalar/hono-api-reference": "^0.10.13",
+		"@scalar/client-side-rendering": "^0.1.7",
 		"hono": "catalog:",
 		"zod": "catalog:"
 	},

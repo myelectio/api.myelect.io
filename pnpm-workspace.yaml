@@ -9,6 +9,7 @@ allowBuilds:
   prisma-zod-generator: true
   protobufjs: true
   sharp: true
+  vue-demi: true
   workerd: true
 catalog:
   "@biomejs/biome": ^2.4.14

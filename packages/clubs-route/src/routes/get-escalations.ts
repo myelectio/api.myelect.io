@@ -1,4 +1,3 @@
-import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import { requireSuperAdmin } from "@api.myelect.io/auth-middleware";
 import {
 	ClubSchema,
@@ -46,24 +45,26 @@ const route = createRoute({
 	},
 });
 
-const getEscalations = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-getEscalations.openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const status = c.req.query("status") as EscalationStatus | undefined;
+const getEscalations = new OpenAPIHono<DatabaseEnv>().openapi(
+	route,
+	async (c) => {
+		const prisma = c.get("prisma");
+		const { status } = c.req.valid("query");
 
-	const requests = await prisma.escalationRequest.findMany({
-		where: {
-			...(status && { status }),
-		},
-		include: {
-			student: true,
-			club: true,
-			resolvedBy: true,
-		},
-		orderBy: { createdAt: "desc" },
-	});
+		const requests = await prisma.escalationRequest.findMany({
+			where: {
+				...(status && { status }),
+			},
+			include: {
+				student: true,
+				club: true,
+				resolvedBy: true,
+			},
+			orderBy: { createdAt: "desc" },
+		});
 
-	return c.json(requests);
-});
+		return c.json(requests);
+	},
+);
 
 export default getEscalations;

@@ -5,13 +5,13 @@ import clearNotifications from "./routes/clear-notifications";
 import deleteNotification from "./routes/delete-notification";
 import getNotifications from "./routes/get-notifications";
 
-const notifications = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
-notifications.use(databaseMiddleware);
-notifications.use(authMiddleware);
-notifications.use(requireAuth);
+const notifications = new OpenAPIHono()
+	.use(databaseMiddleware)
+	.use(authMiddleware)
+	.use(requireAuth)
 
-notifications.route("/", getNotifications);
-notifications.route("/", clearNotifications);
-notifications.route("/:notificationId", deleteNotification);
+	.route("/", getNotifications)
+	.route("/", clearNotifications)
+	.route("/:notificationId", deleteNotification);
 
 export default notifications;

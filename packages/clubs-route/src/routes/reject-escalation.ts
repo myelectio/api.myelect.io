@@ -48,8 +48,9 @@ const route = createRoute({
 	},
 });
 
-const rejectEscalation = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-rejectEscalation.openapi(route, async (c) => {
+const rejectEscalation = new OpenAPIHono<
+	DatabaseEnv & RequireAuthEnv
+>().openapi(route, async (c) => {
 	const { requestId } = c.req.valid("param");
 	const prisma = c.get("prisma");
 	const user = c.get("user");

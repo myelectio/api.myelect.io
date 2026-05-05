@@ -21,10 +21,8 @@ const route = createRoute({
 	},
 });
 
-const getProfile = new OpenAPIHono<RequireAuthEnv>();
-getProfile.openapi(route, (c) => {
-	const user = c.get("user");
-	return c.json(user);
-});
+const getProfile = new OpenAPIHono<RequireAuthEnv>().openapi(route, (c) =>
+	c.json(c.get("user")),
+);
 
 export default getProfile;

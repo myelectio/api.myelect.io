@@ -32,8 +32,7 @@ const route = createRoute({
 	},
 });
 
-const getClub = new OpenAPIHono<DatabaseEnv>();
-getClub.openapi(route, async (c) => {
+const getClub = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const { clubId } = c.req.valid("param");
 	const prisma = c.get("prisma");
 

@@ -48,47 +48,49 @@ const route = createRoute({
 	},
 });
 
-const addClubMembership = new OpenAPIHono<DatabaseEnv>();
-addClubMembership.openapi(route, async (c) => {
-	const { clubId } = c.req.valid("param");
-	const prisma = c.get("prisma");
+const addClubMembership = new OpenAPIHono<DatabaseEnv>().openapi(
+	route,
+	async (c) => {
+		const { clubId } = c.req.valid("param");
+		const prisma = c.get("prisma");
 
-	const body = await c.req.valid("json");
+		const body = await c.req.valid("json");
 
-	try {
-		const membership = await prisma.clubMembership.create({
-			data: {
-				club: {
-					connect: {
-						id: clubId,
+		try {
+			const membership = await prisma.clubMembership.create({
+				data: {
+					club: {
+						connect: {
+							id: clubId,
+						},
 					},
-				},
-				student: {
-					connect: {
-						id: body.studentId,
+					student: {
+						connect: {
+							id: body.studentId,
+						},
 					},
+					role: body.role,
 				},
-				role: body.role,
-			},
-			include: { student: true },
-		});
-		return c.json(membership, 201);
-	} catch (e) {
-		if (e instanceof Prisma.PrismaClientKnownRequestError)
-			switch (e.code) {
-				case "P2002":
-					return c.json(
-						{ message: "Student is already a member of this club" },
-						409,
-					);
-				case "P2025":
-					return c.notFound();
-				default:
-					throw e;
-			}
+				include: { student: true },
+			});
+			return c.json(membership, 201);
+		} catch (e) {
+			if (e instanceof Prisma.PrismaClientKnownRequestError)
+				switch (e.code) {
+					case "P2002":
+						return c.json(
+							{ message: "Student is already a member of this club" },
+							409,
+						);
+					case "P2025":
+						return c.notFound();
+					default:
+						throw e;
+				}
 
-		throw e;
-	}
-});
+			throw e;
+		}
+	},
+);
 
 export default addClubMembership;

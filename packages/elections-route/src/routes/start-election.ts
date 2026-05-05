@@ -37,36 +37,38 @@ const route = createRoute({
 	},
 });
 
-const startElection = new OpenAPIHono<DatabaseEnv>();
-startElection.openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const { electionId } = c.req.valid("param");
+const startElection = new OpenAPIHono<DatabaseEnv>().openapi(
+	route,
+	async (c) => {
+		const prisma = c.get("prisma");
+		const { electionId } = c.req.valid("param");
 
-	const election = await prisma.election.findUnique({
-		where: { id: electionId },
-	});
-	if (!election) return c.notFound();
+		const election = await prisma.election.findUnique({
+			where: { id: electionId },
+		});
+		if (!election) return c.notFound();
 
-	if (election.status !== ElectionStatus.PENDING) {
-		return c.json({ message: "Election has already started" }, 400);
-	}
+		if (election.status !== ElectionStatus.PENDING) {
+			return c.json({ message: "Election has already started" }, 400);
+		}
 
-	const updated = await prisma.election.update({
-		where: { id: electionId },
-		data: {
-			status: ElectionStatus.ACTIVE,
-			startedAt: new Date(),
-		},
-	});
+		const updated = await prisma.election.update({
+			where: { id: electionId },
+			data: {
+				status: ElectionStatus.ACTIVE,
+				startedAt: new Date(),
+			},
+		});
 
-	await notifyElectionStarted(
-		prisma,
-		election.id,
-		election.title,
-		election.clubId,
-	);
+		await notifyElectionStarted(
+			prisma,
+			election.id,
+			election.title,
+			election.clubId,
+		);
 
-	return c.json(updated);
-});
+		return c.json(updated);
+	},
+);
 
 export default startElection;
