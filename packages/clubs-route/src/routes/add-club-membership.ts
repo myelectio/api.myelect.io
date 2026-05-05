@@ -1,6 +1,7 @@
 import {
 	ClubMembershipSchema,
 	ClubSchema,
+	ClubStatus,
 	type DatabaseEnv,
 	Prisma,
 } from "@api.myelect.io/database-middleware";
@@ -39,6 +40,9 @@ const route = createRoute({
 				},
 			},
 		},
+		400: {
+			description: "Election is not active.",
+		},
 		404: {
 			description: "Club or student not found.",
 		},
@@ -52,8 +56,16 @@ const addClubMembership = new OpenAPIHono<DatabaseEnv>();
 addClubMembership.openapi(route, async (c) => {
 	const { clubId } = c.req.valid("param");
 	const prisma = c.get("prisma");
-
 	const body = await c.req.valid("json");
+
+	const club = await prisma.club.findUnique({
+		where: { id: clubId },
+	});
+	if (!club) return c.notFound();
+
+	if (club.status === ClubStatus.INACTIVE) {
+		return c.json({ message: "Cannot add members to an inactive club" }, 400);
+	}
 
 	try {
 		const membership = await prisma.clubMembership.create({

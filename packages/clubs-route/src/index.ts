@@ -4,7 +4,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import addClubMembership from "./routes/add-club-membership";
 import approveEscalation from "./routes/approve-escalation";
 import createEscalation from "./routes/create-escalation";
-import deleteClub from "./routes/delete-club";
+import deleteClub from "./routes/deactivate-club";
 import deleteClubMembership from "./routes/delete-club-membership";
 import getClub from "./routes/get-club";
 import getClubMemberships from "./routes/get-club-memberships";

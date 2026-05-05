@@ -1,6 +1,6 @@
 import {
-  type DatabaseEnv,
-  ElectionStatus,
+	type DatabaseEnv,
+	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import * as z from "zod";
@@ -9,113 +9,113 @@ import { hashValue } from "../lib/crypto";
 import { VoteCastSchema } from "../schemas";
 
 const route = createRoute({
-  operationId: "castVote",
-  summary: "Cast vote",
-  description:
-    "Casts a vote using a raw token. No authentication required — token is the only credential. Validates all votes and submits atomically. No draft state — all positions must have valid votes. Token is marked as used after successful vote.",
-  tags: ["voting"],
-  method: "post",
-  path: "/cast",
-  request: {
-    body: {
-      content: {
-        "application/json": {
-          schema: VoteCastSchema,
-        },
-      },
-    },
-  },
-  responses: {
-    201: {
-      description: "Vote cast successfully.",
-      content: {
-        "application/json": {
-          schema: z.object({
-            message: z.string(),
-            ballotId: z.number().int(),
-            submittedAt: z.date(),
-          }),
-        },
-      },
-    },
-    400: {
-      description: "Election is not active or invalid votes.",
-    },
-    401: {
-      description: "Invalid voting token.",
-    },
-    409: {
-      description: "Token has already been used.",
-    },
-  },
+	operationId: "castVote",
+	summary: "Cast vote",
+	description:
+		"Casts a vote using a raw token. No authentication required — token is the only credential. Validates all votes and submits atomically. No draft state — all positions must have valid votes. Token is marked as used after successful vote.",
+	tags: ["voting"],
+	method: "post",
+	path: "/cast",
+	request: {
+		body: {
+			content: {
+				"application/json": {
+					schema: VoteCastSchema,
+				},
+			},
+		},
+	},
+	responses: {
+		201: {
+			description: "Vote cast successfully.",
+			content: {
+				"application/json": {
+					schema: z.object({
+						message: z.string(),
+						ballotId: z.number().int(),
+						submittedAt: z.date(),
+					}),
+				},
+			},
+		},
+		400: {
+			description: "Election is not active or invalid votes.",
+		},
+		401: {
+			description: "Invalid voting token.",
+		},
+		409: {
+			description: "Token has already been used.",
+		},
+	},
 });
 
 const castVote = new OpenAPIHono<DatabaseEnv>();
 castVote.openapi(route, async (c) => {
-  const prisma = c.get("prisma");
-  const { token, votes } = c.req.valid("json");
+	const prisma = c.get("prisma");
+	const { token, votes } = c.req.valid("json");
 
-  const tokenHash = await hashValue(token);
-  const session = await prisma.votingSession.findUnique({
-    where: { tokenHash },
-    include: {
-      election: {
-        include: {
-          positions: { include: { candidates: true } },
-        },
-      },
-    },
-  });
+	const tokenHash = await hashValue(token);
+	const session = await prisma.votingSession.findUnique({
+		where: { tokenHash },
+		include: {
+			election: {
+				include: {
+					positions: { include: { candidates: true } },
+				},
+			},
+		},
+	});
 
-  if (!session) {
-    return c.json({ message: "Invalid voting token" }, 401);
-  }
+	if (!session) {
+		return c.json({ message: "Invalid voting token" }, 401);
+	}
 
-  if (session.usedAt) {
-    return c.json({ message: "This token has already been used" }, 409);
-  }
+	if (session.usedAt) {
+		return c.json({ message: "This token has already been used" }, 409);
+	}
 
-  if (session.election.status !== ElectionStatus.ACTIVE) {
-    return c.json({ message: "Election is not active" }, 400);
-  }
+	if (session.election.status !== ElectionStatus.ACTIVE) {
+		return c.json({ message: "Election is not active" }, 400);
+	}
 
-  const errors = validateVotes(session.election.positions, votes, "COMPLETE");
-  if (errors.length > 0) {
-    return c.json({ message: "Invalid votes", details: errors }, 400);
-  }
+	const errors = validateVotes(session.election.positions, votes, "COMPLETE");
+	if (errors.length > 0) {
+		return c.json({ message: "Invalid votes", details: errors }, 400);
+	}
 
-  const now = new Date();
-  const [ballot] = await prisma.$transaction([
-    prisma.ballot.create({
-      data: {
-        electionId: session.electionId,
-        sessionId: session.id,
-        submittedAt: now,
-        votes: {
-          create: votes.map((v: VoteInput) => ({
-            positionId: v.positionId,
-            candidateId: v.candidateId,
-            preference: v.preference,
-          })),
-        },
-      },
-      include: { votes: true },
-    }),
-    prisma.votingSession.update({
-      where: { id: session.id },
-      data: { usedAt: now, voterHash: null },
-    }),
-  ]);
+	const now = new Date();
+	const [ballot] = await prisma.$transaction([
+		prisma.ballot.create({
+			data: {
+				electionId: session.electionId,
+				sessionId: session.id,
+				submittedAt: now,
+				votes: {
+					create: votes.map((v: VoteInput) => ({
+						positionId: v.positionId,
+						candidateId: v.candidateId,
+						preference: v.preference,
+					})),
+				},
+			},
+			include: { votes: true },
+		}),
+		prisma.votingSession.update({
+			where: { id: session.id },
+			data: { usedAt: now, voterHash: null },
+		}),
+	]);
 
-  return c.json(
-    {
-      message:
-        "Vote cast successfully. Keep your token for ballot verification after the election ends.",
-      ballotId: ballot.id,
-      submittedAt: ballot.submittedAt,
-    },
-    201,
-  );
+	return c.json(
+		{
+			message:
+				"Vote cast successfully. Keep your token for ballot verification after the election ends.",
+			ballotId: ballot.id,
+			submittedAt: ballot.submittedAt,
+		},
+		201,
+	);
 });
 
 export default castVote;

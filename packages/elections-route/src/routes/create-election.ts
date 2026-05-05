@@ -1,4 +1,5 @@
 import {
+	ClubStatus,
 	type DatabaseEnv,
 	ElectionSchema,
 } from "@api.myelect.io/database-middleware";
@@ -31,6 +32,9 @@ const route = createRoute({
 				},
 			},
 		},
+		400: {
+			description: "Election is not active.",
+		},
 	},
 });
 
@@ -38,6 +42,18 @@ const createElection = new OpenAPIHono<DatabaseEnv>();
 createElection.openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const body = c.req.valid("json");
+
+	const club = await prisma.club.findUnique({
+		where: { id: body.clubId },
+	});
+	if (!club) return c.notFound();
+
+	if (club.status === ClubStatus.INACTIVE) {
+		return c.json(
+			{ message: "Cannot create elections for an inactive club" },
+			400,
+		);
+	}
 
 	const election = await prisma.election.create({
 		data: body,

@@ -1,5 +1,6 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import {
+	ClubStatus,
 	type DatabaseEnv,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
@@ -70,6 +71,10 @@ requestToken.openapi(route, async (c) => {
 		},
 	});
 	if (!election) return c.notFound();
+
+	if (election.club.status === ClubStatus.INACTIVE) {
+		return c.json({ message: "This club is currently inactive" }, 400);
+	}
 
 	if (election.club.memberships.length === 0) {
 		return c.json({ message: "You are not a member of this club" }, 403);
