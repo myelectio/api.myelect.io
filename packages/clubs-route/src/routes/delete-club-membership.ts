@@ -12,7 +12,6 @@ const route = createRoute({
 	tags: ["clubs"],
 	method: "delete",
 	path: "/",
-	middleware: [] as const,
 	request: {
 		params: ClubMembershipSchema.pick({ clubId: true, studentId: true }),
 	},

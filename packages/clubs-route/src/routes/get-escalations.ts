@@ -22,6 +22,7 @@ const route = createRoute({
 	tags: ["clubs"],
 	method: "get",
 	path: "/",
+	middleware: [requireSuperAdmin] as const,
 	request: {
 		query: z.object({
 			status: z
@@ -46,7 +47,6 @@ const route = createRoute({
 });
 
 const getEscalations = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-getEscalations.use(requireSuperAdmin);
 getEscalations.openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const status = c.req.query("status") as EscalationStatus | undefined;

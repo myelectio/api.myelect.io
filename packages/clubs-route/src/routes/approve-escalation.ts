@@ -25,6 +25,7 @@ const route = createRoute({
 	tags: ["clubs"],
 	method: "post",
 	path: "/",
+	middleware: [requireSuperAdmin] as const,
 	request: {
 		params: z.object({
 			requestId: EscalationRequestSchema.shape.id,
@@ -49,7 +50,6 @@ const route = createRoute({
 });
 
 const approveEscalation = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-approveEscalation.use(requireSuperAdmin);
 approveEscalation.openapi(route, async (c) => {
 	const { requestId } = c.req.valid("param");
 	const prisma = c.get("prisma");

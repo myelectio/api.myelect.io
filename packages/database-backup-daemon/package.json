@@ -13,7 +13,8 @@
 	},
 	"dependencies": {
 		"@api.myelect.io/database": "workspace:*",
-		"@vercel/blob": "^2.3.3"
+		"@vercel/blob": "^2.3.3",
+		"cloudflare": "^6.0.0"
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "^1.35.0",
