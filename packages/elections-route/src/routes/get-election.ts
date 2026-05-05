@@ -10,7 +10,7 @@ const route = createRoute({
 	description: "Returns a single election with its derived status field.",
 	tags: ["elections"],
 	method: "get",
-	path: "/{electionId}",
+	path: "/",
 	request: {
 		params: z.object({
 			electionId: ElectionSchema.shape.id,

@@ -11,7 +11,7 @@ const route = createRoute({
 	description: "Returns all candidates for a position with their user details.",
 	tags: ["elections"],
 	method: "get",
-	path: "/{electionId}/positions/{positionId}/candidates",
+	path: "/",
 	request: {
 		params: ElectionCandidateSchema.pick({ positionId: true }).safeExtend({
 			electionId: ElectionSchema.shape.id,

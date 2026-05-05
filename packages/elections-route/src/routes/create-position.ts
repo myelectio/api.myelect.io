@@ -14,7 +14,7 @@ const route = createRoute({
 		"Creates a new position for a PENDING election. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
 	method: "post",
-	path: "/{electionId}/positions",
+	path: "/",
 	request: {
 		params: z.object({
 			electionId: ElectionSchema.shape.id,

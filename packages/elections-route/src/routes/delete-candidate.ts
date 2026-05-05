@@ -13,7 +13,7 @@ const route = createRoute({
 		"Withdraws a candidate nomination. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
 	method: "delete",
-	path: "/{electionId}/positions/{positionId}/candidates/{userId}",
+	path: "/",
 	request: {
 		params: ElectionCandidateSchema.pick({
 			positionId: true,

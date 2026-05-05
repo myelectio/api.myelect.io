@@ -12,7 +12,7 @@ const route = createRoute({
 		"Transitions election from ACTIVE → ENDED. Sets endedAt timestamp as audit record. Triggers result computation via scheduler on next cron cycle. Blocked if election is PENDING or already ENDED.",
 	tags: ["elections"],
 	method: "post",
-	path: "/{electionId}/end",
+	path: "/",
 	request: {
 		params: z.object({
 			electionId: ElectionSchema.shape.id,

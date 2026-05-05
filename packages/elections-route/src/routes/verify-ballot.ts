@@ -14,7 +14,7 @@ const route = createRoute({
 		"Allows a voter to verify their ballot after the election ends using their raw token. No authentication required — token is the only credential. Returns the voter's ballot with all votes for audit purposes.",
 	tags: ["voting"],
 	method: "post",
-	path: "/verify",
+	path: "/",
 	request: {
 		body: {
 			content: {

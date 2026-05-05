@@ -18,7 +18,7 @@ const route = createRoute({
 		"Updates title, winnersCount, or method of a position. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
 	method: "patch",
-	path: "/{electionId}/positions/{positionId}",
+	path: "/",
 	request: {
 		params: ElectionPositionSchema.pick({ electionId: true }).safeExtend({
 			positionId: ElectionPositionSchema.shape.id,

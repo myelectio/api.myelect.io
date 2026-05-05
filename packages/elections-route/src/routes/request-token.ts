@@ -15,7 +15,7 @@ const route = createRoute({
 		"Generates a voting session token for the authenticated user. This is the last step where user identity is known. The raw token is returned once and cannot be recovered — the system only stores its hash. Requires: user is a club member, election is ACTIVE.",
 	tags: ["voting"],
 	method: "post",
-	path: "/request",
+	path: "/",
 	request: {
 		body: {
 			content: {

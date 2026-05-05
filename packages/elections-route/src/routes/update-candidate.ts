@@ -14,7 +14,7 @@ const route = createRoute({
 		"Updates a candidate's manifesto. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
 	method: "patch",
-	path: "/{electionId}/positions/{positionId}/candidates/{userId}",
+	path: "/",
 	request: {
 		params: ElectionCandidateSchema.pick({
 			positionId: true,

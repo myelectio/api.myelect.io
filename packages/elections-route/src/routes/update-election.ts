@@ -17,7 +17,7 @@ const route = createRoute({
 		"Updates title or description of a PENDING election. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
 	method: "patch",
-	path: "/{electionId}",
+	path: "/",
 	request: {
 		params: z.object({
 			electionId: ElectionSchema.shape.id,

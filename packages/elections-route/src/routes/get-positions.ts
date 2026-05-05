@@ -10,7 +10,7 @@ const route = createRoute({
 	description: "Returns all positions for an election with their candidates.",
 	tags: ["elections"],
 	method: "get",
-	path: "/{electionId}/positions",
+	path: "/",
 	request: {
 		params: ElectionPositionSchema.pick({ electionId: true }),
 	},

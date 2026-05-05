@@ -13,7 +13,7 @@ const route = createRoute({
 		"Returns computed results for all positions in an ENDED election. Returns 202 if election has ended but results are not yet computed.",
 	tags: ["elections"],
 	method: "get",
-	path: "/{electionId}/results",
+	path: "/",
 	request: {
 		params: z.object({
 			electionId: ElectionSchema.shape.id,

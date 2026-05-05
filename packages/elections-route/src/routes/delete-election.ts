@@ -12,7 +12,7 @@ const route = createRoute({
 		"Deletes a PENDING election. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
 	method: "delete",
-	path: "/{electionId}",
+	path: "/",
 	request: {
 		params: z.object({
 			electionId: ElectionSchema.shape.id,
