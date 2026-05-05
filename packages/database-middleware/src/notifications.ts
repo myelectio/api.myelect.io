@@ -109,18 +109,3 @@ export async function notifyEscalationResolved(
 		metadata: { requestId },
 	});
 }
-
-export async function notifyBallotConfirmed(
-	prisma: PrismaClient,
-	userId: number,
-	electionTitle: string,
-	electionId: number,
-): Promise<void> {
-	await createNotification(prisma, {
-		userId,
-		type: NotificationType.BALLOT_CONFIRMED,
-		title: "Ballot Submitted",
-		body: `Your ballot for "${electionTitle}" has been successfully submitted.`,
-		metadata: { electionId },
-	});
-}

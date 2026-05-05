@@ -25,16 +25,23 @@ export const ElectionCandidateUpdateSchema = z.object({
 	manifesto: z.string().min(1),
 });
 
-export const ValidationModeSchema = z.enum(["DRAFT", "COMPLETE"]);
-
 export const BallotVoteSchema = z.object({
 	positionId: z.number().int().positive(),
 	candidateId: z.number().int().positive(),
 	preference: z.number().int().min(1),
 });
 
-export const BallotUpdateSchema = z.object({
+export const VotingSessionRequestSchema = z.object({
+	electionId: z.number().int().positive(),
+});
+
+export const VoteCastSchema = z.object({
+	token: z.string().min(1),
 	votes: z.array(BallotVoteSchema).min(1),
+});
+
+export const BallotVerifySchema = z.object({
+	token: z.string().min(1),
 });
 
 export type ContestedPosition = {
