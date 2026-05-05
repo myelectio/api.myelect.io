@@ -5,6 +5,7 @@ import notifications from "@myelect.io/api-notifications";
 import settings from "@myelect.io/api-settings";
 import { renderApiReference } from "@scalar/client-side-rendering";
 import { cors } from "hono/cors";
+import { etag } from "hono/etag";
 
 // import { scheduledHandler } from "./lib/scheduler/scheduler";
 
@@ -24,15 +25,34 @@ app
 	.get("/favicon.ico", (c) => c.notFound())
 	.get(
 		"/docs",
-		(() => {
+		await (async () => {
 			const html = renderApiReference({
 				config: { url: "/openapi.json" },
 			});
-			return (c) => c.html(html);
+			const bytes = new TextEncoder().encode(html);
+			const digest = await crypto.subtle.digest(
+				"SHA-1",
+				bytes.buffer as ArrayBuffer,
+			);
+			const digestHex = Array.from(new Uint8Array(digest))
+				.map((b) => b.toString(16).padStart(2, "0"))
+				.join("");
+			const etag = `"${digestHex}"`;
+			return (c) => {
+				if ((c.req.header("If-None-Match") ?? "").split(/,\w*/).includes(etag))
+					return c.body(null, 304, {
+						"Content-Type": "text/html; charset=UTF-8",
+						ETag: etag,
+					});
+				return c.html(html, undefined, {
+					ETag: etag,
+				});
+			};
 		})(),
 	)
 	.get(
 		"/openapi.json",
+		etag(),
 		(() => {
 			const bearerAuth = app.openAPIRegistry.registerComponent(
 				"securitySchemes",
