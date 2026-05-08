@@ -11,6 +11,7 @@ import deletePosition from "./routes/delete-position";
 import endElection from "./routes/end-election";
 import getBallot from "./routes/get-ballot";
 import getCandidates from "./routes/get-candidates";
+import getDemographics from "./routes/get-demographics";
 import getElection from "./routes/get-election";
 import getElections from "./routes/get-elections";
 import getPositions from "./routes/get-positions";
@@ -35,6 +36,7 @@ elections.route("/", deleteElection);
 elections.route("/", startElection);
 elections.route("/", endElection);
 elections.route("/", getResults);
+elections.route("/", getDemographics);
 
 elections.route("/", getPositions);
 elections.route("/", createPosition);

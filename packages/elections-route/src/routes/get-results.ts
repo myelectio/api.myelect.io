@@ -49,7 +49,7 @@ getResults.openapi(route, async (c) => {
 		where: { id: electionId },
 	});
 	if (!election) return c.notFound();
-
+	// const users = await prisma.user.findMany({
 	if (election.status !== ElectionStatus.ENDED) {
 		return c.json(
 			{ message: "Results are not available until election ends" },

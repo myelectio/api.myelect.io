@@ -76,18 +76,10 @@ enum MembershipRole {
  */
 model User {
   id                 Int                 @id @default(autoincrement())
-  /**
-   * The user's email address.
-   */
   email              String              @unique
-  /**
-   * The user's first name.
-   */
   firstName          String              @map("first_name")
-  /**
-   * The user's last name.
-   */
   lastName           String              @map("last_name")
+  faculty            String?
   course             Course?             @relation(fields: [courseCode], references: [code])
   courseOffering     CourseOffering?     @relation(fields: [courseCode, courseMode, courseLocation], references: [code, mode, location])
   courseCode         String?             @map("course_code")
