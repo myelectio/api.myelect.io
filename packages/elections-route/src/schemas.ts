@@ -5,29 +5,20 @@ import {
 	ElectionSchema,
 	UserSchema,
 } from "@api.myelect.io/database-middleware/schemas";
-import * as z from "zod/mini";
+import { z } from "@hono/zod-openapi";
 
 export const UserIdSchema = z.pipe(
-	z.pipe(
-		z.templateLiteral([z.int()]),
-		z.transform((value) => parseInt(value, 10)),
-	),
+	z.templateLiteral([z.int()]).transform((value) => parseInt(value, 10)),
 	UserSchema.shape.id,
 );
 
 export const ElectionIdSchema = z.pipe(
-	z.pipe(
-		z.templateLiteral([z.int()]),
-		z.transform((value) => parseInt(value, 10)),
-	),
+	z.templateLiteral([z.int()]).transform((value) => parseInt(value, 10)),
 	ElectionSchema.shape.id,
 );
 
 export const ElectionPositionIdSchema = z.pipe(
-	z.pipe(
-		z.templateLiteral([z.int()]),
-		z.transform((value) => parseInt(value, 10)),
-	),
+	z.templateLiteral([z.int()]).transform((value) => parseInt(value, 10)),
 	ElectionPositionSchema.shape.id,
 );
 
