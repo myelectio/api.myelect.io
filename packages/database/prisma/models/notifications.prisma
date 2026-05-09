@@ -3,6 +3,7 @@ enum NotificationType {
     RESULTS_AVAILABLE   @map("results_available")
     ESCALATION_APPROVED @map("escalation_approved")
     ESCALATION_REJECTED @map("escalation_rejected")
+    MEMBER_ADDED        @map("member_added")
     BALLOT_CONFIRMED    @map("ballot_confirmed")
 
     @@map("notification_type")
