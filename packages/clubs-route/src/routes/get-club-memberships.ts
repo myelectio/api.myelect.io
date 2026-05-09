@@ -1,9 +1,27 @@
+import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
 import {
 	ClubMembershipSchema,
-	ClubSchema,
-	type DatabaseEnv,
-} from "@api.myelect.io/database-middleware";
+	UserSchema,
+} from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ClubIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	clubId: ClubIdSchema,
+});
+
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: z.array(
+		ClubMembershipSchema.omit({ clubId: true, userId: true }).safeExtend({
+			user: UserSchema.pick({
+				firstName: true,
+				lastName: true,
+				email: true,
+			}),
+		}),
+	),
+});
 
 const route = createRoute({
 	operationId: "getClubMemberships",
@@ -14,34 +32,43 @@ const route = createRoute({
 	method: "get",
 	path: "/",
 	request: {
-		params: z.object({
-			clubId: ClubSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
 			description: "Club memberships listed.",
 			content: {
 				"application/json": {
-					schema: z.array(ClubMembershipSchema),
+					schema: Response200JSONSchema,
 				},
 			},
 		},
 	},
 });
 
-const getClubMemberships = new OpenAPIHono<DatabaseEnv>();
-getClubMemberships.openapi(route, async (c) => {
-	const { clubId } = c.req.valid("param");
-	const prisma = c.get("prisma");
+const getClubMemberships = new OpenAPIHono<DatabaseEnv>().openapi(
+	route,
+	async (c) => {
+		const { clubId } = c.req.valid("param");
+		const prisma = c.get("prisma");
 
-	const clubMemberships = await prisma.clubMembership.findMany({
-		where: { clubId },
-		include: { student: true },
-		orderBy: { role: "asc" },
-	});
+		const clubMemberships = await prisma.clubMembership.findMany({
+			where: { clubId },
+			include: {
+				user: {
+					select: {
+						firstName: true,
+						lastName: true,
+						email: true,
+					},
+				},
+			},
+			omit: { clubId: true, userId: true },
+			orderBy: { role: "asc" },
+		});
 
-	return c.json(clubMemberships);
-});
+		return c.json({ success: true, data: clubMemberships }, 200);
+	},
+);
 
 export default getClubMemberships;

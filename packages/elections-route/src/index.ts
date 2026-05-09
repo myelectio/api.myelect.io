@@ -10,6 +10,7 @@ import deleteElection from "./routes/delete-election";
 import deletePosition from "./routes/delete-position";
 import endElection from "./routes/end-election";
 import getCandidates from "./routes/get-candidates";
+import getCryptography from "./routes/get-cryptography";
 import getElection from "./routes/get-election";
 import getElections from "./routes/get-elections";
 import getPositions from "./routes/get-positions";
@@ -21,32 +22,39 @@ import updateElection from "./routes/update-election";
 import updatePosition from "./routes/update-position";
 import verifyBallot from "./routes/verify-ballot";
 
-const elections = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
-elections.use(databaseMiddleware);
-elections.use(authMiddleware);
-elections.use(requireAuth);
+const elections = new OpenAPIHono()
+	.use(databaseMiddleware)
+	.use(authMiddleware)
+	.use(requireAuth)
 
-elections.route("/", getElections);
-elections.route("/", createElection);
-elections.route("/", getElection);
-elections.route("/", updateElection);
-elections.route("/", deleteElection);
-elections.route("/", startElection);
-elections.route("/", endElection);
-elections.route("/", getResults);
+	.route("/", getElections)
+	.route("/", createElection)
+	.route("/:electionId", getElection)
+	.route("/:electionId", updateElection)
+	.route("/:electionId", deleteElection)
+	.route("/:electionId/cryptography", getCryptography)
+	.route("/:electionId/start", startElection)
+	.route("/:electionId/end", endElection)
+	.route("/:electionId/results", getResults)
 
-elections.route("/", getPositions);
-elections.route("/", createPosition);
-elections.route("/", updatePosition);
-elections.route("/", deletePosition);
+	.route("/:electionId/positions", getPositions)
+	.route("/:electionId/positions", createPosition)
+	.route("/:electionId/positions/:positionId", updatePosition)
+	.route("/:electionId/positions/:positionId", deletePosition)
 
-elections.route("/", getCandidates);
-elections.route("/", createCandidate);
-elections.route("/", updateCandidate);
-elections.route("/", deleteCandidate);
+	.route("/:electionId/positions/:positionId/candidates", getCandidates)
+	.route("/:electionId/positions/:positionId/candidates", createCandidate)
+	.route(
+		"/:electionId/positions/:positionId/candidates/:userId",
+		updateCandidate,
+	)
+	.route(
+		"/:electionId/positions/:positionId/candidates/:userId",
+		deleteCandidate,
+	)
 
-elections.route("/", requestToken);
-elections.route("/", castVote);
-elections.route("/", verifyBallot);
+	.route("/:electionId/request", requestToken)
+	.route("/:electionId/cast", castVote)
+	.route("/:electionId/verify", verifyBallot);
 
 export default elections;

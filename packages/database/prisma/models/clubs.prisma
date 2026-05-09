@@ -1,0 +1,82 @@
+/// Represents a registered club in campus.
+model Club {
+    /// The club's ID.
+    /// @zod.brand<"ClubId">()
+    id                 Int                 @id @default(autoincrement())
+    /// The club's name.
+    /// @zod.min(1)
+    name               String
+    /// The club's short name.
+    /// @zod.min(1)
+    shortName          String              @map("short_name")
+    /// The club's category.
+    /// @zod.min(1)
+    category           String
+    /// The club's logo URL.
+    /// @zod.httpUrl()
+    logoURL            String?             @map("logo_url")
+    status             ClubStatus          @default(ACTIVE)
+    memberships        ClubMembership[]
+    elections          Election[]
+    escalationRequests EscalationRequest[]
+
+    @@map("clubs")
+}
+
+enum ClubStatus {
+    ACTIVE   @map("active")
+    INACTIVE @map("inactive")
+
+    @@map("club_status")
+}
+
+/**
+ * Represents a user's membership of a club.
+ */
+model ClubMembership {
+    club   Club               @relation(fields: [clubId], references: [id])
+    /// @zod.brand<"ClubId">()
+    clubId Int                @map("club_id")
+    user   User               @relation(fields: [userId], references: [id])
+    /// @zod.brand<"UserId">()
+    userId Int                @map("student_id")
+    role   ClubMembershipRole @default(MEMBER)
+
+    @@id([clubId, userId])
+    @@map("club_memberships")
+}
+
+enum ClubMembershipRole {
+    MEMBER @map("member")
+    ADMIN  @map("admin")
+
+    @@map("club_membership_role")
+}
+
+model EscalationRequest {
+    id           Int              @id @default(autoincrement())
+    createdAt    DateTime         @default(now()) @map("created_at")
+    updatedAt    DateTime         @updatedAt @map("updated_at")
+    club         Club             @relation(fields: [clubId], references: [id])
+    /// @zod.brand<"ClubId">()
+    clubId       Int              @map("club_id")
+    user         User             @relation(fields: [userId], references: [id])
+    /// @zod.brand<"UserId">()
+    userId       Int              @map("student_id")
+    status       EscalationStatus @default(PENDING)
+    reason       String
+    resolvedBy   User?            @relation("resolved_by", fields: [resolvedById], references: [id])
+    resolvedById Int?             @map("resolved_by_id")
+    resolvedAt   DateTime?        @map("resolved_at")
+
+    @@unique([userId, clubId])
+    @@map("escalation_requests")
+}
+
+enum EscalationStatus {
+    PENDING  @map("pending")
+    APPROVED @map("approved")
+    REJECTED @map("rejected")
+
+    @@map("escalation_status")
+}

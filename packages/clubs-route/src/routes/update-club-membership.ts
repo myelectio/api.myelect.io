@@ -1,15 +1,17 @@
-import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import { requireSuperAdmin } from "@api.myelect.io/auth-middleware";
-import {
-	ClubMembershipSchema,
-	type DatabaseEnv,
-	Prisma,
-} from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { type DatabaseEnv, Prisma } from "@api.myelect.io/database-middleware";
+import { ClubMembershipSchema } from "@api.myelect.io/database-middleware/schemas";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ClubIdSchema, UserIdSchema } from "../schemas";
 
-const ClubMembershipUpdateSchema = ClubMembershipSchema.omit({
+const RequestJSONSchema = ClubMembershipSchema.omit({
 	clubId: true,
-	studentId: true,
+	userId: true,
+}).partial();
+
+const Response200Schema = z.object({
+	success: z.literal(true),
+	data: ClubMembershipSchema,
 });
 
 const route = createRoute({
@@ -21,12 +23,15 @@ const route = createRoute({
 	path: "/",
 	middleware: [requireSuperAdmin] as const,
 	request: {
-		params: ClubMembershipSchema.pick({ clubId: true, studentId: true }),
+		params: z.object({
+			clubId: ClubIdSchema,
+			userId: UserIdSchema,
+		}),
 		body: {
 			description: "Membership update parameters",
 			content: {
 				"application/json": {
-					schema: ClubMembershipUpdateSchema,
+					schema: RequestJSONSchema,
 				},
 			},
 		},
@@ -36,41 +41,39 @@ const route = createRoute({
 			description: "Club membership updated.",
 			content: {
 				"application/json": {
-					schema: ClubMembershipSchema,
+					schema: Response200Schema,
 				},
 			},
 		},
 		404: {
 			description: "Club membership not found.",
 		},
-		409: {
-			description: "Membership is already in the requested role.",
-		},
 	},
 });
 
-const updateClubMembership = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-updateClubMembership.openapi(route, async (c) => {
-	const { clubId, studentId } = c.req.valid("param");
-	const body = await c.req.valid("json");
+const updateClubMembership = new OpenAPIHono<DatabaseEnv>().openapi(
+	route,
+	async (c) => {
+		const body = await c.req.valid("json");
 
-	try {
-		const prisma = c.get("prisma");
-		const updated = await prisma.clubMembership.update({
-			where: {
-				clubId_studentId: {
-					clubId,
-					studentId,
+		try {
+			const prisma = c.get("prisma");
+			const updated = await prisma.clubMembership.update({
+				where: {
+					clubId_userId: c.req.valid("param"),
 				},
-			},
-			data: body,
-		});
-		return c.json(updated);
-	} catch (e) {
-		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
-			return c.notFound();
-		throw e;
-	}
-});
+				data: body,
+			});
+			return c.json(updated, 200);
+		} catch (e) {
+			if (
+				e instanceof Prisma.PrismaClientKnownRequestError &&
+				e.code === "P2025"
+			)
+				return c.notFound();
+			throw e;
+		}
+	},
+);
 
 export default updateClubMembership;

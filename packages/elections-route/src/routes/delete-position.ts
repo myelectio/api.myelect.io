@@ -1,9 +1,14 @@
 import {
 	type DatabaseEnv,
-	ElectionPositionSchema,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ElectionIdSchema, ElectionPositionIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+	positionId: ElectionPositionIdSchema,
+});
 
 const route = createRoute({
 	operationId: "deletePosition",
@@ -12,13 +17,9 @@ const route = createRoute({
 		"Deletes a position and all its candidates. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
 	method: "delete",
-	path: "/{electionId}/positions/{positionId}",
+	path: "/",
 	request: {
-		params: ElectionPositionSchema.pick({
-			electionId: true,
-		}).safeExtend({
-			positionId: ElectionPositionSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
@@ -33,8 +34,7 @@ const route = createRoute({
 	},
 });
 
-const deletePosition = new OpenAPIHono<DatabaseEnv>();
-deletePosition.openapi(route, async (c) => {
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const { electionId, positionId } = c.req.valid("param");
 
@@ -62,5 +62,3 @@ deletePosition.openapi(route, async (c) => {
 
 	return c.json({ message: "Position deleted" });
 });
-
-export default deletePosition;

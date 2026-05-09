@@ -1,11 +1,16 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import { requireSuperAdmin } from "@api.myelect.io/auth-middleware";
 import {
-	ClubSchema,
 	ClubStatus,
 	type DatabaseEnv,
 } from "@api.myelect.io/database-middleware";
+import { ClubSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ClubIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	clubId: ClubIdSchema,
+});
 
 const route = createRoute({
 	operationId: "reactivateClub",
@@ -17,9 +22,7 @@ const route = createRoute({
 	path: "/reactivate",
 	middleware: [requireSuperAdmin] as const,
 	request: {
-		params: z.object({
-			clubId: ClubSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {

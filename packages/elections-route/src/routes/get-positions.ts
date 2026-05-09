@@ -1,8 +1,11 @@
-import {
-	type DatabaseEnv,
-	ElectionPositionSchema,
-} from "@api.myelect.io/database-middleware";
+import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
+import { ElectionPositionSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ElectionIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+});
 
 const route = createRoute({
 	operationId: "getPositions",
@@ -10,9 +13,9 @@ const route = createRoute({
 	description: "Returns all positions for an election with their candidates.",
 	tags: ["elections"],
 	method: "get",
-	path: "/{electionId}/positions",
+	path: "/",
 	request: {
-		params: ElectionPositionSchema.pick({ electionId: true }),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
@@ -29,14 +32,13 @@ const route = createRoute({
 	},
 });
 
-const getPositions = new OpenAPIHono<DatabaseEnv>();
-getPositions.openapi(route, async (c) => {
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const { electionId } = c.req.valid("param");
 
 	const election = await prisma.election.findUnique({
 		where: { id: electionId },
-		include: {
+		select: {
 			positions: {
 				include: { candidates: true },
 			},
@@ -46,5 +48,3 @@ getPositions.openapi(route, async (c) => {
 
 	return c.json(election.positions);
 });
-
-export default getPositions;

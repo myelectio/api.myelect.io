@@ -2,10 +2,9 @@ import {
 	type DatabaseEnv,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import * as z from "zod";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { hashValue } from "../lib/crypto";
-import { BallotVerifySchema } from "../schemas";
+import { ElectionIdSchema } from "../schemas";
 
 const route = createRoute({
 	operationId: "verifyBallot",
@@ -13,16 +12,15 @@ const route = createRoute({
 	description:
 		"Allows a voter to verify their ballot after the election ends using their raw token. No authentication required — token is the only credential. Returns the voter's ballot with all votes for audit purposes.",
 	tags: ["voting"],
-	method: "post",
-	path: "/verify",
+	method: "get",
+	path: "/",
 	request: {
-		body: {
-			content: {
-				"application/json": {
-					schema: BallotVerifySchema,
-				},
-			},
-		},
+		params: z.object({
+			electionId: ElectionIdSchema,
+		}),
+		query: z.object({
+			token: z.string().nonempty("Voting token cannot be empty"),
+		}),
 	},
 	responses: {
 		200: {
@@ -61,10 +59,9 @@ const route = createRoute({
 	},
 });
 
-const verifyBallot = new OpenAPIHono<DatabaseEnv>();
-verifyBallot.openapi(route, async (c) => {
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
-	const { token } = c.req.valid("json");
+	const { token } = c.req.valid("query");
 
 	const tokenHash = await hashValue(token);
 	const session = await prisma.votingSession.findUnique({
@@ -115,5 +112,3 @@ verifyBallot.openapi(route, async (c) => {
 		},
 	});
 });
-
-export default verifyBallot;

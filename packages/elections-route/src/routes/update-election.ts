@@ -1,13 +1,23 @@
 import {
 	type DatabaseEnv,
-	ElectionSchema,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
+import { ElectionSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ElectionIdSchema } from "../schemas";
 
-const ElectionUpdateSchema = z.object({
-	title: ElectionSchema.shape.title.exactOptional(),
-	description: ElectionSchema.shape.description.exactOptional(),
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+});
+
+const RequestJSONSchema = ElectionSchema.pick({
+	title: true,
+	description: true,
+}).partial();
+
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: ElectionSchema,
 });
 
 const route = createRoute({
@@ -17,16 +27,14 @@ const route = createRoute({
 		"Updates title or description of a PENDING election. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
 	method: "patch",
-	path: "/{electionId}",
+	path: "/",
 	request: {
-		params: z.object({
-			electionId: ElectionSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 		body: {
 			description: "Election update data",
 			content: {
 				"application/json": {
-					schema: ElectionUpdateSchema,
+					schema: RequestJSONSchema,
 				},
 			},
 		},
@@ -36,7 +44,7 @@ const route = createRoute({
 			description: "Election updated.",
 			content: {
 				"application/json": {
-					schema: ElectionSchema,
+					schema: Response200JSONSchema,
 				},
 			},
 		},
@@ -49,11 +57,9 @@ const route = createRoute({
 	},
 });
 
-const updateElection = new OpenAPIHono<DatabaseEnv>();
-updateElection.openapi(route, async (c) => {
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const { electionId } = c.req.valid("param");
-	const body = c.req.valid("json");
 
 	const election = await prisma.election.findUnique({
 		where: { id: electionId },
@@ -67,11 +73,9 @@ updateElection.openapi(route, async (c) => {
 		);
 	}
 
-	const updated = await prisma.election.update({
+	const data = await prisma.election.update({
 		where: { id: electionId },
-		data: body,
+		data: c.req.valid("json"),
 	});
-	return c.json(updated);
+	return c.json({ success: true, data }, 200);
 });
-
-export default updateElection;

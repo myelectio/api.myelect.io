@@ -1,10 +1,15 @@
 import {
 	type DatabaseEnv,
-	ElectionSchema,
 	ElectionStatus,
 	notifyElectionStarted,
 } from "@api.myelect.io/database-middleware";
+import { ElectionSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ElectionIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+});
 
 const route = createRoute({
 	operationId: "startElection",
@@ -13,11 +18,9 @@ const route = createRoute({
 		"Transitions election from PENDING → ACTIVE. Sets startedAt timestamp as audit record. Blocked if election is already ACTIVE or ENDED.",
 	tags: ["elections"],
 	method: "post",
-	path: "/{electionId}/start",
+	path: "/",
 	request: {
-		params: z.object({
-			electionId: ElectionSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
@@ -37,8 +40,7 @@ const route = createRoute({
 	},
 });
 
-const startElection = new OpenAPIHono<DatabaseEnv>();
-startElection.openapi(route, async (c) => {
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const { electionId } = c.req.valid("param");
 
@@ -68,5 +70,3 @@ startElection.openapi(route, async (c) => {
 
 	return c.json(updated);
 });
-
-export default startElection;

@@ -1,5 +1,5 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
-import { UserSchema } from "@api.myelect.io/database-middleware";
+import { UserSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 
 const route = createRoute({
@@ -21,10 +21,8 @@ const route = createRoute({
 	},
 });
 
-const getProfile = new OpenAPIHono<RequireAuthEnv>();
-getProfile.openapi(route, (c) => {
-	const user = c.get("user");
-	return c.json(user);
-});
+const getProfile = new OpenAPIHono<RequireAuthEnv>().openapi(route, (c) =>
+	c.json(c.get("user")),
+);
 
 export default getProfile;

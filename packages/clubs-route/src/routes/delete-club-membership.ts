@@ -1,9 +1,7 @@
-import {
-	ClubMembershipSchema,
-	type DatabaseEnv,
-	Prisma,
-} from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { type DatabaseEnv, Prisma } from "@api.myelect.io/database-middleware";
+import { ClubMembershipSchema } from "@api.myelect.io/database-middleware/schemas";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ClubIdSchema, UserIdSchema } from "../schemas";
 
 const route = createRoute({
 	operationId: "deleteClubMembership",
@@ -13,7 +11,10 @@ const route = createRoute({
 	method: "delete",
 	path: "/",
 	request: {
-		params: ClubMembershipSchema.pick({ clubId: true, studentId: true }),
+		params: z.object({
+			clubId: ClubIdSchema,
+			userId: UserIdSchema,
+		}),
 	},
 	responses: {
 		200: {
@@ -30,35 +31,40 @@ const route = createRoute({
 	},
 });
 
-const deleteClubMembership = new OpenAPIHono<DatabaseEnv>();
-deleteClubMembership.openapi(route, async (c) => {
-	const { clubId, studentId } = c.req.valid("param");
-	const prisma = c.get("prisma");
+const deleteClubMembership = new OpenAPIHono<DatabaseEnv>().openapi(
+	route,
+	async (c) => {
+		const { clubId, userId } = c.req.valid("param");
+		const prisma = c.get("prisma");
 
-	const submittedBallotCount = await prisma.ballot.count({
-		where: {
-			voterId: studentId,
-			submittedAt: { not: null },
-			election: { clubId },
-		},
-		take: 1,
-	});
-	if (submittedBallotCount > 0)
-		return c.json(
-			{ message: "Cannot remove a member who has submitted ballots" },
-			400,
-		);
-
-	try {
-		const membership = await prisma.clubMembership.delete({
-			where: { clubId_studentId: { clubId, studentId } },
+		const submittedBallotCount = await prisma.ballot.count({
+			where: {
+				voterId: userId,
+				submittedAt: { not: null },
+				election: { clubId },
+			},
+			take: 1,
 		});
-		return c.json(membership);
-	} catch (e) {
-		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
-			return c.notFound();
-		throw e;
-	}
-});
+		if (submittedBallotCount > 0)
+			return c.json(
+				{ message: "Cannot remove a member who has submitted ballots" },
+				400,
+			);
+
+		try {
+			const membership = await prisma.clubMembership.delete({
+				where: { clubId_userId: { clubId, userId } },
+			});
+			return c.json(membership);
+		} catch (e) {
+			if (
+				e instanceof Prisma.PrismaClientKnownRequestError &&
+				e.code === "P2025"
+			)
+				return c.notFound();
+			throw e;
+		}
+	},
+);
 
 export default deleteClubMembership;

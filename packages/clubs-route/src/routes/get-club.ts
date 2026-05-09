@@ -1,9 +1,7 @@
-import {
-	ClubSchema,
-	type DatabaseEnv,
-	Prisma,
-} from "@api.myelect.io/database-middleware";
+import { type DatabaseEnv, Prisma } from "@api.myelect.io/database-middleware";
+import { ClubSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ClubIdSchema } from "../schemas";
 
 const route = createRoute({
 	operationId: "getClub",
@@ -14,7 +12,7 @@ const route = createRoute({
 	path: "/",
 	request: {
 		params: z.object({
-			clubId: ClubSchema.shape.id,
+			clubId: ClubIdSchema,
 		}),
 	},
 	responses: {
@@ -32,8 +30,7 @@ const route = createRoute({
 	},
 });
 
-const getClub = new OpenAPIHono<DatabaseEnv>();
-getClub.openapi(route, async (c) => {
+const getClub = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const { clubId } = c.req.valid("param");
 	const prisma = c.get("prisma");
 

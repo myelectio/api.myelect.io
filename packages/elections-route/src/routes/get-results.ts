@@ -1,10 +1,14 @@
 import {
 	type DatabaseEnv,
-	ElectionSchema,
 	ElectionStatus,
 	notifyResultsAvailable,
 } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ElectionIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+});
 
 const route = createRoute({
 	operationId: "getElectionResults",
@@ -13,11 +17,9 @@ const route = createRoute({
 		"Returns computed results for all positions in an ENDED election. Returns 202 if election has ended but results are not yet computed.",
 	tags: ["elections"],
 	method: "get",
-	path: "/{electionId}/results",
+	path: "/",
 	request: {
-		params: z.object({
-			electionId: ElectionSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
@@ -40,8 +42,7 @@ const route = createRoute({
 	},
 });
 
-const getResults = new OpenAPIHono<DatabaseEnv>();
-getResults.openapi(route, async (c) => {
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const { electionId } = c.req.valid("param");
 
@@ -89,5 +90,3 @@ getResults.openapi(route, async (c) => {
 
 	return c.json(results);
 });
-
-export default getResults;

@@ -1,12 +1,15 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import {
-	ClubSchema,
+	ClubMembershipRole,
 	type DatabaseEnv,
-	EscalationRequestSchema,
 	EscalationStatus,
-	MembershipRole,
 } from "@api.myelect.io/database-middleware";
+import {
+	ClubSchema,
+	EscalationRequestSchema,
+} from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ClubIdSchema } from "../schemas";
 
 const EscalationRequestCreateSchema = z.object({
 	reason: z.string().min(1),
@@ -26,7 +29,7 @@ const route = createRoute({
 	path: "/",
 	request: {
 		params: z.object({
-			clubId: ClubSchema.shape.id,
+			clubId: ClubIdSchema,
 		}),
 		body: {
 			description: "Escalation request parameters",
@@ -55,8 +58,9 @@ const route = createRoute({
 	},
 });
 
-const createEscalation = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-createEscalation.openapi(route, async (c) => {
+const createEscalation = new OpenAPIHono<
+	DatabaseEnv & RequireAuthEnv
+>().openapi(route, async (c) => {
 	const { clubId } = c.req.valid("param");
 	const prisma = c.get("prisma");
 	const user = c.get("user");
@@ -66,9 +70,9 @@ createEscalation.openapi(route, async (c) => {
 	// Must be a club member to request escalation
 	const membership = await prisma.clubMembership.findUnique({
 		where: {
-			clubId_studentId: {
+			clubId_userId: {
 				clubId,
-				studentId: user.id,
+				userId: user.id,
 			},
 		},
 	});
@@ -77,15 +81,15 @@ createEscalation.openapi(route, async (c) => {
 	}
 
 	// Already an admin — no need to escalate
-	if (membership.role === MembershipRole.ADMIN) {
+	if (membership.role === ClubMembershipRole.ADMIN) {
 		return c.json({ message: "You are already an admin of this club" }, 409);
 	}
 
 	// Block duplicate pending requests
 	const existing = await prisma.escalationRequest.findUnique({
 		where: {
-			studentId_clubId: {
-				studentId: user.id,
+			userId_clubId: {
+				userId: user.id,
 				clubId,
 			},
 		},
@@ -101,7 +105,7 @@ createEscalation.openapi(route, async (c) => {
 
 	const request = await prisma.escalationRequest.create({
 		data: {
-			studentId: user.id,
+			userId: user.id,
 			clubId,
 			reason: body.reason,
 			status: EscalationStatus.PENDING,

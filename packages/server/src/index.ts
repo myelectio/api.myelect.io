@@ -3,65 +3,93 @@ import clubs from "@myelect.io/api-clubs";
 import elections from "@myelect.io/api-elections";
 import notifications from "@myelect.io/api-notifications";
 import settings from "@myelect.io/api-settings";
-import { Scalar } from "@scalar/hono-api-reference";
+import { renderApiReference } from "@scalar/client-side-rendering";
 import { cors } from "hono/cors";
-import { disableSSG } from "hono/ssg";
+import { etag } from "hono/etag";
 
 // import { scheduledHandler } from "./lib/scheduler/scheduler";
 
-const app = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
-app.use(
-	cors({
-		origin: ["https://myelect.io", "https://www.myelectio.workers.dev"],
-	}),
-);
-
-// Exclude from worker code, only generate static assets.
-if (!import.meta.env.PROD || import.meta.env.SSR) {
-	app.get("/", (c) => c.redirect("/docs"));
-	app.get("/favicon.ico", (c) => c.notFound());
-	app.get(
-		"/docs",
-		Scalar({
-			url: "/openapi.json",
+const app = new OpenAPIHono();
+app
+	.use(
+		cors({
+			origin: ["https://myelect.io", "https://www.myelectio.workers.dev"],
 		}),
+	)
+	.route("/clubs", clubs)
+	.route("/elections", elections)
+	.route("/notifications", notifications)
+	.route("/settings", settings)
+
+	.get("/", (c) => c.redirect("/docs"))
+	.get("/favicon.ico", (c) => c.notFound())
+	.get(
+		"/docs",
+		await (async () => {
+			const html = renderApiReference({
+				config: { url: "/openapi.json" },
+			});
+			const bytes = new TextEncoder().encode(html);
+			const digest = await crypto.subtle.digest(
+				"SHA-1",
+				bytes.buffer as ArrayBuffer,
+			);
+			const digestHex = Array.from(new Uint8Array(digest))
+				.map((b) => b.toString(16).padStart(2, "0"))
+				.join("");
+			const etag = `"${digestHex}"`;
+			return (c) => {
+				if ((c.req.header("If-None-Match") ?? "").split(/,\w*/).includes(etag))
+					return c.body(null, 304, {
+						"Content-Type": "text/html; charset=UTF-8",
+						ETag: etag,
+					});
+				return c.html(html, undefined, {
+					ETag: etag,
+				});
+			};
+		})(),
+	)
+	.get(
+		"/openapi.json",
+		etag(),
+		(() => {
+			const bearerAuth = app.openAPIRegistry.registerComponent(
+				"securitySchemes",
+				"bearerAuth",
+				{
+					type: "http",
+					scheme: "bearer",
+					bearerFormat: "JWT",
+				},
+			);
+
+			const json = app.getOpenAPI31Document({
+				openapi: "3.1.0",
+				info: {
+					title: "MyElect.io",
+					version: "0.0.0",
+				},
+				security: [
+					{
+						[bearerAuth.name]: [],
+					},
+				],
+				tags: [
+					{ name: "clubs", description: "Club management" },
+					{ name: "elections", description: "Election management" },
+					{ name: "notifications", description: "Notification management" },
+					{ name: "settings", description: "User settings" },
+				],
+			});
+			const text = JSON.stringify(json);
+			const blob = new Blob([text], { type: "application/json" });
+			return (c) =>
+				c.body(blob.stream(), undefined, {
+					"Content-Type": blob.type,
+				});
+		})(),
 	);
-
-	const bearerAuth = app.openAPIRegistry.registerComponent(
-		"securitySchemes",
-		"bearerAuth",
-		{
-			type: "http",
-			scheme: "bearer",
-			bearerFormat: "JWT",
-		},
-	);
-
-	app.doc31("/openapi.json", {
-		openapi: "3.1.0",
-		info: {
-			title: "MyElect.io",
-			version: "0.0.0",
-		},
-		security: [
-			{
-				[bearerAuth.name]: [],
-			},
-		],
-		tags: [
-			{ name: "clubs", description: "Club management" },
-			{ name: "elections", description: "Election management" },
-			{ name: "notifications", description: "Notification management" },
-			{ name: "settings", description: "User settings" },
-		],
-	});
-}
-
-app.use(disableSSG());
-app.route("/clubs", clubs);
-app.route("/elections", elections);
-app.route("/notifications", notifications);
-app.route("/settings", settings);
 
 export default {
 	fetch: app.fetch,

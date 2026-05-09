@@ -23,13 +23,7 @@
 		{
 			"binding": "DATABASE",
 			"database_name": "myelectio",
-			"database_id": "5bce003c-bd61-4fc5-b1bd-cc71fa429630",
-			"remote": true
+			"database_id": "5bce003c-bd61-4fc5-b1bd-cc71fa429630"
 		}
-	],
-	"services": [
-		{ "binding": "API_CLUBS", "service": "api-clubs" },
-		{ "binding": "API_ELECTIONS", "service": "api-elections" },
-		{ "binding": "API_SETTINGS", "service": "api-settings" }
 	]
 }

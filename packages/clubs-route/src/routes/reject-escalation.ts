@@ -1,15 +1,18 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import { requireSuperAdmin } from "@api.myelect.io/auth-middleware";
 import {
-	ClubSchema,
 	type DatabaseEnv,
-	EscalationRequestSchema,
 	EscalationStatus,
 	notifyEscalationResolved,
 	Prisma,
-	UserSchema,
 } from "@api.myelect.io/database-middleware";
+import {
+	ClubSchema,
+	EscalationRequestSchema,
+	UserSchema,
+} from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { EscalationRequestIdSchema } from "../schemas";
 
 const EscalationRequestWithRelationsSchema = EscalationRequestSchema.extend({
 	student: UserSchema,
@@ -27,7 +30,7 @@ const route = createRoute({
 	middleware: [requireSuperAdmin] as const,
 	request: {
 		params: z.object({
-			requestId: EscalationRequestSchema.shape.id,
+			requestId: EscalationRequestIdSchema,
 		}),
 	},
 	responses: {
@@ -48,8 +51,9 @@ const route = createRoute({
 	},
 });
 
-const rejectEscalation = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-rejectEscalation.openapi(route, async (c) => {
+const rejectEscalation = new OpenAPIHono<
+	DatabaseEnv & RequireAuthEnv
+>().openapi(route, async (c) => {
 	const { requestId } = c.req.valid("param");
 	const prisma = c.get("prisma");
 	const user = c.get("user");
@@ -76,7 +80,7 @@ rejectEscalation.openapi(route, async (c) => {
 		await notifyEscalationResolved(
 			prisma,
 			updated.id,
-			updated.studentId,
+			updated.userId,
 			updated.club.name,
 			false,
 		);

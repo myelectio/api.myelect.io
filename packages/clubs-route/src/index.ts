@@ -10,27 +10,28 @@ import getClub from "./routes/get-club";
 import getClubMemberships from "./routes/get-club-memberships";
 import getClubs from "./routes/get-clubs";
 import getEscalations from "./routes/get-escalations";
-import getMyEscalations from "./routes/get-my-escalations";
 import rejectEscalation from "./routes/reject-escalation";
 import updateClub from "./routes/update-club";
 import updateClubMembership from "./routes/update-club-membership";
 
-const clubs = new OpenAPIHono();
-clubs.use(databaseMiddleware);
-clubs.use(authMiddleware);
-clubs.use(requireAuth);
-clubs.route("/", getClubs);
-clubs.route("/:clubId", getClub);
-clubs.route("/:clubId", updateClub);
-clubs.route("/:clubId", deleteClub);
-clubs.route("/:clubId/members", getClubMemberships);
-clubs.route("/:clubId/members", addClubMembership);
-clubs.route("/:clubId/members/:studentId", updateClubMembership);
-clubs.route("/:clubId/members/:studentId", deleteClubMembership);
-clubs.route("/escalations", getEscalations);
-clubs.route("/escalations/me", getMyEscalations);
-clubs.route("/:clubId/escalations", createEscalation);
-clubs.route("/escalations/:requestId/approve", approveEscalation);
-clubs.route("/escalations/:requestId/reject", rejectEscalation);
+const clubs = new OpenAPIHono()
+	.use(databaseMiddleware)
+	.use(authMiddleware)
+	.use(requireAuth)
+
+	.route("/", getClubs)
+	.route("/:clubId", getClub)
+	.route("/:clubId", updateClub)
+	.route("/:clubId", deleteClub)
+
+	.route("/:clubId/members", getClubMemberships)
+	.route("/:clubId/members", addClubMembership)
+	.route("/:clubId/members/:studentId", updateClubMembership)
+	.route("/:clubId/members/:studentId", deleteClubMembership)
+
+	.route("/:clubId/escalations", getEscalations)
+	.route("/:clubId/escalations", createEscalation)
+	.route("/:clubId/escalations/:requestId/approve", approveEscalation)
+	.route("/:clubId/escalations/:requestId/reject", rejectEscalation);
 
 export default clubs;

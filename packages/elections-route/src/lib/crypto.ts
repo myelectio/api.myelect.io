@@ -1,27 +1,32 @@
+const textEncoder = new TextEncoder();
+
+const Uint8Array_toHex = (array: Uint8Array) => {
+	if ("toHex" in array && typeof array.toHex === "function") {
+		const hex = array.toHex();
+		if (typeof hex !== "string") throw new Error();
+		return hex;
+	}
+	return Array.from(array)
+		.map((b) => b.toString(16).padStart(2, "0"))
+		.join("");
+};
+
 /**
  * Generates a cryptographically secure random token.
  * Returns the raw token as a hex string.
  */
-export function generateToken(): string {
-	const buffer = new Uint8Array(32);
-	crypto.getRandomValues(buffer);
-	return Array.from(buffer)
-		.map((b) => b.toString(16).padStart(2, "0"))
-		.join("");
-}
+export const generateToken = () =>
+	Uint8Array_toHex(crypto.getRandomValues(new Uint8Array(32)));
 
 /**
  * Hashes a value using SHA-256.
  * Used for both token hashing and voter identity hashing.
  */
-export async function hashValue(value: string): Promise<string> {
-	const encoder = new TextEncoder();
-	const data = encoder.encode(value);
+export const hashValue = async (value: string) => {
+	const data = textEncoder.encode(value);
 	const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-	return Array.from(new Uint8Array(hashBuffer))
-		.map((b) => b.toString(16).padStart(2, "0"))
-		.join("");
-}
+	return Uint8Array_toHex(new Uint8Array(hashBuffer));
+};
 
 /**
  * Creates a voter hash from election and user IDs.

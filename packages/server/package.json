@@ -43,12 +43,12 @@
 		"@myelect.io/api-elections": "workspace:*",
 		"@myelect.io/api-notifications": "workspace:*",
 		"@myelect.io/api-settings": "workspace:*",
-		"@scalar/hono-api-reference": "^0.10.13",
+		"@scalar/client-side-rendering": "^0.1.7",
 		"hono": "catalog:",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@cloudflare/vite-plugin": "^1.35.0",
+		"@cloudflare/vite-plugin": "^1.36.0",
 		"@hono/vite-dev-server": "^0.25.3",
 		"@hono/zod-openapi": "catalog:",
 		"@myelect.io/typescript-config": "workspace:*",
