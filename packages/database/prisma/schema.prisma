@@ -29,7 +29,6 @@ model User {
   /// The user's last name.
   /// @zod.min(1)
   lastName            String               @map("last_name")
-  faculty             String?
   course              Course?              @relation(fields: [courseCode], references: [code])
   courseOffering      CourseOffering?      @relation(fields: [courseCode, courseMode, courseLocation], references: [code, mode, location])
   courseCode          String?              @map("course_code")

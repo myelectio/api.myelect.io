@@ -69,7 +69,15 @@ getDemographics.openapi(route, async (c) => {
 
 	const memberships = await prisma.clubMembership.findMany({
 		where: { clubId: election.clubId },
-		include: { user: true },
+		include: {
+			user: {
+				include: {
+					course: {
+						select: { faculty: true },
+					},
+				},
+			},
+		},
 	});
 
 	const attendances = await prisma.electionAttendance.findMany({
@@ -86,14 +94,14 @@ getDemographics.openapi(route, async (c) => {
 	for (const { user } of memberships) {
 		const didVote = votedIds.has(user.id);
 
-		if (user.faculty) {
-			const bucket = facultyBuckets.get(user.faculty) ?? {
+		if (user.course?.faculty) {
+			const bucket = facultyBuckets.get(user.course.faculty) ?? {
 				eligible: 0,
 				voted: 0,
 			};
 			bucket.eligible += 1;
 			if (didVote) bucket.voted += 1;
-			facultyBuckets.set(user.faculty, bucket);
+			facultyBuckets.set(user.course.faculty, bucket);
 		}
 
 		if (user.courseStartDate) {

@@ -5,6 +5,7 @@ model Course {
     code            String           @id
     title           String
     type            String
+    faculty         String
     courseOfferings CourseOffering[]
     students        User[]
 
