@@ -10,7 +10,6 @@ import getClub from "./routes/get-club";
 import getClubMemberships from "./routes/get-club-memberships";
 import getClubs from "./routes/get-clubs";
 import getEscalations from "./routes/get-escalations";
-import getMyEscalations from "./routes/get-my-escalations";
 import rejectEscalation from "./routes/reject-escalation";
 import updateClub from "./routes/update-club";
 import updateClubMembership from "./routes/update-club-membership";
@@ -30,10 +29,9 @@ const clubs = new OpenAPIHono()
 	.route("/:clubId/members/:studentId", updateClubMembership)
 	.route("/:clubId/members/:studentId", deleteClubMembership)
 
-	.route("/escalations", getEscalations)
-	.route("/escalations/me", getMyEscalations)
+	.route("/:clubId/escalations", getEscalations)
 	.route("/:clubId/escalations", createEscalation)
-	.route("/escalations/:requestId/approve", approveEscalation)
-	.route("/escalations/:requestId/reject", rejectEscalation);
+	.route("/:clubId/escalations/:requestId/approve", approveEscalation)
+	.route("/:clubId/escalations/:requestId/reject", rejectEscalation);
 
 export default clubs;

@@ -7,7 +7,7 @@
 			"inputs": ["src/**", "tsconfig.json"]
 		},
 		"generate": {
-			"inputs": ["prisma/*"],
+			"inputs": ["prisma/**/*.prisma"],
 			"outputs": ["src/generated/**"]
 		},
 		"generate:migration": {

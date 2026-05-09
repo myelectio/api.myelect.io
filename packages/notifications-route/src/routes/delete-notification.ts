@@ -1,9 +1,17 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
-import {
-	type DatabaseEnv,
-	NotificationSchema,
-} from "@api.myelect.io/database-middleware";
+import { type DatabaseEnv, Prisma } from "@api.myelect.io/database-middleware";
+import { NotificationSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { NotificationIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	notificationId: NotificationIdSchema,
+});
+
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: NotificationSchema,
+});
 
 const route = createRoute({
 	operationId: "deleteNotification",
@@ -14,38 +22,14 @@ const route = createRoute({
 	method: "delete",
 	path: "/",
 	request: {
-		params: z.object({
-			notificationId: NotificationSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
 			description: "Notification deleted.",
 			content: {
 				"application/json": {
-					schema: z.object({
-						message: z.string(),
-					}),
-				},
-			},
-		},
-		400: {
-			description: "Failed to delete notification.",
-			content: {
-				"application/json": {
-					schema: z.object({
-						error: z.string(),
-					}),
-				},
-			},
-		},
-		403: {
-			description: "Unauthorized.",
-			content: {
-				"application/json": {
-					schema: z.object({
-						error: z.string(),
-					}),
+					schema: Response200JSONSchema,
 				},
 			},
 		},
@@ -62,20 +46,15 @@ const deleteNotification = new OpenAPIHono<
 	const user = c.get("user");
 	const { notificationId } = c.req.valid("param");
 
-	const notification = await prisma.notification.findUnique({
-		where: { id: notificationId },
-	});
-	if (!notification) return c.notFound();
-
-	if (notification.userId !== user.id) {
-		return c.json({ message: "Unauthorized" }, 403);
-	}
-
 	try {
-		await prisma.notification.delete({ where: { id: notificationId } });
-		return c.json({ message: "Notification deleted" }, 200);
-	} catch {
-		return c.json({ message: "Failed to delete notification" }, 400);
+		const data = await prisma.notification.delete({
+			where: { id: notificationId, user: { id: user.id } },
+		});
+		return c.json({ success: true, data }, 200);
+	} catch (e) {
+		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
+			return c.notFound();
+		throw e;
 	}
 });
 

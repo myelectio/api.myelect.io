@@ -1,11 +1,32 @@
 import {
 	type DatabaseEnv,
-	ElectionPositionSchema,
-	ElectionSchema,
 	ElectionStatus,
+	Prisma,
 } from "@api.myelect.io/database-middleware";
+import { ElectionPositionSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { ElectionPositionCreateSchema } from "../schemas";
+import { ElectionIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+});
+
+const RequestJSONSchema = ElectionPositionSchema.omit({
+	id: true,
+	electionId: true,
+});
+
+const Response201JSONSchema = z.object({
+	success: z.literal(true),
+	data: ElectionPositionSchema,
+});
+
+const Response409JSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
+});
 
 const route = createRoute({
 	operationId: "createPosition",
@@ -16,14 +37,12 @@ const route = createRoute({
 	method: "post",
 	path: "/",
 	request: {
-		params: z.object({
-			electionId: ElectionSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 		body: {
 			description: "Position data",
 			content: {
 				"application/json": {
-					schema: ElectionPositionCreateSchema,
+					schema: RequestJSONSchema,
 				},
 			},
 		},
@@ -33,12 +52,20 @@ const route = createRoute({
 			description: "Position created.",
 			content: {
 				"application/json": {
-					schema: ElectionPositionSchema,
+					schema: Response201JSONSchema,
 				},
 			},
 		},
 		400: {
-			description: "Invalid request or election state.",
+			description: "Invalid request.",
+		},
+		409: {
+			description: "Election is frozen.",
+			content: {
+				"application/json": {
+					schema: Response409JSONSchema,
+				},
+			},
 		},
 		404: {
 			description: "Election not found.",
@@ -46,30 +73,40 @@ const route = createRoute({
 	},
 });
 
-const createPosition = new OpenAPIHono<DatabaseEnv>().openapi(
-	route,
-	async (c) => {
-		const prisma = c.get("prisma");
-		const { electionId } = c.req.valid("param");
-		const body = c.req.valid("json");
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
+	const prisma = c.get("prisma");
+	const { electionId } = c.req.valid("param");
 
-		const election = await prisma.election.findUnique({
+	try {
+		const election = await prisma.election.findUniqueOrThrow({
 			where: { id: electionId },
+			select: { status: true },
 		});
-		if (!election) return c.notFound();
 
-		if (election.status !== ElectionStatus.PENDING) {
+		if (election.status !== ElectionStatus.PENDING)
 			return c.json(
-				{ message: "Cannot add positions to an active or ended election" },
-				400,
+				{
+					success: false,
+					error: Response409JSONSchema.shape.error.parse(
+						new Error("Cannot add positions to an active or ended election"),
+					),
+				},
+				409,
 			);
-		}
+	} catch (e) {
+		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
+			return c.notFound();
+		throw e;
+	}
 
-		const position = await prisma.electionPosition.create({
-			data: { electionId, ...body },
-		});
-		return c.json(position, 201);
-	},
-);
-
-export default createPosition;
+	const position = await prisma.electionPosition.create({
+		data: { electionId, ...c.req.valid("json") },
+	});
+	return c.json(
+		{
+			success: true,
+			data: position,
+		},
+		201,
+	);
+});

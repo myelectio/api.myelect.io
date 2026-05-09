@@ -1,12 +1,24 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
 import {
+	ClubMembershipRole,
 	type DatabaseEnv,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import * as z from "zod";
 import { generateToken, hashValue, hashVoter } from "../lib/crypto";
-import { VotingSessionRequestSchema } from "../schemas";
+import { ElectionIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+});
+
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: z.object({
+		token: z.string(),
+	}),
+});
 
 const route = createRoute({
 	operationId: "requestVotingToken",
@@ -17,24 +29,15 @@ const route = createRoute({
 	method: "post",
 	path: "/",
 	request: {
-		body: {
-			content: {
-				"application/json": {
-					schema: VotingSessionRequestSchema,
-				},
-			},
-		},
+		params: RequestParamSchema,
 	},
 	responses: {
-		201: {
+		200: {
 			description:
 				"Voting token generated. Save this token — it cannot be recovered.",
 			content: {
 				"application/json": {
-					schema: z.object({
-						token: z.string(),
-						message: z.string(),
-					}),
+					schema: Response200JSONSchema,
 				},
 			},
 		},
@@ -53,37 +56,39 @@ const route = createRoute({
 	},
 });
 
-const requestToken = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
+export default new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
 	route,
 	async (c) => {
 		const prisma = c.get("prisma");
 		const user = c.get("user");
-		const { electionId } = c.req.valid("json");
+		const { electionId } = c.req.valid("param");
 
 		const election = await prisma.election.findUnique({
 			where: { id: electionId },
-			include: {
+			select: {
+				status: true,
 				club: {
 					include: {
-						memberships: { where: { studentId: user.id } },
+						memberships: {
+							where: { userId: user.id, role: ClubMembershipRole.MEMBER },
+							select: { userId: true },
+						},
 					},
 				},
 			},
 		});
 		if (!election) return c.notFound();
 
-		if (election.club.memberships.length === 0) {
+		if (!election.club.memberships.length)
 			return c.json({ message: "You are not a member of this club" }, 403);
-		}
 
-		if (election.status !== ElectionStatus.ACTIVE) {
+		if (election.status !== ElectionStatus.ACTIVE)
 			return c.json({ message: "Election is not active" }, 400);
-		}
 
-		const voterHash = await hashVoter(election.id, user.id);
+		const voterHash = await hashVoter(electionId, user.id);
 		const existing = await prisma.votingSession.findFirst({
 			where: {
-				electionId: election.id,
+				electionId,
 				voterHash,
 			},
 		});
@@ -102,7 +107,7 @@ const requestToken = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
 
 		await prisma.votingSession.create({
 			data: {
-				electionId: election.id,
+				electionId,
 				tokenHash,
 				voterHash,
 			},
@@ -110,13 +115,12 @@ const requestToken = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
 
 		return c.json(
 			{
-				token: rawToken,
-				message:
-					"Save this token — it cannot be recovered. You will need it to cast your vote and verify your ballot.",
+				success: true,
+				data: {
+					token: rawToken,
+				},
 			},
-			201,
+			200,
 		);
 	},
 );
-
-export default requestToken;

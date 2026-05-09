@@ -1,9 +1,19 @@
 import {
 	type DatabaseEnv,
-	ElectionSchema,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
+import { ElectionSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ElectionIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+});
+
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: ElectionSchema,
+});
 
 const route = createRoute({
 	operationId: "endElection",
@@ -14,16 +24,14 @@ const route = createRoute({
 	method: "post",
 	path: "/",
 	request: {
-		params: z.object({
-			electionId: ElectionSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
 			description: "Election ended.",
 			content: {
 				"application/json": {
-					schema: ElectionSchema,
+					schema: Response200JSONSchema,
 				},
 			},
 		},
@@ -36,7 +44,7 @@ const route = createRoute({
 	},
 });
 
-const endElection = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const { electionId } = c.req.valid("param");
 
@@ -45,14 +53,14 @@ const endElection = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	});
 	if (!election) return c.notFound();
 
-	if (election.status === ElectionStatus.PENDING) {
-		return c.json({ message: "Election has not started yet" }, 400);
-	}
-	if (election.status === ElectionStatus.ENDED) {
-		return c.json({ message: "Election has already ended" }, 400);
+	switch (election.status) {
+		case ElectionStatus.PENDING:
+			return c.json({ message: "Election has not started yet" }, 400);
+		case ElectionStatus.ENDED:
+			return c.json({ message: "Election has already ended" }, 400);
 	}
 
-	const updated = await prisma.election.update({
+	const data = await prisma.election.update({
 		where: { id: electionId },
 		data: {
 			status: ElectionStatus.ENDED,
@@ -60,7 +68,5 @@ const endElection = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		},
 	});
 
-	return c.json(updated);
+	return c.json({ success: true, data }, 200);
 });
-
-export default endElection;

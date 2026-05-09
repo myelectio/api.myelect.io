@@ -1,10 +1,14 @@
 import {
 	type DatabaseEnv,
-	ElectionSchema,
 	ElectionStatus,
 	notifyResultsAvailable,
 } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ElectionIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+});
 
 const route = createRoute({
 	operationId: "getElectionResults",
@@ -15,9 +19,7 @@ const route = createRoute({
 	method: "get",
 	path: "/",
 	request: {
-		params: z.object({
-			electionId: ElectionSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
@@ -40,7 +42,7 @@ const route = createRoute({
 	},
 });
 
-const getResults = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const { electionId } = c.req.valid("param");
 
@@ -88,5 +90,3 @@ const getResults = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 
 	return c.json(results);
 });
-
-export default getResults;

@@ -1,10 +1,8 @@
 import { requireSuperAdmin } from "@api.myelect.io/auth-middleware";
-import {
-	ClubSchema,
-	type DatabaseEnv,
-	Prisma,
-} from "@api.myelect.io/database-middleware";
+import { type DatabaseEnv, Prisma } from "@api.myelect.io/database-middleware";
+import { ClubSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ClubIdSchema } from "../schemas";
 
 const route = createRoute({
 	operationId: "deleteClub",
@@ -17,7 +15,7 @@ const route = createRoute({
 	middleware: [requireSuperAdmin] as const,
 	request: {
 		params: z.object({
-			clubId: ClubSchema.shape.id,
+			clubId: ClubIdSchema,
 		}),
 	},
 	responses: {
@@ -25,7 +23,10 @@ const route = createRoute({
 			description: "Club deleted.",
 			content: {
 				"application/json": {
-					schema: ClubSchema,
+					schema: z.object({
+						success: z.literal(true),
+						data: ClubSchema,
+					}),
 				},
 			},
 		},
@@ -45,7 +46,7 @@ const deleteClub = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 			prisma.election.deleteMany({ where: { clubId } }),
 			prisma.club.delete({ where: { id: clubId } }),
 		]);
-		return c.json(club);
+		return c.json({ success: true, data: club }, 200);
 	} catch (e) {
 		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
 			return c.notFound();

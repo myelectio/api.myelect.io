@@ -1,9 +1,14 @@
 import {
 	type DatabaseEnv,
-	ElectionPositionSchema,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ElectionIdSchema, ElectionPositionIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+	positionId: ElectionPositionIdSchema,
+});
 
 const route = createRoute({
 	operationId: "deletePosition",
@@ -14,11 +19,7 @@ const route = createRoute({
 	method: "delete",
 	path: "/",
 	request: {
-		params: ElectionPositionSchema.pick({
-			electionId: true,
-		}).safeExtend({
-			positionId: ElectionPositionSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
@@ -33,36 +34,31 @@ const route = createRoute({
 	},
 });
 
-const deletePosition = new OpenAPIHono<DatabaseEnv>().openapi(
-	route,
-	async (c) => {
-		const prisma = c.get("prisma");
-		const { electionId, positionId } = c.req.valid("param");
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
+	const prisma = c.get("prisma");
+	const { electionId, positionId } = c.req.valid("param");
 
-		const election = await prisma.election.findUnique({
-			where: { id: electionId },
-		});
-		if (!election) return c.notFound();
+	const election = await prisma.election.findUnique({
+		where: { id: electionId },
+	});
+	if (!election) return c.notFound();
 
-		if (election.status !== ElectionStatus.PENDING) {
-			return c.json(
-				{ message: "Cannot delete positions of an active or ended election" },
-				400,
-			);
-		}
+	if (election.status !== ElectionStatus.PENDING) {
+		return c.json(
+			{ message: "Cannot delete positions of an active or ended election" },
+			400,
+		);
+	}
 
-		const position = await prisma.electionPosition.findFirst({
-			where: { id: positionId, electionId },
-		});
-		if (!position) return c.notFound();
+	const position = await prisma.electionPosition.findFirst({
+		where: { id: positionId, electionId },
+	});
+	if (!position) return c.notFound();
 
-		await prisma.$transaction([
-			prisma.electionCandidate.deleteMany({ where: { positionId } }),
-			prisma.electionPosition.delete({ where: { id: positionId } }),
-		]);
+	await prisma.$transaction([
+		prisma.electionCandidate.deleteMany({ where: { positionId } }),
+		prisma.electionPosition.delete({ where: { id: positionId } }),
+	]);
 
-		return c.json({ message: "Position deleted" });
-	},
-);
-
-export default deletePosition;
+	return c.json({ message: "Position deleted" });
+});

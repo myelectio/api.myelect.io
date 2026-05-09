@@ -2,11 +2,15 @@ import {
 	type DatabaseEnv,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import * as z from "zod";
+import { BallotVoteSchema } from "@api.myelect.io/database-middleware/schemas";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { type VoteInput, validateVotes } from "../lib/ballot-utils";
 import { hashValue } from "../lib/crypto";
-import { VoteCastSchema } from "../schemas";
+
+const RequestJSONSchema = z.object({
+	token: z.string().nonempty("Voting token cannot be empty"),
+	votes: z.array(BallotVoteSchema).nonempty("Votes cannot be empty"),
+});
 
 const route = createRoute({
 	operationId: "castVote",
@@ -20,7 +24,7 @@ const route = createRoute({
 		body: {
 			content: {
 				"application/json": {
-					schema: VoteCastSchema,
+					schema: RequestJSONSchema,
 				},
 			},
 		},
@@ -50,7 +54,7 @@ const route = createRoute({
 	},
 });
 
-const castVote = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const { token, votes } = c.req.valid("json");
 
@@ -116,5 +120,3 @@ const castVote = new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		201,
 	);
 });
-
-export default castVote;

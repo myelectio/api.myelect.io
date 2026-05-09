@@ -1,47 +1,42 @@
+import type { VotingMethod } from "@api.myelect.io/database-middleware";
 import {
+	BallotVoteSchema,
+	ElectionPositionSchema,
 	ElectionSchema,
-	VotingMethod,
-} from "@api.myelect.io/database-middleware";
-import { z } from "@hono/zod-openapi";
+	UserSchema,
+} from "@api.myelect.io/database-middleware/schemas";
+import * as z from "zod/mini";
 
-export const ElectionCreateSchema = z.object({
-	title: z.string().nonempty("Election title cannot be empty"),
-	description: z.string().nonempty("Election description cannot be empty"),
-	clubId: ElectionSchema.shape.clubId,
-});
+export const UserIdSchema = z.pipe(
+	z.transform((value) =>
+		typeof value === "string" ? parseInt(value, 10) : value,
+	),
+	UserSchema.shape.id,
+);
 
-export const ElectionPositionCreateSchema = z.object({
-	title: z.string().nonempty("Position title cannot be empty"),
-	winnersCount: z.number().int().min(1).default(1),
-	method: z.enum(VotingMethod).default(VotingMethod.PLURALITY),
-});
+export const ElectionIdSchema = z.pipe(
+	z.transform((value) =>
+		typeof value === "string" ? parseInt(value, 10) : value,
+	),
+	ElectionSchema.shape.id,
+);
 
-export const ElectionCandidateCreateSchema = z.object({
-	userId: z.number().int().positive(),
-	manifesto: z.string().nonempty("Candidate manifesto cannot be empty"),
-});
-
-export const ElectionCandidateUpdateSchema = z.object({
-	manifesto: z.string().nonempty("Candidate manifesto cannot be empty"),
-});
-
-export const BallotVoteSchema = z.object({
-	positionId: z.number().int().positive(),
-	candidateId: z.number().int().positive(),
-	preference: z.number().int().min(1),
-});
+export const ElectionPositionIdSchema = z.pipe(
+	z.transform((value) =>
+		typeof value === "string" ? parseInt(value, 10) : value,
+	),
+	ElectionPositionSchema.shape.id,
+);
 
 export const VotingSessionRequestSchema = z.object({
-	electionId: z.number().int().positive(),
+	electionId: ElectionSchema.shape.id,
 });
 
 export const VoteCastSchema = z.object({
-	token: z.string().nonempty("Voting token cannot be empty"),
-	votes: z.array(BallotVoteSchema).min(1),
-});
-
-export const BallotVerifySchema = z.object({
-	token: z.string().nonempty("Voting token cannot be empty"),
+	token: z.string().check(z.minLength(1, "Voting token cannot be empty")),
+	votes: z
+		.array(BallotVoteSchema)
+		.check(z.minLength(1, "Votes cannot be empty")),
 });
 
 export type ContestedPosition = {

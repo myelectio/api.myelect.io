@@ -1,8 +1,6 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
-import {
-	type DatabaseEnv,
-	ElectionSchema,
-} from "@api.myelect.io/database-middleware";
+import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
+import { ElectionSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
 const route = createRoute({
@@ -25,7 +23,7 @@ const route = createRoute({
 	},
 });
 
-const getElections = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
+export default new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
 	route,
 	async (c) => {
 		const prisma = c.get("prisma");
@@ -35,14 +33,18 @@ const getElections = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
 			where: {
 				club: {
 					memberships: {
-						some: { studentId: user.id },
+						some: { userId: user.id },
 					},
 				},
 			},
 		});
 
-		return c.json(elections);
+		return c.json(
+			elections.map((election) => ({
+				...election,
+				id: ElectionSchema.shape.id.parse(election.id),
+				clubId: ElectionSchema.shape.clubId.parse(election.clubId),
+			})),
+		);
 	},
 );
-
-export default getElections;

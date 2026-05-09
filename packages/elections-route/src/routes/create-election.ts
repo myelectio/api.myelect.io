@@ -1,9 +1,23 @@
+import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
+import { ElectionSchema } from "@api.myelect.io/database-middleware/schemas";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
-	type DatabaseEnv,
-	ElectionSchema,
-} from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import { ElectionCreateSchema } from "../schemas";
+	ELECTION_CRYPTOGRAPHY_ALGORITHM,
+	ELECTION_CRYPTOGRAPHY_HASH,
+	ELECTION_CRYPTOGRAPHY_MODULUS_LENGTH,
+	ELECTION_CRYPTOGRAPHY_PUBLIC_EXPONENT,
+} from "../constants";
+
+const RequestJSONSchema = ElectionSchema.pick({
+	clubId: true,
+	title: true,
+	description: true,
+});
+
+const Response201JSONSchema = z.object({
+	success: z.literal(true),
+	data: ElectionSchema,
+});
 
 const route = createRoute({
 	operationId: "createElection",
@@ -17,7 +31,7 @@ const route = createRoute({
 			description: "Election data",
 			content: {
 				"application/json": {
-					schema: ElectionCreateSchema,
+					schema: RequestJSONSchema,
 				},
 			},
 		},
@@ -27,24 +41,66 @@ const route = createRoute({
 			description: "Election created.",
 			content: {
 				"application/json": {
-					schema: ElectionSchema,
+					schema: Response201JSONSchema,
 				},
 			},
 		},
 	},
 });
 
-const createElection = new OpenAPIHono<DatabaseEnv>().openapi(
-	route,
-	async (c) => {
-		const prisma = c.get("prisma");
-		const body = c.req.valid("json");
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
+	const prisma = c.get("prisma");
+	const body = c.req.valid("json");
 
-		const election = await prisma.election.create({
-			data: body,
-		});
-		return c.json(election, 201);
-	},
-);
+	const keyPair = (await crypto.subtle.generateKey(
+		{
+			name: ELECTION_CRYPTOGRAPHY_ALGORITHM,
+			modulusLength: ELECTION_CRYPTOGRAPHY_MODULUS_LENGTH,
+			publicExponent: ELECTION_CRYPTOGRAPHY_PUBLIC_EXPONENT,
+			hash: ELECTION_CRYPTOGRAPHY_HASH,
+		},
+		true,
+		["encrypt", "decrypt"],
+	)) as CryptoKeyPair;
+	const privateKey = new Uint8Array(
+		(await crypto.subtle.exportKey("raw", keyPair.privateKey)) as ArrayBuffer,
+	);
+	const publicKey = new Uint8Array(
+		(await crypto.subtle.exportKey("raw", keyPair.publicKey)) as ArrayBuffer,
+	);
 
-export default createElection;
+	const election = await prisma.election.create({
+		data: {
+			title: body.title,
+			description: body.description,
+			club: {
+				connect: {
+					id: body.clubId,
+				},
+			},
+			cryptography: {
+				create: {
+					algorithm: ELECTION_CRYPTOGRAPHY_ALGORITHM,
+					modulusLength: ELECTION_CRYPTOGRAPHY_MODULUS_LENGTH,
+					publicExponent: ELECTION_CRYPTOGRAPHY_PUBLIC_EXPONENT,
+					hash: ELECTION_CRYPTOGRAPHY_HASH,
+					privateKey,
+					publicKey,
+				},
+			},
+		},
+	});
+	return c.json(
+		{
+			success: true,
+			data: {
+				...election,
+				id: Response201JSONSchema.shape.data.shape.id.parse(election.id),
+				clubId: Response201JSONSchema.shape.data.shape.clubId.parse(
+					election.clubId,
+				),
+			},
+		},
+		201,
+	);
+});

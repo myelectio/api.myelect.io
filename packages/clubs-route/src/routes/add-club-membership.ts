@@ -1,13 +1,24 @@
+import { type DatabaseEnv, Prisma } from "@api.myelect.io/database-middleware";
 import {
 	ClubMembershipSchema,
-	ClubSchema,
-	type DatabaseEnv,
-	Prisma,
-} from "@api.myelect.io/database-middleware";
+	UserSchema,
+} from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ClubIdSchema } from "../schemas";
 
-const ClubMembershipCreateSchema = ClubMembershipSchema.omit({
+const RequestParamSchema = z.object({
+	clubId: ClubIdSchema,
+});
+
+const RequestJSONSchema = ClubMembershipSchema.omit({
 	clubId: true,
+});
+
+const Response201JSONSchema = z.object({
+	success: z.literal(true),
+	data: ClubMembershipSchema.omit({ clubId: true, userId: true }).safeExtend({
+		user: UserSchema,
+	}),
 });
 
 const route = createRoute({
@@ -18,14 +29,12 @@ const route = createRoute({
 	method: "post",
 	path: "/",
 	request: {
-		params: z.object({
-			clubId: ClubSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 		body: {
 			description: "Membership creation parameters",
 			content: {
 				"application/json": {
-					schema: ClubMembershipCreateSchema,
+					schema: RequestJSONSchema,
 				},
 			},
 		},
@@ -35,7 +44,7 @@ const route = createRoute({
 			description: "Club membership added.",
 			content: {
 				"application/json": {
-					schema: ClubMembershipSchema,
+					schema: Response201JSONSchema,
 				},
 			},
 		},
@@ -57,23 +66,24 @@ const addClubMembership = new OpenAPIHono<DatabaseEnv>().openapi(
 		const body = await c.req.valid("json");
 
 		try {
-			const membership = await prisma.clubMembership.create({
+			const data = await prisma.clubMembership.create({
 				data: {
 					club: {
 						connect: {
 							id: clubId,
 						},
 					},
-					student: {
+					user: {
 						connect: {
-							id: body.studentId,
+							id: body.userId,
 						},
 					},
 					role: body.role,
 				},
-				include: { student: true },
+				include: { user: true },
+				omit: { clubId: true, userId: true },
 			});
-			return c.json(membership, 201);
+			return c.json({ success: true, data }, 201);
 		} catch (e) {
 			if (e instanceof Prisma.PrismaClientKnownRequestError)
 				switch (e.code) {

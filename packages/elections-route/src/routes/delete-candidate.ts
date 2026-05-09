@@ -1,10 +1,36 @@
 import {
 	type DatabaseEnv,
-	ElectionCandidateSchema,
-	ElectionSchema,
 	ElectionStatus,
+	Prisma,
 } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { ElectionCandidateSchema } from "@api.myelect.io/database-middleware/schemas";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import {
+	ElectionIdSchema,
+	ElectionPositionIdSchema,
+	UserIdSchema,
+} from "../schemas";
+
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+	positionId: ElectionPositionIdSchema,
+	userId: UserIdSchema,
+});
+
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: ElectionCandidateSchema.omit({
+		positionId: true,
+		userId: true,
+	}),
+});
+
+const Response409JSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
+});
 
 const route = createRoute({
 	operationId: "deleteCandidate",
@@ -15,16 +41,16 @@ const route = createRoute({
 	method: "delete",
 	path: "/",
 	request: {
-		params: ElectionCandidateSchema.pick({
-			positionId: true,
-			userId: true,
-		}).safeExtend({
-			electionId: ElectionSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
 			description: "Candidate withdrawn successfully.",
+			content: {
+				"application/json": {
+					schema: Response200JSONSchema,
+				},
+			},
 		},
 		400: {
 			description: "Candidates can only be withdrawn before election starts.",
@@ -32,37 +58,65 @@ const route = createRoute({
 		404: {
 			description: "Election, position, or candidate not found.",
 		},
+		409: {
+			description: "Election is frozen.",
+			content: {
+				"application/json": {
+					schema: Response409JSONSchema,
+				},
+			},
+		},
 	},
 });
 
-const deleteCandidate = new OpenAPIHono<DatabaseEnv>().openapi(
-	route,
-	async (c) => {
-		const prisma = c.get("prisma");
-		const { electionId, positionId, userId } = c.req.valid("param");
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
+	const prisma = c.get("prisma");
+	const { electionId, positionId, userId } = c.req.valid("param");
 
-		const election = await prisma.election.findUnique({
+	try {
+		const election = await prisma.election.findUniqueOrThrow({
 			where: { id: electionId },
+			select: { status: true },
 		});
-		if (!election) return c.notFound();
 
-		if (election.status !== ElectionStatus.PENDING) {
+		if (election.status !== ElectionStatus.PENDING)
 			return c.json(
-				{ message: "Candidates can only be withdrawn before election starts" },
-				400,
+				{
+					success: false,
+					error: Response409JSONSchema.shape.error.parse(
+						new Error(
+							"Candidates can only be withdrawn before election starts.",
+						),
+					),
+				},
+				409,
 			);
-		}
+	} catch (e) {
+		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
+			return c.notFound();
+		throw e;
+	}
 
-		const candidate = await prisma.electionCandidate.findFirst({
-			where: { positionId, userId },
+	try {
+		const candidate = await prisma.electionCandidate.delete({
+			where: {
+				positionId_userId: {
+					positionId,
+					userId,
+				},
+				position: {
+					electionId,
+				},
+			},
+			omit: {
+				positionId: true,
+				userId: true,
+			},
 		});
-		if (!candidate) return c.notFound();
-
-		await prisma.electionCandidate.delete({
-			where: { positionId_userId: { positionId, userId } },
-		});
-		return c.json({ message: "Candidate withdrawn successfully" });
-	},
-);
-
-export default deleteCandidate;
+		return c.json({ success: true, data: candidate }, 200);
+	} catch (e) {
+		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
+			return c.notFound();
+		throw e;
+	}
+});

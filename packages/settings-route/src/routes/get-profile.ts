@@ -1,5 +1,5 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
-import { UserSchema } from "@api.myelect.io/database-middleware";
+import { UserSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 
 const route = createRoute({

@@ -1,10 +1,15 @@
 import {
 	type DatabaseEnv,
-	ElectionSchema,
 	ElectionStatus,
 	notifyElectionStarted,
 } from "@api.myelect.io/database-middleware";
+import { ElectionSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ElectionIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+});
 
 const route = createRoute({
 	operationId: "startElection",
@@ -15,9 +20,7 @@ const route = createRoute({
 	method: "post",
 	path: "/",
 	request: {
-		params: z.object({
-			electionId: ElectionSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
@@ -37,38 +40,33 @@ const route = createRoute({
 	},
 });
 
-const startElection = new OpenAPIHono<DatabaseEnv>().openapi(
-	route,
-	async (c) => {
-		const prisma = c.get("prisma");
-		const { electionId } = c.req.valid("param");
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
+	const prisma = c.get("prisma");
+	const { electionId } = c.req.valid("param");
 
-		const election = await prisma.election.findUnique({
-			where: { id: electionId },
-		});
-		if (!election) return c.notFound();
+	const election = await prisma.election.findUnique({
+		where: { id: electionId },
+	});
+	if (!election) return c.notFound();
 
-		if (election.status !== ElectionStatus.PENDING) {
-			return c.json({ message: "Election has already started" }, 400);
-		}
+	if (election.status !== ElectionStatus.PENDING) {
+		return c.json({ message: "Election has already started" }, 400);
+	}
 
-		const updated = await prisma.election.update({
-			where: { id: electionId },
-			data: {
-				status: ElectionStatus.ACTIVE,
-				startedAt: new Date(),
-			},
-		});
+	const updated = await prisma.election.update({
+		where: { id: electionId },
+		data: {
+			status: ElectionStatus.ACTIVE,
+			startedAt: new Date(),
+		},
+	});
 
-		await notifyElectionStarted(
-			prisma,
-			election.id,
-			election.title,
-			election.clubId,
-		);
+	await notifyElectionStarted(
+		prisma,
+		election.id,
+		election.title,
+		election.clubId,
+	);
 
-		return c.json(updated);
-	},
-);
-
-export default startElection;
+	return c.json(updated);
+});

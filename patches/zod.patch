@@ -1,0 +1,120 @@
+diff --git a/v4/classic/schemas.cjs b/v4/classic/schemas.cjs
+index 1a9c25b2735a3dbbc7642b8e08611fee92265893..ce6e9c04098bd84b0219571202091d741f1cd3ca 100644
+--- a/v4/classic/schemas.cjs
++++ b/v4/classic/schemas.cjs
+@@ -894,7 +894,7 @@ exports.ZodObject = core.$constructor("ZodObject", (inst, def) => {
+             return index_js_1.util.omit(this, mask);
+         },
+         partial(...args) {
+-            return index_js_1.util.partial(exports.ZodOptional, this, args[0]);
++            return index_js_1.util.partial(exports.ZodExactOptional, this, args[0]);
+         },
+         required(...args) {
+             return index_js_1.util.required(exports.ZodNonOptional, this, args[0]);
+diff --git a/v4/classic/schemas.d.cts b/v4/classic/schemas.d.cts
+index 41def8af5fc176e15a97dbc1e1ce49169df96268..5c56ae31af0f70969c38daf6985b8e7a152e2118 100644
+--- a/v4/classic/schemas.d.cts
++++ b/v4/classic/schemas.d.cts
+@@ -474,10 +474,10 @@ out Shape extends core.$ZodShape = core.$ZodLooseShape, out Config extends core.
+     pick<M extends util.Mask<keyof Shape>>(mask: M & Record<Exclude<keyof M, keyof Shape>, never>): ZodObject<util.Flatten<Pick<Shape, Extract<keyof Shape, keyof M>>>, Config>;
+     omit<M extends util.Mask<keyof Shape>>(mask: M & Record<Exclude<keyof M, keyof Shape>, never>): ZodObject<util.Flatten<Omit<Shape, Extract<keyof Shape, keyof M>>>, Config>;
+     partial(): ZodObject<{
+-        -readonly [k in keyof Shape]: ZodOptional<Shape[k]>;
++        -readonly [k in keyof Shape]: ZodExactOptional<Shape[k]>;
+     }, Config>;
+     partial<M extends util.Mask<keyof Shape>>(mask: M & Record<Exclude<keyof M, keyof Shape>, never>): ZodObject<{
+-        -readonly [k in keyof Shape]: k extends keyof M ? ZodOptional<Shape[k]> : Shape[k];
++        -readonly [k in keyof Shape]: k extends keyof M ? ZodExactOptional<Shape[k]> : Shape[k];
+     }, Config>;
+     required(): ZodObject<{
+         -readonly [k in keyof Shape]: ZodNonOptional<Shape[k]>;
+diff --git a/v4/classic/schemas.d.ts b/v4/classic/schemas.d.ts
+index 2e69665a6ae46882d76deeb1bc2b7260c6d937f6..7282666b852162b068bfc7291f4e0c98a7076383 100644
+--- a/v4/classic/schemas.d.ts
++++ b/v4/classic/schemas.d.ts
+@@ -474,10 +474,10 @@ out Shape extends core.$ZodShape = core.$ZodLooseShape, out Config extends core.
+     pick<M extends util.Mask<keyof Shape>>(mask: M & Record<Exclude<keyof M, keyof Shape>, never>): ZodObject<util.Flatten<Pick<Shape, Extract<keyof Shape, keyof M>>>, Config>;
+     omit<M extends util.Mask<keyof Shape>>(mask: M & Record<Exclude<keyof M, keyof Shape>, never>): ZodObject<util.Flatten<Omit<Shape, Extract<keyof Shape, keyof M>>>, Config>;
+     partial(): ZodObject<{
+-        -readonly [k in keyof Shape]: ZodOptional<Shape[k]>;
++        -readonly [k in keyof Shape]: ZodExactOptional<Shape[k]>;
+     }, Config>;
+     partial<M extends util.Mask<keyof Shape>>(mask: M & Record<Exclude<keyof M, keyof Shape>, never>): ZodObject<{
+-        -readonly [k in keyof Shape]: k extends keyof M ? ZodOptional<Shape[k]> : Shape[k];
++        -readonly [k in keyof Shape]: k extends keyof M ? ZodExactOptional<Shape[k]> : Shape[k];
+     }, Config>;
+     required(): ZodObject<{
+         -readonly [k in keyof Shape]: ZodNonOptional<Shape[k]>;
+diff --git a/v4/classic/schemas.js b/v4/classic/schemas.js
+index 451199ffdec54dd306cbe4dbc20ec75221dc3238..1ab3bc743f4e0ace1c7047ec209d6cf725354874 100644
+--- a/v4/classic/schemas.js
++++ b/v4/classic/schemas.js
+@@ -775,7 +775,7 @@ export const ZodObject = /*@__PURE__*/ core.$constructor("ZodObject", (inst, def
+             return util.omit(this, mask);
+         },
+         partial(...args) {
+-            return util.partial(ZodOptional, this, args[0]);
++            return util.partial(ZodExactOptional, this, args[0]);
+         },
+         required(...args) {
+             return util.required(ZodNonOptional, this, args[0]);
+diff --git a/v4/mini/schemas.cjs b/v4/mini/schemas.cjs
+index 934a331212ba2fca5e14f7c17e969bf8ac4b7e8d..c1ab4425aac60aead1cc293ea91eb10cde3ab691 100644
+--- a/v4/mini/schemas.cjs
++++ b/v4/mini/schemas.cjs
+@@ -601,7 +601,7 @@ function omit(schema, mask) {
+ }
+ // @__NO_SIDE_EFFECTS__
+ function partial(schema, mask) {
+-    return util.partial(exports.ZodMiniOptional, schema, mask);
++    return util.partial(exports.ZodMiniExactOptional, schema, mask);
+ }
+ // @__NO_SIDE_EFFECTS__
+ function required(schema, mask) {
+diff --git a/v4/mini/schemas.d.cts b/v4/mini/schemas.d.cts
+index e8413869d66a70960c01ea1abb06dd02fa7b46ed..4db0d9356f086efb19394b034d8d89414bf4abc5 100644
+--- a/v4/mini/schemas.d.cts
++++ b/v4/mini/schemas.d.cts
+@@ -228,10 +228,10 @@ export declare function merge<T extends ZodMiniObject, U extends ZodMiniObject>(
+ export declare function pick<T extends ZodMiniObject, M extends util.Mask<keyof T["shape"]>>(schema: T, mask: M & Record<Exclude<keyof M, keyof T["shape"]>, never>): ZodMiniObject<util.Flatten<Pick<T["shape"], keyof T["shape"] & keyof M>>, T["_zod"]["config"]>;
+ export declare function omit<T extends ZodMiniObject, M extends util.Mask<keyof T["shape"]>>(schema: T, mask: M & Record<Exclude<keyof M, keyof T["shape"]>, never>): ZodMiniObject<util.Flatten<Omit<T["shape"], keyof M>>, T["_zod"]["config"]>;
+ export declare function partial<T extends ZodMiniObject>(schema: T): ZodMiniObject<{
+-    -readonly [k in keyof T["shape"]]: ZodMiniOptional<T["shape"][k]>;
++    -readonly [k in keyof T["shape"]]: ZodMiniExactOptional<T["shape"][k]>;
+ }, T["_zod"]["config"]>;
+ export declare function partial<T extends ZodMiniObject, M extends util.Mask<keyof T["shape"]>>(schema: T, mask: M & Record<Exclude<keyof M, keyof T["shape"]>, never>): ZodMiniObject<{
+-    -readonly [k in keyof T["shape"]]: k extends keyof M ? ZodMiniOptional<T["shape"][k]> : T["shape"][k];
++    -readonly [k in keyof T["shape"]]: k extends keyof M ? ZodMiniExactOptional<T["shape"][k]> : T["shape"][k];
+ }, T["_zod"]["config"]>;
+ export type RequiredInterfaceShape<Shape extends core.$ZodLooseShape, Keys extends PropertyKey = keyof Shape> = util.Identity<{
+     [k in keyof Shape as k extends Keys ? k : never]: ZodMiniNonOptional<Shape[k]>;
+diff --git a/v4/mini/schemas.d.ts b/v4/mini/schemas.d.ts
+index d3574bb92bea6941a4744968d3ebbe95c95adcfd..a87facae1d37c413d25291754d3361da181a133e 100644
+--- a/v4/mini/schemas.d.ts
++++ b/v4/mini/schemas.d.ts
+@@ -228,10 +228,10 @@ export declare function merge<T extends ZodMiniObject, U extends ZodMiniObject>(
+ export declare function pick<T extends ZodMiniObject, M extends util.Mask<keyof T["shape"]>>(schema: T, mask: M & Record<Exclude<keyof M, keyof T["shape"]>, never>): ZodMiniObject<util.Flatten<Pick<T["shape"], keyof T["shape"] & keyof M>>, T["_zod"]["config"]>;
+ export declare function omit<T extends ZodMiniObject, M extends util.Mask<keyof T["shape"]>>(schema: T, mask: M & Record<Exclude<keyof M, keyof T["shape"]>, never>): ZodMiniObject<util.Flatten<Omit<T["shape"], keyof M>>, T["_zod"]["config"]>;
+ export declare function partial<T extends ZodMiniObject>(schema: T): ZodMiniObject<{
+-    -readonly [k in keyof T["shape"]]: ZodMiniOptional<T["shape"][k]>;
++    -readonly [k in keyof T["shape"]]: ZodMiniExactOptional<T["shape"][k]>;
+ }, T["_zod"]["config"]>;
+ export declare function partial<T extends ZodMiniObject, M extends util.Mask<keyof T["shape"]>>(schema: T, mask: M & Record<Exclude<keyof M, keyof T["shape"]>, never>): ZodMiniObject<{
+-    -readonly [k in keyof T["shape"]]: k extends keyof M ? ZodMiniOptional<T["shape"][k]> : T["shape"][k];
++    -readonly [k in keyof T["shape"]]: k extends keyof M ? ZodMiniExactOptional<T["shape"][k]> : T["shape"][k];
+ }, T["_zod"]["config"]>;
+ export type RequiredInterfaceShape<Shape extends core.$ZodLooseShape, Keys extends PropertyKey = keyof Shape> = util.Identity<{
+     [k in keyof Shape as k extends Keys ? k : never]: ZodMiniNonOptional<Shape[k]>;
+diff --git a/v4/mini/schemas.js b/v4/mini/schemas.js
+index 0667d09649e8c896de5af8bf3e595b0152e0ef93..f56476a502dfae337fb2b19aa28b15d5d9df1d78 100644
+--- a/v4/mini/schemas.js
++++ b/v4/mini/schemas.js
+@@ -475,7 +475,7 @@ export function omit(schema, mask) {
+ }
+ // @__NO_SIDE_EFFECTS__
+ export function partial(schema, mask) {
+-    return util.partial(ZodMiniOptional, schema, mask);
++    return util.partial(ZodMiniExactOptional, schema, mask);
+ }
+ // @__NO_SIDE_EFFECTS__
+ export function required(schema, mask) {

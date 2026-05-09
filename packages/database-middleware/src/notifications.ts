@@ -51,13 +51,13 @@ export async function notifyElectionStarted(
 	// Notify all club members
 	const memberships = await prisma.clubMembership.findMany({
 		where: { clubId },
-		select: { studentId: true },
+		select: { userId: true },
 	});
 
 	await createManyNotifications(
 		prisma,
-		memberships.map((m: { studentId: number }) => ({
-			userId: m.studentId,
+		memberships.map((m: { userId: number }) => ({
+			userId: m.userId,
 			type: NotificationType.ELECTION_STARTED,
 			title: "Election Started",
 			body: `The election "${electionTitle}" has started. Cast your vote now.`,
@@ -75,13 +75,13 @@ export async function notifyResultsAvailable(
 	// Notify all club members
 	const memberships = await prisma.clubMembership.findMany({
 		where: { clubId },
-		select: { studentId: true },
+		select: { userId: true },
 	});
 
 	await createManyNotifications(
 		prisma,
-		memberships.map((m: { studentId: number }) => ({
-			userId: m.studentId,
+		memberships.map((m: { userId: number }) => ({
+			userId: m.userId,
 			type: NotificationType.RESULTS_AVAILABLE,
 			title: "Results Available",
 			body: `Results for "${electionTitle}" are now available.`,
