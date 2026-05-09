@@ -18,6 +18,7 @@ model Election {
     votingSession VotingSession[]
     ballots       Ballot[]
     positions     ElectionPosition[]
+    attendances   ElectionAttendance[]
 
     @@map("elections")
 }
@@ -43,6 +44,19 @@ model ElectionCryptography {
     publicKey      Bytes    @map("public_key")
 
     @@map("election_cryptographies")
+}
+
+model ElectionAttendance {
+    election   Election @relation(fields: [electionId], references: [id])
+    /// @zod.brand<"ElectionId">()
+    electionId Int
+    user       User     @relation(fields: [userId], references: [id])
+    /// @zod.brand<"UserId">()
+    userId     Int
+    createdAt  DateTime @default(now()) @map("created_at")
+
+    @@id([electionId, userId])
+    @@map("election_attendances")
 }
 
 /// Represents a position to vote in an election.

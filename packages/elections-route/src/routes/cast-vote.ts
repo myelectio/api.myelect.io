@@ -104,6 +104,12 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 			},
 			include: { votes: true },
 		}),
+		// prisma.electionAttendance.create({
+		// 	data: {
+		// 		electionId: session.electionId,
+		// 		userId: user.id,
+		// 	},
+		// }),
 		prisma.votingSession.update({
 			where: { id: session.id },
 			data: { usedAt: now, voterHash: null },

@@ -11,6 +11,7 @@ import deletePosition from "./routes/delete-position";
 import endElection from "./routes/end-election";
 import getCandidates from "./routes/get-candidates";
 import getCryptography from "./routes/get-cryptography";
+import getDemographics from "./routes/get-demographics";
 import getElection from "./routes/get-election";
 import getElections from "./routes/get-elections";
 import getPositions from "./routes/get-positions";
@@ -36,6 +37,7 @@ const elections = new OpenAPIHono()
 	.route("/:electionId/start", startElection)
 	.route("/:electionId/end", endElection)
 	.route("/:electionId/results", getResults)
+	.route("/", getDemographics)
 
 	.route("/:electionId/positions", getPositions)
 	.route("/:electionId/positions", createPosition)

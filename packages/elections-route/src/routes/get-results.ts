@@ -48,15 +48,14 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 
 	const election = await prisma.election.findUnique({
 		where: { id: electionId },
+		select: { clubId: true, title: true, status: true },
 	});
 	if (!election) return c.notFound();
-
-	if (election.status !== ElectionStatus.ENDED) {
+	if (election.status !== ElectionStatus.ENDED)
 		return c.json(
 			{ message: "Results are not available until election ends" },
 			400,
 		);
-	}
 
 	const results = await prisma.electionResult.findMany({
 		where: {
@@ -83,7 +82,7 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 
 	await notifyResultsAvailable(
 		prisma,
-		election.id,
+		electionId,
 		election.title,
 		election.clubId,
 	);
