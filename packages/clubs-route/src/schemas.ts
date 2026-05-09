@@ -6,22 +6,25 @@ import {
 import * as z from "zod/mini";
 
 export const ClubIdSchema = z.pipe(
-	z.transform((value) =>
-		typeof value === "string" ? parseInt(value, 10) : value,
+	z.pipe(
+		z.templateLiteral([z.int()]),
+		z.transform((value) => parseInt(value, 10)),
 	),
 	ClubSchema.shape.id,
 );
 
 export const EscalationRequestIdSchema = z.pipe(
-	z.transform((value) =>
-		typeof value === "string" ? parseInt(value, 10) : value,
+	z.pipe(
+		z.templateLiteral([z.int()]),
+		z.transform((value) => parseInt(value, 10)),
 	),
 	EscalationRequestSchema.shape.id,
 );
 
 export const UserIdSchema = z.pipe(
-	z.transform((value) =>
-		typeof value === "string" ? parseInt(value, 10) : value,
+	z.pipe(
+		z.templateLiteral([z.int()]),
+		z.transform((value) => parseInt(value, 10)),
 	),
 	UserSchema.shape.id,
 );

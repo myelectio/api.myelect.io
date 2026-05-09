@@ -1,4 +1,4 @@
-import { OpenAPIHono } from "@hono/zod-openapi";
+import { type HonoToOpenAPIHono, OpenAPIHono } from "@hono/zod-openapi";
 import clubs from "@myelect.io/api-clubs";
 import elections from "@myelect.io/api-elections";
 import notifications from "@myelect.io/api-notifications";
@@ -9,8 +9,7 @@ import { etag } from "hono/etag";
 
 // import { scheduledHandler } from "./lib/scheduler/scheduler";
 
-const app = new OpenAPIHono();
-app
+export const app = new OpenAPIHono()
 	.use(
 		cors({
 			origin: ["https://myelect.io", "https://www.myelectio.workers.dev"],
@@ -19,8 +18,9 @@ app
 	.route("/clubs", clubs)
 	.route("/elections", elections)
 	.route("/notifications", notifications)
-	.route("/settings", settings)
+	.route("/settings", settings);
 
+app
 	.get("/", (c) => c.redirect("/docs"))
 	.get("/favicon.ico", (c) => c.notFound())
 	.get(
@@ -54,7 +54,9 @@ app
 		"/openapi.json",
 		etag(),
 		(() => {
-			const bearerAuth = app.openAPIRegistry.registerComponent(
+			const openapiApp = app as HonoToOpenAPIHono<typeof app>;
+
+			const bearerAuth = openapiApp.openAPIRegistry.registerComponent(
 				"securitySchemes",
 				"bearerAuth",
 				{
@@ -64,7 +66,7 @@ app
 				},
 			);
 
-			const json = app.getOpenAPI31Document({
+			const json = openapiApp.getOpenAPI31Document({
 				openapi: "3.1.0",
 				info: {
 					title: "MyElect.io",

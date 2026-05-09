@@ -8,22 +8,25 @@ import {
 import * as z from "zod/mini";
 
 export const UserIdSchema = z.pipe(
-	z.transform((value) =>
-		typeof value === "string" ? parseInt(value, 10) : value,
+	z.pipe(
+		z.templateLiteral([z.int()]),
+		z.transform((value) => parseInt(value, 10)),
 	),
 	UserSchema.shape.id,
 );
 
 export const ElectionIdSchema = z.pipe(
-	z.transform((value) =>
-		typeof value === "string" ? parseInt(value, 10) : value,
+	z.pipe(
+		z.templateLiteral([z.int()]),
+		z.transform((value) => parseInt(value, 10)),
 	),
 	ElectionSchema.shape.id,
 );
 
 export const ElectionPositionIdSchema = z.pipe(
-	z.transform((value) =>
-		typeof value === "string" ? parseInt(value, 10) : value,
+	z.pipe(
+		z.templateLiteral([z.int()]),
+		z.transform((value) => parseInt(value, 10)),
 	),
 	ElectionPositionSchema.shape.id,
 );
