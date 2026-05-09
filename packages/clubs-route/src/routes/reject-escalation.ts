@@ -81,7 +81,7 @@ const rejectEscalation = new OpenAPIHono<
 			prisma,
 			updated.id,
 			updated.userId,
-			updated.club.name,
+			updated.club,
 			false,
 		);
 

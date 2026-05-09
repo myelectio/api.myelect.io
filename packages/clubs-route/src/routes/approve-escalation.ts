@@ -90,7 +90,7 @@ const approveEscalation = new OpenAPIHono<
 			prisma,
 			updated.id,
 			updated.userId,
-			updated.club.name,
+			updated.club,
 			true,
 		);
 

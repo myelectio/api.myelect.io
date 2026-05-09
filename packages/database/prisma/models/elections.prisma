@@ -47,13 +47,13 @@ model ElectionCryptography {
 }
 
 model ElectionAttendance {
-    election   Election @relation(fields: [electionId], references: [id])
+    election    Election  @relation(fields: [electionId], references: [id])
     /// @zod.brand<"ElectionId">()
-    electionId Int
-    user       User     @relation(fields: [userId], references: [id])
+    electionId  Int
+    user        User      @relation(fields: [userId], references: [id])
     /// @zod.brand<"UserId">()
-    userId     Int
-    createdAt  DateTime @default(now()) @map("created_at")
+    userId      Int
+    createdAt   DateTime  @default(now()) @map("created_at")
     confirmedAt DateTime? @map("confirmed_at")
     voterHash   String?   @unique @map("voter_hash")
 
