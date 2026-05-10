@@ -1,4 +1,3 @@
-import { waitUntil } from "cloudflare:workers";
 import {
 	authMiddleware,
 	type RequireAuthEnv,
@@ -140,14 +139,12 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 			include: { club: true },
 		});
 		if (body.status !== EscalationStatus.PENDING)
-			waitUntil(
-				notifyEscalationResolved(
-					prisma,
-					updatedRequest.id,
-					updatedRequest.userId,
-					updatedRequest.club,
-					body.status === EscalationStatus.APPROVED,
-				),
+			await notifyEscalationResolved(
+				prisma,
+				updatedRequest.id,
+				updatedRequest.userId,
+				updatedRequest.club,
+				body.status === EscalationStatus.APPROVED,
 			);
 		return c.json(
 			{

@@ -1,24 +1,40 @@
-import { type DatabaseEnv, Prisma } from "@api.myelect.io/database-middleware";
+import {
+	authMiddleware,
+	type RequireAuthEnv,
+	requireAuth,
+} from "@api.myelect.io/auth-middleware";
+import {
+	ClubMembershipRole,
+	type DatabaseEnv,
+	databaseMiddleware,
+} from "@api.myelect.io/database-middleware";
 import {
 	ClubMembershipSchema,
 	UserSchema,
 } from "@api.myelect.io/database-middleware/schemas";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ClubIdSchema, UserIdSchema } from "../schemas";
 
-const RequestParamSchema = z.object({
+const RequestParamSchema = z.strictObject({
 	clubId: ClubIdSchema,
 	userId: UserIdSchema,
 });
 
-const Response200JSONSchema = z.object({
+const Response200JSONSchema = z.strictObject({
 	success: z.literal(true),
 	data: ClubMembershipSchema.omit({ clubId: true, userId: true }).safeExtend({
 		user: UserSchema.pick({
+			email: true,
 			firstName: true,
 			lastName: true,
-			email: true,
 		}),
+	}),
+});
+
+const Response404JSONSchema = z.strictObject({
+	success: z.literal(false),
+	error: z.strictObject({
+		message: z.string(),
 	}),
 });
 
@@ -28,7 +44,8 @@ const route = createRoute({
 	description: "Returns one member of a club with their user details and role.",
 	tags: ["clubs"],
 	method: "get",
-	path: "/",
+	path: "/{clubId}/members/{userId}",
+	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		params: RequestParamSchema,
 	},
@@ -43,40 +60,50 @@ const route = createRoute({
 		},
 		404: {
 			description: "Club membership not found.",
+			content: {
+				"application/json": {
+					schema: Response404JSONSchema,
+				},
+			},
 		},
 	},
 });
 
-const getClubMembership = new OpenAPIHono<DatabaseEnv>().openapi(
+export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 	route,
-	async (c) => {
-		const prisma = c.get("prisma");
+	handler: async (c) => {
+		const { clubId, userId } = c.req.valid("param");
 
-		try {
-			const clubMemberships = await prisma.clubMembership.findUniqueOrThrow({
-				where: { clubId_userId: c.req.valid("param") },
-				include: {
-					user: {
-						select: {
-							firstName: true,
-							lastName: true,
-							email: true,
-						},
+		const prisma = c.get("prisma");
+		const user = c.get("user");
+		if (
+			!user.isSuperAdmin ||
+			!(await prisma.clubMembership.count({
+				where: { clubId, userId: user.id, role: ClubMembershipRole.ADMIN },
+				take: 1,
+			}))
+		) {
+			const error = { message: "Club membership not found." };
+			return c.json({ success: false, error }, 404);
+		}
+
+		const data = await prisma.clubMembership.findUnique({
+			where: { clubId_userId: { clubId, userId } },
+			include: {
+				user: {
+					select: {
+						email: true,
+						firstName: true,
+						lastName: true,
 					},
 				},
-				omit: { clubId: true, userId: true },
-			});
-
-			return c.json({ success: true, data: clubMemberships }, 200);
-		} catch (e) {
-			if (
-				e instanceof Prisma.PrismaClientKnownRequestError &&
-				e.code === "P2025"
-			)
-				return c.notFound();
-			throw e;
+			},
+			omit: { clubId: true, userId: true },
+		});
+		if (!data) {
+			const error = { message: "Club membership not found." };
+			return c.json({ success: false, error }, 404);
 		}
+		return c.json({ success: true, data }, 200);
 	},
-);
-
-export default getClubMembership;
+});

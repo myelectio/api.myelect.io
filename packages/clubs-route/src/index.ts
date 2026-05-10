@@ -5,12 +5,16 @@ import addClubMembership from "./routes/add-club-membership";
 import createEscalation from "./routes/create-escalation";
 import deleteClubMembership from "./routes/delete-club-membership";
 import getClub from "./routes/get-club";
+import getClubMembership from "./routes/get-club-membership";
 import getClubMemberships from "./routes/get-club-memberships";
 import getClubs from "./routes/get-clubs";
 import updateClub from "./routes/update-club";
 import updateClubMembership from "./routes/update-club-membership";
 
+export const clubRoutes = [getClubMembership] as const;
+
 const clubs = new OpenAPIHono()
+	.openapiRoutes(clubRoutes)
 	.use(databaseMiddleware)
 	.use(authMiddleware)
 	.use(requireAuth)
