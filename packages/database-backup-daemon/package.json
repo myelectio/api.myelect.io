@@ -17,7 +17,7 @@
 		"cloudflare": "^6.1.0"
 	},
 	"devDependencies": {
-		"@cloudflare/vite-plugin": "^1.36.0",
+		"@cloudflare/vite-plugin": "^1.36.3",
 		"@myelect.io/typescript-config": "workspace:*",
 		"typescript": "catalog:",
 		"vite": "catalog:",

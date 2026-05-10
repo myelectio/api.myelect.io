@@ -1,8 +1,10 @@
 import { type HonoToOpenAPIHono, OpenAPIHono } from "@hono/zod-openapi";
 import clubs from "@myelect.io/api-clubs";
 import elections from "@myelect.io/api-elections";
+import escalationRequests from "@myelect.io/api-escalation-requests";
 import notifications from "@myelect.io/api-notifications";
 import settings from "@myelect.io/api-settings";
+import users from "@myelect.io/api-users";
 import { renderApiReference } from "@scalar/client-side-rendering";
 import { cors } from "hono/cors";
 import { etag } from "hono/etag";
@@ -18,7 +20,9 @@ export const app = new OpenAPIHono()
 	.route("/clubs", clubs)
 	.route("/elections", elections)
 	.route("/notifications", notifications)
-	.route("/settings", settings);
+	.route("/settings", settings)
+	.route("/", escalationRequests)
+	.route("/", users);
 
 app
 	.get("/", (c) => c.redirect("/docs"))
