@@ -23,5 +23,6 @@ catalog:
   zod: ^4.4.3
 patchedDependencies:
   '@hono/zod-openapi': patches/@hono__zod-openapi.patch
+  '@vercel/blob': patches/@vercel__blob.patch
   prisma-zod-generator: patches/prisma-zod-generator.patch
   zod: patches/zod.patch

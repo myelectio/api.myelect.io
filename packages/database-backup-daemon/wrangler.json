@@ -5,12 +5,12 @@
 	"compatibility_date": "2021-11-02",
 	"compatibility_flags": [
 		"enable_weak_ref",
-		"global_fetch_strictly_public",
 		"nodejs_compat_v2",
 		"rpc",
 		"streams_enable_constructors"
 	],
 	"main": "src/index.ts",
+	"preview_urls": false,
 	"workers_dev": false,
 	"triggers": {
 		"crons": ["*/30 * * * *"]
