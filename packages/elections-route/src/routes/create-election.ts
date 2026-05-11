@@ -30,6 +30,7 @@ const RequestJSONSchema = ElectionSchema.omit({
 const Response201JSONSchema = z.object({
 	success: z.literal(true),
 	data: ElectionSchema,
+	error: z.never(),
 });
 
 const route = createRoute({

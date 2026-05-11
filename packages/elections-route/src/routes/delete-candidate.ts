@@ -23,10 +23,12 @@ const Response200JSONSchema = z.object({
 		positionId: true,
 		userId: true,
 	}),
+	error: z.never(),
 });
 
 const Response409JSONSchema = z.object({
 	success: z.literal(false),
+	data: z.never(),
 	error: z.object({
 		message: z.string(),
 	}),

@@ -2,6 +2,13 @@ import {
 	type DatabaseEnv,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
+import {
+	ElectionResultSchema,
+	ElectionRoundEliminatedSchema,
+	ElectionRoundSchema,
+	ElectionRoundTallySchema,
+	ElectionWinnerSchema,
+} from "@api.myelect.io/database-middleware/schemas";
 import { notificationMiddleware } from "@api.myelect.io/notification-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { ElectionIdSchema } from "../schemas";
@@ -9,6 +16,18 @@ import { ElectionIdSchema } from "../schemas";
 const RequestParamSchema = z.object({
 	electionId: ElectionIdSchema,
 });
+
+const Response200JSONSchema = z.array(
+	ElectionResultSchema.safeExtend({
+		winners: z.array(ElectionWinnerSchema),
+		rounds: z.array(
+			ElectionRoundSchema.safeExtend({
+				tallies: z.array(ElectionRoundTallySchema),
+				elliminated: z.array(ElectionRoundEliminatedSchema),
+			}),
+		),
+	}),
+);
 
 const route = createRoute({
 	operationId: "getElectionResults",
@@ -27,7 +46,7 @@ const route = createRoute({
 			description: "Results listed.",
 			content: {
 				"application/json": {
-					schema: z.array(z.any()), // TODO: Better schema for results
+					schema: Response200JSONSchema,
 				},
 			},
 		},
@@ -51,12 +70,14 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		where: { id: electionId },
 		select: { clubId: true, title: true, status: true },
 	});
-	if (!election) return c.notFound();
-	if (election.status !== ElectionStatus.ENDED)
-		return c.json(
-			{ message: "Results are not available until election ends" },
-			400,
-		);
+	if (!election) {
+		const error = { message: "Election not found" };
+		return c.json({ success: false, error }, 404);
+	}
+	if (election.status !== ElectionStatus.ENDED) {
+		const error = { message: "Results are not available until election ends" };
+		return c.json({ success: false, error }, 400);
+	}
 
 	const results = await prisma.electionResult.findMany({
 		where: {
@@ -75,10 +96,10 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	});
 
 	if (results.length === 0) {
-		return c.json(
-			{ message: "Results are being computed, please try again shortly" },
-			202,
-		);
+		const error = {
+			message: "Results are being computed, please try again shortly",
+		};
+		return c.json({ success: false, error }, 202);
 	}
 
 	const notificationService = c.get("notificationService");
@@ -90,5 +111,5 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		),
 	);
 
-	return c.json(results);
+	return c.json(results, 200);
 });

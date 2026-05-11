@@ -8,14 +8,16 @@ const RequestParamSchema = z.object({
 	userId: UserIdSchema,
 });
 
-const Response200JSONSchema = z.strictObject({
+const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: ClubMembershipSchema,
+	error: z.never(),
 });
 
-const Response400JSONSchema = z.strictObject({
+const Response400JSONSchema = z.object({
 	success: z.literal(false),
-	error: z.strictObject({
+	data: z.never(),
+	error: z.object({
 		message: z.string(),
 	}),
 });

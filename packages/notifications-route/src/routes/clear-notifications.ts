@@ -7,6 +7,7 @@ const Response200JSONSchema = z.object({
 	data: z.object({
 		count: z.int(),
 	}),
+	error: z.never(),
 });
 
 const route = createRoute({

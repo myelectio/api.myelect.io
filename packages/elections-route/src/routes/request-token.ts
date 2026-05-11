@@ -18,10 +18,12 @@ const Response200JSONSchema = z.object({
 	data: z.object({
 		token: z.string(),
 	}),
+	error: z.never(),
 });
 
 const Response400JSONSchema = z.object({
 	success: z.literal(false),
+	data: z.never(),
 	error: z.object({
 		message: z.string(),
 	}),

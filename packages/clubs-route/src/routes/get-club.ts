@@ -11,18 +11,20 @@ import { ClubSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ClubIdSchema } from "../schemas";
 
-const RequestParamSchema = z.strictObject({
+const RequestParamSchema = z.object({
 	clubId: ClubIdSchema,
 });
 
-const Response200JSONSchema = z.strictObject({
+const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: ClubSchema,
+	error: z.never(),
 });
 
-const Response404JSONSchema = z.strictObject({
+const Response404JSONSchema = z.object({
 	success: z.literal(false),
-	error: z.strictObject({
+	data: z.never(),
+	error: z.object({
 		message: z.string(),
 	}),
 });

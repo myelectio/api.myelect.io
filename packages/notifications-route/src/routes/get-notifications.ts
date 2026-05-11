@@ -3,6 +3,23 @@ import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
 import { NotificationSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
+const RequestQuerySchema = z.object({
+	type: NotificationSchema.shape.type.exactOptional(),
+
+	limit: z.int().min(1).max(100).default(20),
+	cursor: NotificationSchema.shape.id.exactOptional(),
+});
+
+const Response200HeaderSchema = z.object({
+	Link: z.templateLiteral(["<", z.httpUrl(), '>; rel="next"']).exactOptional(),
+});
+
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: z.array(NotificationSchema),
+	error: z.never(),
+});
+
 const route = createRoute({
 	operationId: "getNotifications",
 	summary: "Get notifications",
@@ -11,29 +28,17 @@ const route = createRoute({
 	method: "get",
 	path: "/",
 	request: {
-		query: z.object({
-			type: NotificationSchema.shape.type.exactOptional(),
-
-			limit: z.int().min(1).max(100).default(20),
-			cursor: NotificationSchema.shape.id.exactOptional(),
-		}),
+		query: RequestQuerySchema,
 	},
 	responses: {
 		200: {
 			description: "Notifications found.",
 			content: {
 				"application/json": {
-					schema: z.object({
-						success: z.literal(true),
-						data: z.array(NotificationSchema),
-					}),
+					schema: Response200JSONSchema,
 				},
 			},
-			headers: z.object({
-				Link: z
-					.templateLiteral(["<", z.url(), '>; rel="next"'])
-					.exactOptional(),
-			}),
+			headers: Response200HeaderSchema,
 		},
 	},
 });

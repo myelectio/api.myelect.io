@@ -15,12 +15,12 @@ import {
 import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ClubIdSchema, UserIdSchema } from "../schemas";
 
-const RequestParamSchema = z.strictObject({
+const RequestParamSchema = z.object({
 	clubId: ClubIdSchema,
 	userId: UserIdSchema,
 });
 
-const Response200JSONSchema = z.strictObject({
+const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: ClubMembershipSchema.omit({ clubId: true, userId: true }).safeExtend({
 		user: UserSchema.pick({
@@ -30,11 +30,13 @@ const Response200JSONSchema = z.strictObject({
 			lastName: true,
 		}),
 	}),
+	error: z.never(),
 });
 
-const Response404JSONSchema = z.strictObject({
+const Response404JSONSchema = z.object({
 	success: z.literal(false),
-	error: z.strictObject({
+	data: z.never(),
+	error: z.object({
 		message: z.string(),
 	}),
 });

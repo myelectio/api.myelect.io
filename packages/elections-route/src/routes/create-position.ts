@@ -19,10 +19,12 @@ const RequestJSONSchema = ElectionPositionSchema.omit({
 const Response201JSONSchema = z.object({
 	success: z.literal(true),
 	data: ElectionPositionSchema,
+	error: z.never(),
 });
 
 const Response409JSONSchema = z.object({
 	success: z.literal(false),
+	data: z.never(),
 	error: z.object({
 		message: z.string(),
 	}),

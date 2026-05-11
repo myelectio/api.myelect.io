@@ -11,13 +11,14 @@ import { ElectionSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ClubIdSchema } from "../schemas";
 
-const RequestQuerySchema = z.strictObject({
+const RequestQuerySchema = z.object({
 	clubId: ClubIdSchema.exactOptional(),
 });
 
-const Response200JSONSchema = z.strictObject({
+const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: z.array(ElectionSchema),
+	error: z.never(),
 });
 
 const route = createRoute({

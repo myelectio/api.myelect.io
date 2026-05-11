@@ -27,14 +27,16 @@ const RequestJSONSchema = ElectionSchema.omit({
 	})
 	.partial();
 
-const Response200JSONSchema = z.strictObject({
+const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: ElectionSchema,
+	error: z.never(),
 });
 
-const Response400JSONSchema = z.strictObject({
+const Response400JSONSchema = z.object({
 	success: z.literal(false),
-	error: z.strictObject({
+	data: z.never(),
+	error: z.object({
 		message: z.string(),
 	}),
 });

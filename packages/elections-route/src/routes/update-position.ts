@@ -20,10 +20,12 @@ const RequestJSONSchema = ElectionPositionSchema.pick({
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: ElectionPositionSchema,
+	error: z.never(),
 });
 
 const Response400JSONSchema = z.object({
 	success: z.literal(false),
+	data: z.never(),
 	error: z.object({
 		message: z.string(),
 	}),

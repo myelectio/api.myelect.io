@@ -12,11 +12,13 @@ const RequestJSONSchema = ClubMembershipSchema.omit({
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: ClubMembershipSchema,
+	error: z.never(),
 });
 
-const Response404JSONSchema = z.strictObject({
+const Response404JSONSchema = z.object({
 	success: z.literal(false),
-	error: z.strictObject({
+	data: z.never(),
+	error: z.object({
 		message: z.string(),
 	}),
 });
