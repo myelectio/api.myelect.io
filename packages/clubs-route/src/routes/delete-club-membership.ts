@@ -1,7 +1,24 @@
 import { type DatabaseEnv, Prisma } from "@api.myelect.io/database-middleware";
 import { ClubMembershipSchema } from "@api.myelect.io/database-middleware/schemas";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ClubIdSchema, UserIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	clubId: ClubIdSchema,
+	userId: UserIdSchema,
+});
+
+const Response200JSONSchema = z.strictObject({
+	success: z.literal(true),
+	data: ClubMembershipSchema,
+});
+
+const Response400JSONSchema = z.strictObject({
+	success: z.literal(false),
+	error: z.strictObject({
+		message: z.string(),
+	}),
+});
 
 const route = createRoute({
 	operationId: "deleteClubMembership",
@@ -9,62 +26,59 @@ const route = createRoute({
 	description: "Deletes a member's role.",
 	tags: ["clubs"],
 	method: "delete",
-	path: "/",
+	path: "/{clubId}/members/{userId}",
 	request: {
-		params: z.object({
-			clubId: ClubIdSchema,
-			userId: UserIdSchema,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
 			description: "Club membership deleted.",
 			content: {
 				"application/json": {
-					schema: ClubMembershipSchema,
+					schema: Response200JSONSchema,
 				},
 			},
 		},
 		404: {
 			description: "Club membership not found.",
+			content: {
+				"application/json": {
+					schema: Response400JSONSchema,
+				},
+			},
 		},
 	},
 });
 
-const deleteClubMembership = new OpenAPIHono<DatabaseEnv>().openapi(
+export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
 	route,
-	async (c) => {
+	handler: async (c) => {
 		const { clubId, userId } = c.req.valid("param");
 		const prisma = c.get("prisma");
 
-		const submittedBallotCount = await prisma.ballot.count({
-			where: {
-				voterId: userId,
-				submittedAt: { not: null },
-				election: { clubId },
-			},
-			take: 1,
-		});
-		if (submittedBallotCount > 0)
-			return c.json(
-				{ message: "Cannot remove a member who has submitted ballots" },
-				400,
-			);
-
-		try {
-			const membership = await prisma.clubMembership.delete({
+		const membership = await prisma.clubMembership
+			.delete({
 				where: { clubId_userId: { clubId, userId } },
-			});
-			return c.json(membership);
-		} catch (e) {
-			if (
-				e instanceof Prisma.PrismaClientKnownRequestError &&
-				e.code === "P2025"
-			)
-				return c.notFound();
-			throw e;
+			})
+			.catch((e) =>
+				e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025"
+					? null
+					: Promise.reject(e),
+			);
+		if (!membership) {
+			const error = { message: "Club membership not found" };
+			return c.json({ success: false, error }, 404);
 		}
+		return c.json(
+			{
+				success: true,
+				data: {
+					...membership,
+					clubId: ClubMembershipSchema.shape.clubId.parse(membership.clubId),
+					userId: ClubMembershipSchema.shape.userId.parse(membership.userId),
+				},
+			},
+			200,
+		);
 	},
-);
-
-export default deleteClubMembership;
+});

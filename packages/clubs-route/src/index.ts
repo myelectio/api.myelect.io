@@ -11,7 +11,13 @@ import getClubs from "./routes/get-clubs";
 import updateClub from "./routes/update-club";
 import updateClubMembership from "./routes/update-club-membership";
 
-export const clubRoutes = [getClubs, getClub, getClubMembership] as const;
+export const clubRoutes = [
+	getClubs,
+	getClub,
+	getClubMembership,
+	updateClubMembership,
+	deleteClubMembership,
+] as const;
 
 const clubs = new OpenAPIHono()
 	.openapiRoutes(clubRoutes)
@@ -23,8 +29,6 @@ const clubs = new OpenAPIHono()
 
 	.route("/:clubId/members", getClubMemberships)
 	.route("/:clubId/members", addClubMembership)
-	.route("/:clubId/members/:studentId", updateClubMembership)
-	.route("/:clubId/members/:studentId", deleteClubMembership)
 
 	.route("/:clubId/escalations", createEscalation);
 

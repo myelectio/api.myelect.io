@@ -11,10 +11,20 @@ import {
 	ELECTION_CRYPTOGRAPHY_PUBLIC_EXPONENT,
 } from "../constants";
 
-const RequestJSONSchema = ElectionSchema.pick({
-	clubId: true,
-	title: true,
-	description: true,
+const RequestJSONSchema = ElectionSchema.omit({
+	id: true,
+	createdAt: true,
+	updatedAt: true,
+	status: true,
+}).extend({
+	startedAt: z
+		.union([z.iso.datetime(), z.int()])
+		.transform((value) => new Date(value))
+		.exactOptional(),
+	endedAt: z
+		.union([z.iso.datetime(), z.int()])
+		.transform((value) => new Date(value))
+		.exactOptional(),
 });
 
 const Response201JSONSchema = z.object({
@@ -89,13 +99,7 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 
 	const election = await prisma.election.create({
 		data: {
-			title: body.title,
-			description: body.description,
-			club: {
-				connect: {
-					id: body.clubId,
-				},
-			},
+			...body,
 			cryptography: {
 				create: {
 					algorithm: ELECTION_CRYPTOGRAPHY_ALGORITHM,

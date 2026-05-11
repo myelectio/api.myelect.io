@@ -1,7 +1,7 @@
 import { requireSuperAdmin } from "@api.myelect.io/auth-middleware";
 import { type DatabaseEnv, Prisma } from "@api.myelect.io/database-middleware";
 import { ClubMembershipSchema } from "@api.myelect.io/database-middleware/schemas";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ClubIdSchema, UserIdSchema } from "../schemas";
 
 const RequestJSONSchema = ClubMembershipSchema.omit({
@@ -9,9 +9,16 @@ const RequestJSONSchema = ClubMembershipSchema.omit({
 	userId: true,
 }).partial();
 
-const Response200Schema = z.object({
+const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: ClubMembershipSchema,
+});
+
+const Response404JSONSchema = z.strictObject({
+	success: z.literal(false),
+	error: z.strictObject({
+		message: z.string(),
+	}),
 });
 
 const route = createRoute({
@@ -20,7 +27,7 @@ const route = createRoute({
 	description: "Updates a member's role.",
 	tags: ["clubs"],
 	method: "patch",
-	path: "/",
+	path: "/{clubId}/members/{userId}",
 	middleware: [requireSuperAdmin] as const,
 	request: {
 		params: z.object({
@@ -41,39 +48,51 @@ const route = createRoute({
 			description: "Club membership updated.",
 			content: {
 				"application/json": {
-					schema: Response200Schema,
+					schema: Response200JSONSchema,
 				},
 			},
 		},
 		404: {
 			description: "Club membership not found.",
+			content: {
+				"application/json": {
+					schema: Response404JSONSchema,
+				},
+			},
 		},
 	},
 });
 
-const updateClubMembership = new OpenAPIHono<DatabaseEnv>().openapi(
+export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
 	route,
-	async (c) => {
+	handler: async (c) => {
 		const body = await c.req.valid("json");
 
-		try {
-			const prisma = c.get("prisma");
-			const updated = await prisma.clubMembership.update({
-				where: {
-					clubId_userId: c.req.valid("param"),
-				},
+		const prisma = c.get("prisma");
+		const updated = await prisma.clubMembership
+			.update({
+				where: { clubId_userId: c.req.valid("param") },
 				data: body,
-			});
-			return c.json(updated, 200);
-		} catch (e) {
-			if (
-				e instanceof Prisma.PrismaClientKnownRequestError &&
-				e.code === "P2025"
-			)
-				return c.notFound();
-			throw e;
+			})
+			.catch((e) =>
+				e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025"
+					? null
+					: Promise.reject(e),
+			);
+		if (!updated) {
+			const error = { message: "Club membership not found." };
+			return c.json({ success: false, error }, 404);
 		}
+		return c.json(
+			{
+				success: true,
+				data: {
+					...updated,
+					clubId: ClubMembershipSchema.shape.clubId.parse(updated.clubId),
+					userId: ClubMembershipSchema.shape.userId.parse(updated.userId),
+				},
+			},
+			200,
+		);
 	},
-);
-
-export default updateClubMembership;
+});

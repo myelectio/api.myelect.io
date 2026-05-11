@@ -10,14 +10,33 @@ const RequestParamSchema = z.object({
 	electionId: ElectionIdSchema,
 });
 
-const RequestJSONSchema = ElectionSchema.pick({
-	title: true,
-	description: true,
-}).partial();
+const RequestJSONSchema = ElectionSchema.omit({
+	id: true,
+	createdAt: true,
+	updatedAt: true,
+	clubId: true,
+	status: true,
+})
+	.extend({
+		startedAt: z
+			.union([z.iso.datetime(), z.int()])
+			.transform((value) => new Date(value)),
+		endedAt: z
+			.union([z.iso.datetime(), z.int()])
+			.transform((value) => new Date(value)),
+	})
+	.partial();
 
-const Response200JSONSchema = z.object({
+const Response200JSONSchema = z.strictObject({
 	success: z.literal(true),
 	data: ElectionSchema,
+});
+
+const Response400JSONSchema = z.strictObject({
+	success: z.literal(false),
+	error: z.strictObject({
+		message: z.string(),
+	}),
 });
 
 const route = createRoute({
@@ -50,9 +69,19 @@ const route = createRoute({
 		},
 		400: {
 			description: "Invalid request or election state.",
+			content: {
+				"application/json": {
+					schema: Response400JSONSchema,
+				},
+			},
 		},
 		404: {
 			description: "Election not found.",
+			content: {
+				"application/json": {
+					schema: Response400JSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -64,18 +93,31 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const election = await prisma.election.findUnique({
 		where: { id: electionId },
 	});
-	if (!election) return c.notFound();
-
-	if (election.status !== ElectionStatus.PENDING) {
-		return c.json(
-			{ message: "Election has already started and cannot be edited" },
-			400,
-		);
+	if (!election) {
+		const error = { message: "Election not found" };
+		return c.json({ success: false, error }, 404);
 	}
 
-	const data = await prisma.election.update({
+	if (election.status !== ElectionStatus.PENDING) {
+		const error = {
+			message: "Cannot update elections of an active or ended election",
+		};
+		return c.json({ success: false, error }, 400);
+	}
+
+	const updatedElection = await prisma.election.update({
 		where: { id: electionId },
 		data: c.req.valid("json"),
 	});
-	return c.json({ success: true, data }, 200);
+	return c.json(
+		{
+			success: true,
+			data: {
+				...updatedElection,
+				id: ElectionSchema.shape.id.parse(updatedElection.id),
+				clubId: ElectionSchema.shape.clubId.parse(updatedElection.clubId),
+			},
+		},
+		200,
+	);
 });
