@@ -9,22 +9,22 @@ import {
 import { z } from "@hono/zod-openapi";
 
 export const UserIdSchema = z.pipe(
-	z.templateLiteral([z.int()]).transform((value) => parseInt(value, 10)),
+	z.string().transform((value) => parseInt(value, 10)),
 	UserSchema.shape.id,
 );
 
 export const ClubIdSchema = z.pipe(
-	z.templateLiteral([z.int()]).transform((value) => parseInt(value, 10)),
+	z.string().transform((value) => parseInt(value, 10)),
 	ClubSchema.shape.id,
 );
 
 export const ElectionIdSchema = z.pipe(
-	z.templateLiteral([z.int()]).transform((value) => parseInt(value, 10)),
+	z.string().transform((value) => parseInt(value, 10)),
 	ElectionSchema.shape.id,
 );
 
 export const ElectionPositionIdSchema = z.pipe(
-	z.templateLiteral([z.int()]).transform((value) => parseInt(value, 10)),
+	z.string().transform((value) => parseInt(value, 10)),
 	ElectionPositionSchema.shape.id,
 );
 

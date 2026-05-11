@@ -5,11 +5,11 @@ import {
 import { z } from "@hono/zod-openapi";
 
 export const ClubIdSchema = z.pipe(
-	z.templateLiteral([z.int()]).transform((value) => parseInt(value, 10)),
+	z.string().transform((value) => parseInt(value, 10)),
 	ClubSchema.shape.id,
 );
 
 export const EscalationRequestIdSchema = z.pipe(
-	z.templateLiteral([z.int()]).transform((value) => parseInt(value, 10)),
+	z.string().transform((value) => parseInt(value, 10)),
 	EscalationRequestSchema.shape.id,
 );
