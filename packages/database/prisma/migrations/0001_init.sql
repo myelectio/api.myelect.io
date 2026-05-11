@@ -1,8 +1,46 @@
 -- CreateTable
+CREATE TABLE "clubs" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "name" TEXT NOT NULL,
+    "short_name" TEXT NOT NULL,
+    "category" TEXT NOT NULL,
+    "logo_url" TEXT,
+    "status" TEXT NOT NULL DEFAULT 'active'
+);
+
+-- CreateTable
+CREATE TABLE "club_memberships" (
+    "club_id" INTEGER NOT NULL,
+    "student_id" INTEGER NOT NULL,
+    "role" TEXT NOT NULL DEFAULT 'member',
+
+    PRIMARY KEY ("club_id", "student_id"),
+    CONSTRAINT "club_memberships_club_id_fkey" FOREIGN KEY ("club_id") REFERENCES "clubs" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "club_memberships_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "escalation_requests" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" DATETIME NOT NULL,
+    "club_id" INTEGER NOT NULL,
+    "student_id" INTEGER NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'pending',
+    "reason" TEXT NOT NULL,
+    "resolved_by_id" INTEGER,
+    "resolved_at" DATETIME,
+    CONSTRAINT "escalation_requests_club_id_fkey" FOREIGN KEY ("club_id") REFERENCES "clubs" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "escalation_requests_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "escalation_requests_resolved_by_id_fkey" FOREIGN KEY ("resolved_by_id") REFERENCES "students" ("id") ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+-- CreateTable
 CREATE TABLE "courses" (
     "code" TEXT NOT NULL PRIMARY KEY,
     "title" TEXT NOT NULL,
-    "type" TEXT NOT NULL
+    "type" TEXT NOT NULL,
+    "faculty" TEXT NOT NULL
 );
 
 -- CreateTable
@@ -28,58 +66,6 @@ CREATE TABLE "course_offerings" (
 );
 
 -- CreateTable
-CREATE TABLE "students" (
-    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-    "email" TEXT NOT NULL,
-    "first_name" TEXT NOT NULL,
-    "last_name" TEXT NOT NULL,
-    "course_code" TEXT,
-    "course_mode" TEXT,
-    "course_location" TEXT,
-    "course_start_date" DATETIME,
-    "is_super_admin" BOOLEAN NOT NULL DEFAULT false,
-    CONSTRAINT "students_course_code_fkey" FOREIGN KEY ("course_code") REFERENCES "courses" ("code") ON DELETE SET NULL ON UPDATE CASCADE,
-    CONSTRAINT "students_course_code_course_mode_course_location_fkey" FOREIGN KEY ("course_code", "course_mode", "course_location") REFERENCES "course_offerings" ("code", "mode", "location") ON DELETE SET NULL ON UPDATE CASCADE
-);
-
--- CreateTable
-CREATE TABLE "clubs" (
-    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-    "name" TEXT NOT NULL,
-    "short_name" TEXT,
-    "category" TEXT NOT NULL,
-    "logo_url" TEXT,
-    "status" TEXT NOT NULL DEFAULT 'active'
-);
-
--- CreateTable
-CREATE TABLE "club_memberships" (
-    "club_id" INTEGER NOT NULL,
-    "student_id" INTEGER NOT NULL,
-    "role" TEXT NOT NULL DEFAULT 'member',
-
-    PRIMARY KEY ("club_id", "student_id"),
-    CONSTRAINT "club_memberships_club_id_fkey" FOREIGN KEY ("club_id") REFERENCES "clubs" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT "club_memberships_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
-);
-
--- CreateTable
-CREATE TABLE "escalation_requests" (
-    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" DATETIME NOT NULL,
-    "student_id" INTEGER NOT NULL,
-    "club_id" INTEGER NOT NULL,
-    "status" TEXT NOT NULL DEFAULT 'pending',
-    "reason" TEXT NOT NULL,
-    "resolved_by_id" INTEGER,
-    "resolved_at" DATETIME,
-    CONSTRAINT "escalation_requests_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT "escalation_requests_club_id_fkey" FOREIGN KEY ("club_id") REFERENCES "clubs" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT "escalation_requests_resolved_by_id_fkey" FOREIGN KEY ("resolved_by_id") REFERENCES "students" ("id") ON DELETE SET NULL ON UPDATE CASCADE
-);
-
--- CreateTable
 CREATE TABLE "elections" (
     "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -91,6 +77,31 @@ CREATE TABLE "elections" (
     "ended_at" DATETIME,
     "club_id" INTEGER NOT NULL,
     CONSTRAINT "elections_club_id_fkey" FOREIGN KEY ("club_id") REFERENCES "clubs" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "election_cryptographies" (
+    "electionId" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "algorithm" TEXT NOT NULL,
+    "modulus_length" INTEGER NOT NULL,
+    "public_exponent" BLOB NOT NULL,
+    "hash" TEXT NOT NULL,
+    "private_key" BLOB NOT NULL,
+    "public_key" BLOB NOT NULL,
+    CONSTRAINT "election_cryptographies_electionId_fkey" FOREIGN KEY ("electionId") REFERENCES "elections" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "election_attendances" (
+    "electionId" INTEGER NOT NULL,
+    "userId" INTEGER NOT NULL,
+    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "confirmed_at" DATETIME,
+    "voter_hash" TEXT,
+
+    PRIMARY KEY ("electionId", "userId"),
+    CONSTRAINT "election_attendances_electionId_fkey" FOREIGN KEY ("electionId") REFERENCES "elections" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT "election_attendances_userId_fkey" FOREIGN KEY ("userId") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -115,15 +126,26 @@ CREATE TABLE "election_candidates" (
 );
 
 -- CreateTable
+CREATE TABLE "voting_sessions" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "election_id" INTEGER NOT NULL,
+    "token_hash" TEXT NOT NULL,
+    "voter_hash" TEXT,
+    "used_at" DATETIME,
+    CONSTRAINT "voting_sessions_election_id_fkey" FOREIGN KEY ("election_id") REFERENCES "elections" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
 CREATE TABLE "ballots" (
     "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" DATETIME NOT NULL,
     "election_id" INTEGER NOT NULL,
-    "voter_id" INTEGER NOT NULL,
+    "session_id" INTEGER NOT NULL,
     "submitted_at" DATETIME,
     CONSTRAINT "ballots_election_id_fkey" FOREIGN KEY ("election_id") REFERENCES "elections" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT "ballots_voter_id_fkey" FOREIGN KEY ("voter_id") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+    CONSTRAINT "ballots_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "voting_sessions" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -195,22 +217,46 @@ CREATE TABLE "election_round_eliminated" (
 CREATE TABLE "notifications" (
     "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "user_id" INTEGER NOT NULL,
+    "student_id" INTEGER NOT NULL,
     "type" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "body" TEXT NOT NULL,
     "metadata" TEXT,
-    CONSTRAINT "notifications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+    CONSTRAINT "notifications_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
--- CreateIndex
-CREATE UNIQUE INDEX "students_email_key" ON "students"("email");
+-- CreateTable
+CREATE TABLE "students" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "email" TEXT NOT NULL,
+    "first_name" TEXT NOT NULL,
+    "last_name" TEXT NOT NULL,
+    "course_code" TEXT,
+    "course_mode" TEXT,
+    "course_location" TEXT,
+    "course_start_date" DATETIME,
+    "is_super_admin" BOOLEAN NOT NULL DEFAULT false,
+    CONSTRAINT "students_course_code_fkey" FOREIGN KEY ("course_code") REFERENCES "courses" ("code") ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT "students_course_code_course_mode_course_location_fkey" FOREIGN KEY ("course_code", "course_mode", "course_location") REFERENCES "course_offerings" ("code", "mode", "location") ON DELETE SET NULL ON UPDATE CASCADE
+);
 
 -- CreateIndex
 CREATE UNIQUE INDEX "escalation_requests_student_id_club_id_key" ON "escalation_requests"("student_id", "club_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "ballots_election_id_voter_id_key" ON "ballots"("election_id", "voter_id");
+CREATE UNIQUE INDEX "election_attendances_voter_hash_key" ON "election_attendances"("voter_hash");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "voting_sessions_token_hash_key" ON "voting_sessions"("token_hash");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "voting_sessions_voter_hash_key" ON "voting_sessions"("voter_hash");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "voting_sessions_election_id_voter_hash_key" ON "voting_sessions"("election_id", "voter_hash");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ballots_session_id_key" ON "ballots"("session_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "ballot_votes_ballot_id_position_id_preference_key" ON "ballot_votes"("ballot_id", "position_id", "preference");
@@ -220,3 +266,15 @@ CREATE UNIQUE INDEX "election_results_position_id_key" ON "election_results"("po
 
 -- CreateIndex
 CREATE UNIQUE INDEX "election_result_rounds_result_id_round_number_key" ON "election_result_rounds"("result_id", "round_number");
+
+-- CreateIndex
+CREATE INDEX "notifications_student_id_idx" ON "notifications"("student_id");
+
+-- CreateIndex
+CREATE INDEX "notifications_student_id_type_idx" ON "notifications"("student_id", "type");
+
+-- CreateIndex
+CREATE INDEX "notifications_id_student_id_idx" ON "notifications"("id", "student_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "students_email_key" ON "students"("email");

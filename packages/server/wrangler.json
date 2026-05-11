@@ -3,7 +3,11 @@
 	"name": "api",
 	"account_id": "088a770d7c76713725aac5d9d098fb23",
 	"compatibility_date": "2021-11-02",
-	"compatibility_flags": ["rpc", "streams_enable_constructors"],
+	"compatibility_flags": [
+		"nodejs_compat_v2",
+		"rpc",
+		"streams_enable_constructors"
+	],
 	"main": "src/index.ts",
 	"triggers": {
 		"crons": ["* * * * *"]
