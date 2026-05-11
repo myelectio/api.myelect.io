@@ -28,6 +28,17 @@ export const ElectionPositionIdSchema = z.pipe(
 	ElectionPositionSchema.shape.id,
 );
 
+export const ElectionPositionReorderSchema = z.object({
+	positions: z
+		.array(
+			z.object({
+				id: z.number().int().positive(),
+				sortOrder: z.number().int().nonnegative(),
+			}),
+		)
+		.min(1),
+});
+
 export const VotingSessionRequestSchema = z.object({
 	electionId: ElectionSchema.shape.id,
 });

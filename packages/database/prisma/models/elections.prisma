@@ -72,10 +72,12 @@ model ElectionPosition {
     /// @zod.min(1)
     winnersCount Int                 @default(1) @map("winners_count")
     method       VotingMethod        @default(PLURALITY)
+    order        Int                 @default(1)
     candidates   ElectionCandidate[]
     ballotVotes  BallotVote[]
     result       ElectionResult?
 
+    @@unique([electionId, order])
     @@map("election_positions")
 }
 

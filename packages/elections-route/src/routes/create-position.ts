@@ -99,8 +99,15 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		throw e;
 	}
 
+	const lastPosition = await prisma.electionPosition.findFirst({
+		where: { electionId },
+		orderBy: { order: "desc" },
+		select: { order: true },
+	});
+	const nextOrder = (lastPosition?.order ?? 0) + 1;
+
 	const position = await prisma.electionPosition.create({
-		data: { electionId, ...c.req.valid("json") },
+		data: { electionId, ...c.req.valid("json"), order: nextOrder },
 	});
 	return c.json(
 		{
