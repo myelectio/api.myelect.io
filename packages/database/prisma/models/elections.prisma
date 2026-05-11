@@ -129,7 +129,6 @@ model Ballot {
     electionId  Int           @map("election_id")
     session     VotingSession @relation(fields: [sessionId], references: [id])
     sessionId   Int           @unique @map("session_id")
-    submittedAt DateTime?     @map("submitted_at") //warning: observing timing of transaction and attribute update can destroy anonimity
     votes       BallotVote[]
 
     @@map("ballots")
