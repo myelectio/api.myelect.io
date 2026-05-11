@@ -1,6 +1,7 @@
 import type { VotingMethod } from "@api.myelect.io/database-middleware";
 import {
 	BallotVoteSchema,
+	ClubSchema,
 	ElectionPositionSchema,
 	ElectionSchema,
 	UserSchema,
@@ -10,6 +11,11 @@ import { z } from "@hono/zod-openapi";
 export const UserIdSchema = z.pipe(
 	z.templateLiteral([z.int()]).transform((value) => parseInt(value, 10)),
 	UserSchema.shape.id,
+);
+
+export const ClubIdSchema = z.pipe(
+	z.templateLiteral([z.int()]).transform((value) => parseInt(value, 10)),
+	ClubSchema.shape.id,
 );
 
 export const ElectionIdSchema = z.pipe(

@@ -1,7 +1,24 @@
-import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
-import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
+import {
+	authMiddleware,
+	type RequireAuthEnv,
+	requireAuth,
+} from "@api.myelect.io/auth-middleware";
+import {
+	type DatabaseEnv,
+	databaseMiddleware,
+} from "@api.myelect.io/database-middleware";
 import { ElectionSchema } from "@api.myelect.io/database-middleware/schemas";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
+import { ClubIdSchema } from "../schemas";
+
+const RequestQuerySchema = z.strictObject({
+	clubId: ClubIdSchema.exactOptional(),
+});
+
+const Response200JSONSchema = z.strictObject({
+	success: z.literal(true),
+	data: z.array(ElectionSchema),
+});
 
 const route = createRoute({
 	operationId: "getElections",
@@ -11,40 +28,50 @@ const route = createRoute({
 	tags: ["elections"],
 	method: "get",
 	path: "/",
+	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
+	request: {
+		query: RequestQuerySchema,
+	},
 	responses: {
 		200: {
 			description: "Elections listed.",
 			content: {
 				"application/json": {
-					schema: z.array(ElectionSchema),
+					schema: Response200JSONSchema,
 				},
 			},
 		},
 	},
 });
 
-export default new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
+export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 	route,
-	async (c) => {
+	handler: async (c) => {
+		const { clubId } = c.req.valid("query");
+
 		const prisma = c.get("prisma");
 		const user = c.get("user");
 
 		const elections = await prisma.election.findMany({
 			where: {
 				club: {
+					...(clubId !== undefined && { id: clubId }),
 					memberships: {
 						some: { userId: user.id },
 					},
 				},
 			},
 		});
-
 		return c.json(
-			elections.map((election) => ({
-				...election,
-				id: ElectionSchema.shape.id.parse(election.id),
-				clubId: ElectionSchema.shape.clubId.parse(election.clubId),
-			})),
+			{
+				success: true,
+				data: elections.map((election) => ({
+					...election,
+					id: ElectionSchema.shape.id.parse(election.id),
+					clubId: ElectionSchema.shape.clubId.parse(election.clubId),
+				})),
+			},
+			200,
 		);
 	},
-);
+});

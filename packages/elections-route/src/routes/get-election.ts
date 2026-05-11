@@ -1,19 +1,40 @@
-import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
+import {
+	authMiddleware,
+	type RequireAuthEnv,
+	requireAuth,
+} from "@api.myelect.io/auth-middleware";
+import {
+	type DatabaseEnv,
+	databaseMiddleware,
+} from "@api.myelect.io/database-middleware";
 import { ElectionSchema } from "@api.myelect.io/database-middleware/schemas";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ElectionIdSchema } from "../schemas";
 
-const RequestParamSchema = z.object({
+const RequestParamSchema = z.strictObject({
 	electionId: ElectionIdSchema,
 });
 
+const Response200JSONSchema = z.strictObject({
+	success: z.literal(true),
+	data: ElectionSchema,
+});
+
+const Response404JSONSchema = z.strictObject({
+	success: z.literal(false),
+	error: z.strictObject({
+		message: z.string(),
+	}),
+});
+
 const route = createRoute({
-	operationId: "getElectionById",
-	summary: "Get election by ID",
+	operationId: "getElection",
+	summary: "Get election",
 	description: "Returns a single election with its derived status field.",
 	tags: ["elections"],
 	method: "get",
 	path: "/",
+	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		params: RequestParamSchema,
 	},
@@ -22,24 +43,49 @@ const route = createRoute({
 			description: "Election found.",
 			content: {
 				"application/json": {
-					schema: ElectionSchema,
+					schema: Response200JSONSchema,
 				},
 			},
 		},
 		404: {
 			description: "Election not found.",
+			content: {
+				"application/json": {
+					schema: Response404JSONSchema,
+				},
+			},
 		},
 	},
 });
 
-export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const { electionId } = c.req.valid("param");
+export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
+	route,
+	handler: async (c) => {
+		const { electionId } = c.req.valid("param");
 
-	const election = await prisma.election.findUnique({
-		where: { id: electionId },
-	});
-	if (!election) return c.notFound();
+		const prisma = c.get("prisma");
+		const user = c.get("user");
 
-	return c.json(election, 200);
+		const election = await prisma.election.findUnique({
+			where: {
+				id: electionId,
+				club: { memberships: { some: { userId: user.id } } },
+			},
+		});
+		if (!election) {
+			const error = { message: "Election not found." };
+			return c.json({ success: false, error }, 404);
+		}
+		return c.json(
+			{
+				success: true,
+				data: {
+					...election,
+					id: ElectionSchema.shape.id.parse(election.id),
+					clubId: ElectionSchema.shape.clubId.parse(election.clubId),
+				},
+			},
+			200,
+		);
+	},
 });

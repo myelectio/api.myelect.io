@@ -23,14 +23,15 @@ import updateElection from "./routes/update-election";
 import updatePosition from "./routes/update-position";
 import verifyBallot from "./routes/verify-ballot";
 
+export const electionRoutes = [getElections, getElection] as const;
+
 const elections = new OpenAPIHono()
+	.openapiRoutes(electionRoutes)
 	.use(databaseMiddleware)
 	.use(authMiddleware)
 	.use(requireAuth)
 
-	.route("/", getElections)
 	.route("/", createElection)
-	.route("/:electionId", getElection)
 	.route("/:electionId", updateElection)
 	.route("/:electionId", deleteElection)
 	.route("/:electionId/cryptography", getCryptography)

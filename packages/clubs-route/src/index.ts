@@ -11,7 +11,7 @@ import getClubs from "./routes/get-clubs";
 import updateClub from "./routes/update-club";
 import updateClubMembership from "./routes/update-club-membership";
 
-export const clubRoutes = [getClubMembership] as const;
+export const clubRoutes = [getClubs, getClub, getClubMembership] as const;
 
 const clubs = new OpenAPIHono()
 	.openapiRoutes(clubRoutes)
@@ -19,8 +19,6 @@ const clubs = new OpenAPIHono()
 	.use(authMiddleware)
 	.use(requireAuth)
 
-	.route("/", getClubs)
-	.route("/:clubId", getClub)
 	.route("/:clubId", updateClub)
 
 	.route("/:clubId/members", getClubMemberships)
