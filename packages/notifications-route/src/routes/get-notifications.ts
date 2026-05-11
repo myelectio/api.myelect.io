@@ -17,7 +17,6 @@ const Response200HeaderSchema = z.object({
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: z.array(NotificationSchema),
-	error: z.never(),
 });
 
 const route = createRoute({

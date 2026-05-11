@@ -22,7 +22,6 @@ const RequestJSONSchema = ClubSchema.omit({
 
 const Response403JSONSchema = z.object({
 	success: z.literal(false),
-	data: z.never(),
 	error: z.object({
 		message: z.string(),
 	}),

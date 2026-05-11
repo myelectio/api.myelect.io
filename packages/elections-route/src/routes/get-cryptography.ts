@@ -15,7 +15,6 @@ const Response200JSONSchema = z.object({
 	}).safeExtend({
 		publicKey: z.hex(),
 	}),
-	error: z.never(),
 });
 
 const route = createRoute({

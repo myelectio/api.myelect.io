@@ -34,12 +34,10 @@ const Response200JSONSchema = z.object({
 			lastName: true,
 		}).nullable(),
 	}),
-	error: z.never(),
 });
 
 const Response404JSONSchema = z.object({
 	success: z.literal(false),
-	data: z.never(),
 	error: z.object({
 		message: z.string(),
 	}),

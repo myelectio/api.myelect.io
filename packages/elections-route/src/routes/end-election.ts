@@ -13,7 +13,6 @@ const RequestParamSchema = z.object({
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: ElectionSchema,
-	error: z.never(),
 });
 
 const route = createRoute({

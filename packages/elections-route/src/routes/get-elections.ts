@@ -18,7 +18,6 @@ const RequestQuerySchema = z.object({
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: z.array(ElectionSchema),
-	error: z.never(),
 });
 
 const route = createRoute({

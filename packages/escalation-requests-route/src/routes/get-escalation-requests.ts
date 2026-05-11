@@ -36,7 +36,6 @@ const Response200JSONSchema = z.object({
 			}).nullable(),
 		}),
 	),
-	error: z.never(),
 });
 
 const route = createRoute({

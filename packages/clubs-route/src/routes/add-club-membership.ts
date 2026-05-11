@@ -24,7 +24,6 @@ const Response201JSONSchema = z.object({
 	data: ClubMembershipSchema.omit({ clubId: true, userId: true }).safeExtend({
 		user: UserSchema,
 	}),
-	error: z.never(),
 });
 
 const route = createRoute({

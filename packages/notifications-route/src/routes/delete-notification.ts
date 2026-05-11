@@ -11,7 +11,6 @@ const RequestParamSchema = z.object({
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: NotificationSchema,
-	error: z.never(),
 });
 
 const route = createRoute({

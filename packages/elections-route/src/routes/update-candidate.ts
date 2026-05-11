@@ -24,7 +24,6 @@ const RequestJSONSchema = ElectionCandidateSchema.omit({
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: ElectionCandidateSchema,
-	error: z.never(),
 });
 
 const route = createRoute({
