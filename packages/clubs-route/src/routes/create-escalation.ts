@@ -86,15 +86,16 @@ const createEscalation = new OpenAPIHono<
 	}
 
 	// Block duplicate pending requests
-	const existing = await prisma.escalationRequest.findUnique({
-		where: {
-			userId_clubId: {
+	const hasPending = await prisma.escalationRequest
+		.count({
+			where: {
 				userId: user.id,
 				clubId,
+				status: EscalationStatus.PENDING,
 			},
-		},
-	});
-	if (existing?.status === EscalationStatus.PENDING) {
+		})
+		.then((count) => !!count);
+	if (hasPending) {
 		return c.json(
 			{
 				message: "You already have a pending escalation request for this club",
