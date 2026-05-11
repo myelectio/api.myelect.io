@@ -241,9 +241,6 @@ CREATE TABLE "students" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "escalation_requests_student_id_club_id_key" ON "escalation_requests"("student_id", "club_id");
-
--- CreateIndex
 CREATE UNIQUE INDEX "election_attendances_voter_hash_key" ON "election_attendances"("voter_hash");
 
 -- CreateIndex

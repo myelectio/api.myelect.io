@@ -7,7 +7,11 @@ import {
 	type DatabaseEnv,
 	databaseMiddleware,
 } from "@api.myelect.io/database-middleware";
-import { UserSchema } from "@api.myelect.io/database-middleware/schemas";
+import {
+	ClubMembershipSchema,
+	ClubSchema,
+	UserSchema,
+} from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { UserIdSchema } from "../schemas";
 
@@ -17,7 +21,16 @@ const RequestParamSchema = z.object({
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
-	data: UserSchema,
+	data: UserSchema.omit({ isSuperAdmin: true }).safeExtend({
+		clubMemberships: z.array(
+			ClubMembershipSchema.omit({
+				clubId: true,
+				userId: true,
+			}).safeExtend({
+				club: ClubSchema,
+			}),
+		),
+	}),
 });
 
 const Response404JSONSchema = z.object({
@@ -70,6 +83,18 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
 		const prisma = c.get("prisma");
 		const user = await prisma.user.findUnique({
 			where: { id: userId },
+			include: {
+				clubMemberships: {
+					include: {
+						club: true,
+					},
+					omit: {
+						clubId: true,
+						userId: true,
+					},
+				},
+			},
+			omit: { isSuperAdmin: true },
 		});
 		if (!user) {
 			const error = { message: "User not found." };
@@ -82,6 +107,13 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
 				data: {
 					...user,
 					id: UserSchema.shape.id.parse(user.id),
+					clubMemberships: user.clubMemberships.map((clubMembership) => ({
+						...clubMembership,
+						club: {
+							...clubMembership.club,
+							id: ClubSchema.shape.id.parse(clubMembership.club.id),
+						},
+					})),
 				},
 			},
 			200,

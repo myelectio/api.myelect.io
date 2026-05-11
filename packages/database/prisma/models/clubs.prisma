@@ -69,7 +69,6 @@ model EscalationRequest {
     resolvedById Int?             @map("resolved_by_id")
     resolvedAt   DateTime?        @map("resolved_at")
 
-    @@unique([userId, clubId])
     @@map("escalation_requests")
 }
 

@@ -7,12 +7,27 @@ import {
 	type DatabaseEnv,
 	databaseMiddleware,
 } from "@api.myelect.io/database-middleware";
-import { UserSchema } from "@api.myelect.io/database-middleware/schemas";
+import {
+	ClubMembershipSchema,
+	ClubSchema,
+	UserSchema,
+} from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 
 const Response200JSONSchema = z.object({
 	success: z.boolean(),
-	data: z.array(UserSchema),
+	data: z.array(
+		UserSchema.omit({ isSuperAdmin: true }).safeExtend({
+			clubMemberships: z.array(
+				ClubMembershipSchema.omit({
+					clubId: true,
+					userId: true,
+				}).safeExtend({
+					club: ClubSchema,
+				}),
+			),
+		}),
+	),
 });
 
 const route = createRoute({
@@ -44,13 +59,33 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
 	route,
 	handler: async (c) => {
 		const prisma = c.get("prisma");
-		const users = await prisma.user.findMany();
+		const users = await prisma.user.findMany({
+			include: {
+				clubMemberships: {
+					include: {
+						club: true,
+					},
+					omit: {
+						clubId: true,
+						userId: true,
+					},
+				},
+			},
+			omit: { isSuperAdmin: true },
+		});
 		return c.json(
 			{
 				success: true,
 				data: users.map((user) => ({
 					...user,
 					id: UserSchema.shape.id.parse(user.id),
+					clubMemberships: user.clubMemberships.map((clubMembership) => ({
+						...clubMembership,
+						club: {
+							...clubMembership.club,
+							id: ClubSchema.shape.id.parse(clubMembership.club.id),
+						},
+					})),
 				})),
 			},
 			200,
