@@ -33,7 +33,7 @@ const route = createRoute({
 	description: "Returns a single election with its derived status field.",
 	tags: ["elections"],
 	method: "get",
-	path: "/",
+	path: "/{electionId}",
 	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		params: RequestParamSchema,
