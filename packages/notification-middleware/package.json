@@ -1,0 +1,42 @@
+{
+	"name": "@api.myelect.io/notification-middleware",
+	"description": "MyElect.io notification middleware for Hono",
+	"homepage": "https://github.com/myelectio/api.myelect.io#readme",
+	"bugs": "https://github.com/myelectio/api.myelect.io/issues",
+	"contributors": [
+		{
+			"name": "Mumtaz Aziz",
+			"url": "https://mumtazaziz.com",
+			"email": "developer@mumtazaziz.com"
+		},
+		{
+			"name": "Theodore Alvin Tanjaya"
+		}
+	],
+	"main": "src/index.ts",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/myelectio/api.myelect.io.git",
+		"directory": "packages/database-middleware"
+	},
+	"scripts": {
+		"lint": "tsc --noEmit"
+	},
+	"devDependencies": {
+		"@api.myelect.io/database-middleware": "workspace:*",
+		"@myelect.io/typescript-config": "workspace:*",
+		"hono": "catalog:",
+		"typescript": "catalog:"
+	},
+	"peerDependencies": {
+		"@api.myelect.io/database-middleware": "workspace:*",
+		"hono": "catalog:"
+	},
+	"dependencies": {
+		"resend": "^6.12.3"
+	}
+}

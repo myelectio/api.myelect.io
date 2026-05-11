@@ -1,9 +1,9 @@
 import {
 	type DatabaseEnv,
 	ElectionStatus,
-	notifyElectionStarted,
 } from "@api.myelect.io/database-middleware";
 import { ElectionSchema } from "@api.myelect.io/database-middleware/schemas";
+import { notificationMiddleware } from "@api.myelect.io/notification-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { ElectionIdSchema } from "../schemas";
 
@@ -19,6 +19,7 @@ const route = createRoute({
 	tags: ["elections"],
 	method: "post",
 	path: "/",
+	middleware: [notificationMiddleware] as const,
 	request: {
 		params: RequestParamSchema,
 	},
@@ -61,11 +62,13 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		},
 	});
 
-	await notifyElectionStarted(
-		prisma,
-		election.id,
-		election.title,
-		election.clubId,
+	const notificationService = c.get("notificationService");
+	c.executionCtx.waitUntil(
+		notificationService.notifyElectionStarted(
+			election.id,
+			election.title,
+			election.clubId,
+		),
 	);
 
 	return c.json(updated);

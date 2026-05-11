@@ -1,13 +1,13 @@
 import {
 	ClubStatus,
 	type DatabaseEnv,
-	notifyMemberAdded,
 	Prisma,
 } from "@api.myelect.io/database-middleware";
 import {
 	ClubMembershipSchema,
 	UserSchema,
 } from "@api.myelect.io/database-middleware/schemas";
+import { notificationMiddleware } from "@api.myelect.io/notification-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { ClubIdSchema } from "../schemas";
 
@@ -33,6 +33,7 @@ const route = createRoute({
 	tags: ["clubs"],
 	method: "post",
 	path: "/",
+	middleware: [notificationMiddleware] as const,
 	request: {
 		params: RequestParamSchema,
 		body: {
@@ -87,7 +88,10 @@ const addClubMembership = new OpenAPIHono<DatabaseEnv>().openapi(
 				include: { user: true },
 				omit: { clubId: true, userId: true },
 			});
-			await notifyMemberAdded(prisma, body.userId, club);
+			const notificationService = c.get("notificationService");
+			c.executionCtx.waitUntil(
+				notificationService.notifyMemberAdded(body.userId, club),
+			);
 			return c.json({ success: true, data }, 201);
 		} catch (e) {
 			if (e instanceof Prisma.PrismaClientKnownRequestError)

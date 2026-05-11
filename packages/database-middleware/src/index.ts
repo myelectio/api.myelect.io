@@ -24,4 +24,3 @@ export const databaseMiddleware = (() => {
 })();
 
 export * from "@api.myelect.io/database";
-export * from "./notifications";

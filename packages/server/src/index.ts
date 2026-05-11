@@ -1,3 +1,5 @@
+import { createPrisma } from "@api.myelect.io/database-middleware";
+import { Resend } from "@api.myelect.io/notification-middleware";
 import { type HonoToOpenAPIHono, OpenAPIHono } from "@hono/zod-openapi";
 import clubs from "@myelect.io/api-clubs";
 import elections from "@myelect.io/api-elections";
@@ -8,6 +10,7 @@ import users from "@myelect.io/api-users";
 import { renderApiReference } from "@scalar/client-side-rendering";
 import { cors } from "hono/cors";
 import { etag } from "hono/etag";
+import { scheduledHandler } from "./lib/scheduler/scheduler";
 
 // import { scheduledHandler } from "./lib/scheduler/scheduler";
 
@@ -99,11 +102,12 @@ app
 
 export default {
 	fetch: app.fetch,
-	async scheduled(controller, _env) {
+	async scheduled(controller, env) {
 		switch (controller.cron) {
 			case "* * * * *": {
-				// const prisma = createPrisma(env.DATABASE);
-				// await scheduledHandler(prisma);
+				const prisma = createPrisma(env.DATABASE);
+				const resend = new Resend(env.RESEND_API_KEY);
+				await scheduledHandler(prisma, resend);
 				break;
 			}
 		}

@@ -21,7 +21,7 @@
 		}
 	},
 	"secrets": {
-		"required": ["FIREBASE_CONFIG"]
+		"required": ["FIREBASE_CONFIG", "RESEND_API_KEY"]
 	},
 	"d1_databases": [
 		{

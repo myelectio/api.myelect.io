@@ -40,6 +40,7 @@
 	"dependencies": {
 		"@api.myelect.io/auth-middleware": "workspace:*",
 		"@api.myelect.io/database-middleware": "workspace:*",
+		"@api.myelect.io/notification-middleware": "workspace:*",
 		"@myelect.io/api-clubs": "workspace:*",
 		"@myelect.io/api-elections": "workspace:*",
 		"@myelect.io/api-escalation-requests": "workspace:*",

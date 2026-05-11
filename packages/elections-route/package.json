@@ -34,6 +34,7 @@
 	"dependencies": {
 		"@api.myelect.io/auth-middleware": "workspace:*",
 		"@api.myelect.io/database-middleware": "workspace:*",
+		"@api.myelect.io/notification-middleware": "workspace:*",
 		"@hono/zod-validator": "^0.8.0"
 	},
 	"devDependencies": {

@@ -1,0 +1,9 @@
+{
+	"$schema": "../../node_modules/turbo/schema.json",
+	"extends": ["//"],
+	"tasks": {
+		"lint": {
+			"inputs": ["src/**", "tsconfig.json"]
+		}
+	}
+}

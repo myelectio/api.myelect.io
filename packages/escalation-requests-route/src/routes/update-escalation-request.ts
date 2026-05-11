@@ -7,13 +7,16 @@ import {
 	type DatabaseEnv,
 	databaseMiddleware,
 	EscalationStatus,
-	notifyEscalationResolved,
 } from "@api.myelect.io/database-middleware";
 import {
 	ClubSchema,
 	EscalationRequestSchema,
 	UserSchema,
 } from "@api.myelect.io/database-middleware/schemas";
+import {
+	type NotificationEnv,
+	notificationMiddleware,
+} from "@api.myelect.io/notification-middleware";
 import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { EscalationRequestIdSchema } from "../schemas";
 
@@ -46,7 +49,12 @@ const route = createRoute({
 	tags: ["escalation-requests"],
 	method: "patch",
 	path: "/escalation-requests/{escalationRequestId}",
-	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
+	middleware: [
+		databaseMiddleware,
+		authMiddleware,
+		requireAuth,
+		notificationMiddleware,
+	] as const,
 	request: {
 		params: RequestParamSchema,
 		body: {
@@ -94,7 +102,10 @@ const route = createRoute({
 	},
 });
 
-export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
+export default defineOpenAPIRoute<
+	typeof route,
+	DatabaseEnv & RequireAuthEnv & NotificationEnv
+>({
 	route,
 	handler: async (c) => {
 		const { escalationRequestId } = c.req.valid("param");
@@ -138,14 +149,17 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 			},
 			include: { club: true },
 		});
-		if (body.status !== EscalationStatus.PENDING)
-			await notifyEscalationResolved(
-				prisma,
-				updatedRequest.id,
-				updatedRequest.userId,
-				updatedRequest.club,
-				body.status === EscalationStatus.APPROVED,
+		if (body.status !== EscalationStatus.PENDING) {
+			const notificationService = c.get("notificationService");
+			c.executionCtx.waitUntil(
+				notificationService.notifyEscalationResolved(
+					updatedRequest.id,
+					updatedRequest.userId,
+					updatedRequest.club,
+					body.status === EscalationStatus.APPROVED,
+				),
 			);
+		}
 		return c.json(
 			{
 				success: true,

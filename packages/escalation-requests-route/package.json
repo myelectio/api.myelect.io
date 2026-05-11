@@ -33,7 +33,8 @@
 	},
 	"dependencies": {
 		"@api.myelect.io/auth-middleware": "workspace:*",
-		"@api.myelect.io/database-middleware": "workspace:*"
+		"@api.myelect.io/database-middleware": "workspace:*",
+		"@api.myelect.io/notification-middleware": "workspace:*"
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "^1.36.3",
