@@ -81,10 +81,10 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		["encrypt", "decrypt"],
 	)) as CryptoKeyPair;
 	const privateKey = new Uint8Array(
-		(await crypto.subtle.exportKey("raw", keyPair.privateKey)) as ArrayBuffer,
+		(await crypto.subtle.exportKey("pkcs8", keyPair.privateKey)) as ArrayBuffer,
 	);
 	const publicKey = new Uint8Array(
-		(await crypto.subtle.exportKey("raw", keyPair.publicKey)) as ArrayBuffer,
+		(await crypto.subtle.exportKey("spki", keyPair.publicKey)) as ArrayBuffer,
 	);
 
 	const election = await prisma.election.create({
