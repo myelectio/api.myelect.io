@@ -15,6 +15,7 @@ const Response200JSONSchema = z.object({
 	data: z.array(
 		ClubMembershipSchema.omit({ clubId: true, userId: true }).safeExtend({
 			user: UserSchema.pick({
+				id: true,
 				firstName: true,
 				lastName: true,
 				email: true,
@@ -52,11 +53,12 @@ const getClubMemberships = new OpenAPIHono<DatabaseEnv>().openapi(
 		const { clubId } = c.req.valid("param");
 		const prisma = c.get("prisma");
 
-		const clubMemberships = await prisma.clubMembership.findMany({
+		const memberships = await prisma.clubMembership.findMany({
 			where: { clubId },
 			include: {
 				user: {
 					select: {
+						id: true,
 						firstName: true,
 						lastName: true,
 						email: true,
@@ -67,7 +69,19 @@ const getClubMemberships = new OpenAPIHono<DatabaseEnv>().openapi(
 			orderBy: { role: "asc" },
 		});
 
-		return c.json({ success: true, data: clubMemberships }, 200);
+		return c.json(
+			{
+				success: true,
+				data: memberships.map((membership) => ({
+					...membership,
+					user: {
+						...membership.user,
+						id: UserSchema.shape.id.parse(membership.user.id),
+					},
+				})),
+			},
+			200,
+		);
 	},
 );
 

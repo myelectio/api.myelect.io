@@ -24,6 +24,7 @@ const Response200JSONSchema = z.strictObject({
 	success: z.literal(true),
 	data: ClubMembershipSchema.omit({ clubId: true, userId: true }).safeExtend({
 		user: UserSchema.pick({
+			id: true,
 			email: true,
 			firstName: true,
 			lastName: true,
@@ -87,11 +88,12 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 			return c.json({ success: false, error }, 404);
 		}
 
-		const data = await prisma.clubMembership.findUnique({
+		const membership = await prisma.clubMembership.findUnique({
 			where: { clubId_userId: { clubId, userId } },
 			include: {
 				user: {
 					select: {
+						id: true,
 						email: true,
 						firstName: true,
 						lastName: true,
@@ -100,10 +102,22 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 			},
 			omit: { clubId: true, userId: true },
 		});
-		if (!data) {
+		if (!membership) {
 			const error = { message: "Club membership not found." };
 			return c.json({ success: false, error }, 404);
 		}
-		return c.json({ success: true, data }, 200);
+		return c.json(
+			{
+				success: true,
+				data: {
+					...membership,
+					user: {
+						...membership.user,
+						id: UserSchema.shape.id.parse(membership.user.id),
+					},
+				},
+			},
+			200,
+		);
 	},
 });
