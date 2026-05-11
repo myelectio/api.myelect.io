@@ -81,7 +81,7 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	if (!position) return c.notFound();
 
 	const membership = await prisma.clubMembership.findFirst({
-		where: { clubId: election.clubId, studentId: body.userId },
+		where: { clubId: election.clubId, userId: body.userId },
 	});
 	if (!membership) {
 		return c.json({ message: "Nominee must be a member of the club" }, 403);
