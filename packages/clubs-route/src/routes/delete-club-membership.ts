@@ -1,4 +1,9 @@
-import { type DatabaseEnv, Prisma } from "@api.myelect.io/database-middleware";
+import { authMiddleware, requireAuth } from "@api.myelect.io/auth-middleware";
+import {
+	type DatabaseEnv,
+	databaseMiddleware,
+	Prisma,
+} from "@api.myelect.io/database-middleware";
 import { ClubMembershipSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ClubIdSchema, UserIdSchema } from "../schemas";
@@ -27,6 +32,7 @@ const route = createRoute({
 	tags: ["clubs"],
 	method: "delete",
 	path: "/{clubId}/members/{userId}",
+	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		params: RequestParamSchema,
 	},

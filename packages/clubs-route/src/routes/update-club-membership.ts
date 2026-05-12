@@ -1,5 +1,13 @@
-import { requireSuperAdmin } from "@api.myelect.io/auth-middleware";
-import { type DatabaseEnv, Prisma } from "@api.myelect.io/database-middleware";
+import {
+	authMiddleware,
+	requireAuth,
+	requireSuperAdmin,
+} from "@api.myelect.io/auth-middleware";
+import {
+	type DatabaseEnv,
+	databaseMiddleware,
+	Prisma,
+} from "@api.myelect.io/database-middleware";
 import { ClubMembershipSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ClubIdSchema, UserIdSchema } from "../schemas";
@@ -28,7 +36,12 @@ const route = createRoute({
 	tags: ["clubs"],
 	method: "patch",
 	path: "/{clubId}/members/{userId}",
-	middleware: [requireSuperAdmin] as const,
+	middleware: [
+		databaseMiddleware,
+		authMiddleware,
+		requireAuth,
+		requireSuperAdmin,
+	] as const,
 	request: {
 		params: z.object({
 			clubId: ClubIdSchema,
