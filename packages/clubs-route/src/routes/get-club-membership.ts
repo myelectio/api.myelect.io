@@ -4,7 +4,6 @@ import {
 	requireAuth,
 } from "@api.myelect.io/auth-middleware";
 import {
-	ClubMembershipRole,
 	type DatabaseEnv,
 	databaseMiddleware,
 } from "@api.myelect.io/database-middleware";
