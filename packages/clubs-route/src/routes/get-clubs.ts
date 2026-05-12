@@ -4,11 +4,19 @@ import {
 	requireAuth,
 } from "@api.myelect.io/auth-middleware";
 import {
+	ClubStatus,
 	type DatabaseEnv,
 	databaseMiddleware,
 } from "@api.myelect.io/database-middleware";
-import { ClubSchema } from "@api.myelect.io/database-middleware/schemas";
+import {
+	ClubMembershipRoleSchema,
+	ClubSchema,
+} from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
+
+const RequestQuerySchema = z.object({
+	as: ClubMembershipRoleSchema.exactOptional(),
+});
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
@@ -23,6 +31,9 @@ const route = createRoute({
 	method: "get",
 	path: "/",
 	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
+	request: {
+		query: RequestQuerySchema,
+	},
 	responses: {
 		200: {
 			description: "Clubs listed.",
@@ -38,18 +49,31 @@ const route = createRoute({
 export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 	route,
 	handler: async (c) => {
+		const { as } = c.req.valid("query");
+
 		const user = c.get("user");
 		const prisma = c.get("prisma");
 		const clubs = await prisma.club.findMany({
-			where: {
-				...(!user.isSuperAdmin && {
-					memberships: {
-						some: {
-							userId: c.get("user").id,
+			where: as
+				? {
+						status: ClubStatus.ACTIVE,
+						memberships: {
+							some: {
+								userId: c.get("user").id,
+								role: as,
+							},
 						},
+					}
+				: {
+						...(!user.isSuperAdmin && {
+							status: ClubStatus.ACTIVE,
+							memberships: {
+								some: {
+									userId: c.get("user").id,
+								},
+							},
+						}),
 					},
-				}),
-			},
 		});
 		return c.json(
 			{
