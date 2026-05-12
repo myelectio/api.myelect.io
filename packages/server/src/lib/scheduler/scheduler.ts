@@ -38,45 +38,64 @@ function getVotingStrategy(method: VotingMethod) {
 // ---------------------------
 // Election Start
 // ---------------------------
-async function startElection(
+async function startElections(
 	prisma: PrismaClient,
 	resend: Resend,
-	election: Election,
 ): Promise<void> {
-	await prisma.election.update({
-		where: { id: election.id },
-		data: {
-			status: ElectionStatus.ACTIVE,
-			startedAt: new Date(),
-		},
-	});
+	const now = new Date();
 
-	console.log(`[scheduler] Election ${election.id} started`);
+	try {
+		const elections = await prisma.election.updateManyAndReturn({
+			where: {
+				status: ElectionStatus.PENDING,
+				startedAt: { lte: now },
+			},
+			data: {
+				status: ElectionStatus.ACTIVE,
+				startedAt: now,
+			},
+		});
 
-	const notificationService = new NotificationService(prisma, resend);
-	await notificationService.notifyElectionStarted(
-		election.id,
-		election.title,
-		election.clubId,
-	);
+		const notificationService = new NotificationService(prisma, resend);
+		await Promise.all(
+			elections.map((e) => {
+				console.log(`[scheduler] Election ${e.id} started`);
+				return notificationService.notifyElectionStarted(
+					e.id,
+					e.title,
+					e.clubId,
+				);
+			}),
+		);
+	} catch (error) {
+		console.error(`[scheduler] Failed to start elections:`, error);
+	}
 }
 
 // ---------------------------
 // Election End
 // ---------------------------
-async function endElection(
-	prisma: PrismaClient,
-	election: Election,
-): Promise<void> {
-	await prisma.election.update({
-		where: { id: election.id },
-		data: {
-			status: ElectionStatus.ENDED,
-			endedAt: new Date(),
-		},
-	});
+async function endElections(prisma: PrismaClient): Promise<void> {
+	const now = new Date();
 
-	console.log(`[scheduler] Election ${election.id} ended`);
+	try {
+		const elections = await prisma.election.updateManyAndReturn({
+			where: {
+				status: ElectionStatus.ACTIVE,
+				endedAt: { lte: now },
+			},
+			data: {
+				status: ElectionStatus.ENDED,
+				endedAt: now,
+			},
+		});
+
+		elections.forEach((e) => {
+			console.log(`[scheduler] Election ${e.id} started`);
+		});
+	} catch (error) {
+		console.error(`[scheduler] Failed to end elections:`, error);
+	}
 }
 
 // ---------------------------
@@ -192,35 +211,9 @@ async function computeElectionResults(
 // Check Loop
 // ---------------------------
 async function checkElections(prisma: PrismaClient, resend: Resend) {
-	const now = new Date();
-
-	// Find pending elections that should start
-	const [toStart, toEnd] = await Promise.all([
-		prisma.election.findMany({
-			where: {
-				status: ElectionStatus.PENDING,
-				startedAt: { lte: now },
-			},
-		}),
-		prisma.election.findMany({
-			where: {
-				status: ElectionStatus.ACTIVE,
-				endedAt: { lte: now },
-			},
-		}),
-	]);
-
 	await Promise.allSettled([
-		...toStart.map((e: Election) =>
-			startElection(prisma, resend, e).catch((err) =>
-				console.error(`[scheduler] Failed to start election ${e.id}:`, err),
-			),
-		),
-		...toEnd.map((e: Election) =>
-			endElection(prisma, e).catch((err) =>
-				console.error(`[scheduler] Failed to end election ${e.id}:`, err),
-			),
-		),
+		startElections(prisma, resend),
+		endElections(prisma),
 	]);
 
 	// Find ended elections that have no results persisted yet
