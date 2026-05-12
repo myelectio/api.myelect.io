@@ -4,6 +4,7 @@ import {
 	requireAuth,
 } from "@api.myelect.io/auth-middleware";
 import {
+	ClubMembershipRole,
 	type DatabaseEnv,
 	databaseMiddleware,
 	EscalationStatus,
@@ -149,6 +150,15 @@ export default defineOpenAPIRoute<
 			},
 			include: { club: true },
 		});
+		if (body.status === EscalationStatus.APPROVED)
+			c.executionCtx.waitUntil(
+				prisma.clubMembership.update({
+					where: { clubId_userId: updatedRequest },
+					data: {
+						role: ClubMembershipRole.ADMIN,
+					},
+				}),
+			);
 		if (body.status !== EscalationStatus.PENDING) {
 			const notificationService = c.get("notificationService");
 			c.executionCtx.waitUntil(
