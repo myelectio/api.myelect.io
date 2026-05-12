@@ -1,75 +1,115 @@
-import { OpenAPIHono } from "@hono/zod-openapi";
+import { createPrisma } from "@api.myelect.io/database-middleware";
+import { Resend } from "@api.myelect.io/notification-middleware";
+import { type HonoToOpenAPIHono, OpenAPIHono } from "@hono/zod-openapi";
 import clubs from "@myelect.io/api-clubs";
 import elections from "@myelect.io/api-elections";
+import escalationRequests from "@myelect.io/api-escalation-requests";
 import notifications from "@myelect.io/api-notifications";
 import settings from "@myelect.io/api-settings";
-import { Scalar } from "@scalar/hono-api-reference";
+import users from "@myelect.io/api-users";
+import { renderApiReference } from "@scalar/client-side-rendering";
 import { cors } from "hono/cors";
-import { disableSSG } from "hono/ssg";
+import { scheduledHandler } from "./lib/scheduler/scheduler";
+import { etagOf } from "./utils";
 
-// import { scheduledHandler } from "./lib/scheduler/scheduler";
-
-const app = new OpenAPIHono<{ Bindings: CloudflareBindings }>();
-app.use(
-	cors({
-		origin: ["https://myelect.io", "https://www.myelectio.workers.dev"],
-	}),
-);
-
-// Exclude from worker code, only generate static assets.
-if (!import.meta.env.PROD || import.meta.env.SSR) {
-	app.get("/", (c) => c.redirect("/docs"));
-	app.get("/favicon.ico", (c) => c.notFound());
-	app.get(
-		"/docs",
-		Scalar({
-			url: "/openapi.json",
+export const app = new OpenAPIHono()
+	.use(
+		cors({
+			origin: ["https://myelect.io", "https://www.myelectio.workers.dev"],
 		}),
-	);
-
-	const bearerAuth = app.openAPIRegistry.registerComponent(
-		"securitySchemes",
-		"bearerAuth",
-		{
-			type: "http",
-			scheme: "bearer",
-			bearerFormat: "JWT",
-		},
-	);
-
-	app.doc31("/openapi.json", {
-		openapi: "3.1.0",
-		info: {
-			title: "MyElect.io",
-			version: "0.0.0",
-		},
-		security: [
-			{
-				[bearerAuth.name]: [],
-			},
-		],
-		tags: [
-			{ name: "clubs", description: "Club management" },
-			{ name: "elections", description: "Election management" },
-			{ name: "notifications", description: "Notification management" },
-			{ name: "settings", description: "User settings" },
-		],
+	)
+	.route("/clubs", clubs)
+	.route("/elections", elections)
+	.route("/notifications", notifications)
+	.route("/settings", settings)
+	.route("/", escalationRequests)
+	.route("/", users)
+	.onError((error, c) => {
+		console.error(error);
+		return c.json({ success: false, error: { message: error.message } }, 500);
 	});
-}
 
-app.use(disableSSG());
-app.route("/clubs", clubs);
-app.route("/elections", elections);
-app.route("/notifications", notifications);
-app.route("/settings", settings);
+app
+	.get("/", (c) => c.redirect("/docs"))
+	.get("/favicon.ico", (c) => c.notFound())
+	.get(
+		"/docs",
+		await (async () => {
+			const html = renderApiReference({
+				config: { url: "/openapi.json" },
+			});
+			const blob = new Blob([html], { type: "text/html; charset=UTF-8" });
+			const etag = await etagOf(blob);
+			return (c) =>
+				(c.req.header("If-None-Match") ?? "").split(/,\w*/).includes(etag)
+					? c.body(null, 304, {
+							"Content-Type": blob.type,
+							ETag: etag,
+						})
+					: c.body(blob.stream(), undefined, {
+							"Content-Type": blob.type,
+							ETag: etag,
+						});
+		})(),
+	)
+	.get(
+		"/openapi.json",
+		await (async () => {
+			const openapiApp = app as HonoToOpenAPIHono<typeof app>;
+
+			const bearerAuth = openapiApp.openAPIRegistry.registerComponent(
+				"securitySchemes",
+				"bearerAuth",
+				{
+					type: "http",
+					scheme: "bearer",
+					bearerFormat: "JWT",
+				},
+			);
+
+			const json = openapiApp.getOpenAPI31Document({
+				openapi: "3.1.0",
+				info: {
+					title: "MyElect.io",
+					version: "0.0.0",
+				},
+				security: [
+					{
+						[bearerAuth.name]: [],
+					},
+				],
+				tags: [
+					{ name: "clubs", description: "Club management" },
+					{ name: "elections", description: "Election management" },
+					{ name: "notifications", description: "Notification management" },
+					{ name: "settings", description: "User settings" },
+				],
+			});
+			const blob = new Blob([JSON.stringify(json)], {
+				type: "application/json",
+			});
+			const etag = await etagOf(blob);
+			return (c) =>
+				(c.req.header("If-None-Match") ?? "").split(/,\w*/).includes(etag)
+					? c.body(null, 304, {
+							"Content-Type": blob.type,
+							ETag: etag,
+						})
+					: c.body(blob.stream(), undefined, {
+							"Content-Type": blob.type,
+							ETag: etag,
+						});
+		})(),
+	);
 
 export default {
 	fetch: app.fetch,
-	async scheduled(controller, _env) {
+	async scheduled(controller, env) {
 		switch (controller.cron) {
 			case "* * * * *": {
-				// const prisma = createPrisma(env.DATABASE);
-				// await scheduledHandler(prisma);
+				const prisma = createPrisma(env.DATABASE);
+				const resend = new Resend(env.RESEND_API_KEY);
+				await scheduledHandler(prisma, resend);
 				break;
 			}
 		}

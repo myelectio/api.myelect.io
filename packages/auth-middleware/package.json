@@ -27,7 +27,7 @@
 		"lint": "tsc --noEmit"
 	},
 	"dependencies": {
-		"firebase": "^12.12.1"
+		"firebase": "^12.13.0"
 	},
 	"devDependencies": {
 		"@api.myelect.io/database-middleware": "workspace:*",

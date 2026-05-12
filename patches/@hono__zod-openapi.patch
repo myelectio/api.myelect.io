@@ -1,0 +1,43 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+deleted file mode 100644
+index 0ab9e5672fcf177ae8fa926399f13282d20e7c67..0000000000000000000000000000000000000000
+diff --git a/dist/index.d.cts b/dist/index.d.cts
+index f217e35b6460f2b7d604e0eed1f3c46f4a0a8006..1d0f435102e7639b8917e409b535177bf3dec599 100644
+--- a/dist/index.d.cts
++++ b/dist/index.d.cts
+@@ -171,13 +171,13 @@ type SchemaFromRoutes<Routes extends readonly {
+   route: RouteConfig;
+   addRoute?: boolean;
+ }[] ? Tail : [], BasePath> : {} : {};
+-type OpenAPIRoute<R$1 extends RouteConfig = RouteConfig, E$1 extends Env = Env, AddRoute$1 extends boolean | undefined = boolean | undefined> = {
++type OpenAPIRoute<R$1 extends RouteConfig = RouteConfig, E$1 extends Env = Env, AddRoute$1 extends boolean = boolean> = {
+   route: R$1;
+   handler: HandlerFromRoute<R$1, E$1>;
+   hook?: HookFromRoute<R$1, E$1>;
+   addRoute?: AddRoute$1;
+ };
+-declare const defineOpenAPIRoute: <R extends RouteConfig, E extends Env = Env, const AddRoute extends boolean | undefined = undefined>(def: OpenAPIRoute<R, E, AddRoute>) => OpenAPIRoute<R, E, AddRoute>;
++declare const defineOpenAPIRoute: <R extends RouteConfig, E extends Env = Env, const AddRoute extends boolean = boolean>(def: OpenAPIRoute<R, E, AddRoute>) => OpenAPIRoute<R, E, AddRoute>;
+ declare class OpenAPIHono<E$1 extends Env = Env, S$1 extends Schema = {}, BasePath extends string = "/"> extends Hono<E$1, S$1, BasePath> {
+   openAPIRegistry: OpenAPIRegistry;
+   defaultHook?: OpenAPIHonoOptions<E$1>["defaultHook"];
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 21a11096cc8e6038fc0046f558a24cd8828e1136..d074fc0dc631c69107e3dca55aab9a4952534862 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -171,13 +171,13 @@ type SchemaFromRoutes<Routes extends readonly {
+   route: RouteConfig;
+   addRoute?: boolean;
+ }[] ? Tail : [], BasePath> : {} : {};
+-type OpenAPIRoute<R$1 extends RouteConfig = RouteConfig, E$1 extends Env = Env, AddRoute$1 extends boolean | undefined = boolean | undefined> = {
++type OpenAPIRoute<R$1 extends RouteConfig = RouteConfig, E$1 extends Env = Env, AddRoute$1 extends boolean = boolean> = {
+   route: R$1;
+   handler: HandlerFromRoute<R$1, E$1>;
+   hook?: HookFromRoute<R$1, E$1>;
+   addRoute?: AddRoute$1;
+ };
+-declare const defineOpenAPIRoute: <R extends RouteConfig, E extends Env = Env, const AddRoute extends boolean | undefined = undefined>(def: OpenAPIRoute<R, E, AddRoute>) => OpenAPIRoute<R, E, AddRoute>;
++declare const defineOpenAPIRoute: <R extends RouteConfig, E extends Env = Env, const AddRoute extends boolean = boolean>(def: OpenAPIRoute<R, E, AddRoute>) => OpenAPIRoute<R, E, AddRoute>;
+ declare class OpenAPIHono<E$1 extends Env = Env, S$1 extends Schema = {}, BasePath extends string = "/"> extends Hono<E$1, S$1, BasePath> {
+   openAPIRegistry: OpenAPIRegistry;
+   defaultHook?: OpenAPIHonoOptions<E$1>["defaultHook"];

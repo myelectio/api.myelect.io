@@ -1,9 +1,23 @@
 import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
-import {
-	type DatabaseEnv,
-	NotificationSchema,
-} from "@api.myelect.io/database-middleware";
+import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
+import { NotificationSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+
+const RequestQuerySchema = z.object({
+	type: NotificationSchema.shape.type.exactOptional(),
+
+	limit: z.int().min(1).max(100).default(20),
+	cursor: NotificationSchema.shape.id.exactOptional(),
+});
+
+const Response200HeaderSchema = z.object({
+	Link: z.templateLiteral(["<", z.httpUrl(), '>; rel="next"']).exactOptional(),
+});
+
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: z.array(NotificationSchema),
+});
 
 const route = createRoute({
 	operationId: "getNotifications",
@@ -13,32 +27,28 @@ const route = createRoute({
 	method: "get",
 	path: "/",
 	request: {
-		query: z.object({
-			type: NotificationSchema.shape.type.optional(),
-			limit: z.int().min(1).max(100).default(20),
-			cursor: NotificationSchema.shape.id.optional(),
-		}),
+		query: RequestQuerySchema,
 	},
 	responses: {
 		200: {
 			description: "Notifications found.",
 			content: {
 				"application/json": {
-					schema: z.array(NotificationSchema),
+					schema: Response200JSONSchema,
 				},
 			},
-			headers: z.object({
-				Link: z.string().exactOptional(),
-			}),
+			headers: Response200HeaderSchema,
 		},
 	},
 });
 
-const getNotifications = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>();
-getNotifications.openapi(route, async (c) => {
+const getNotifications = new OpenAPIHono<
+	DatabaseEnv & RequireAuthEnv
+>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const user = c.get("user");
-	const { type, limit, cursor } = c.req.valid("query");
+	const query = c.req.valid("query");
+	const { type, limit, cursor } = query;
 
 	const notifications = await prisma.notification.findMany({
 		where: {
@@ -50,19 +60,38 @@ getNotifications.openapi(route, async (c) => {
 		...(cursor && { cursor: { id: cursor } }),
 	});
 
-	const nextLink = (() => {
-		if (notifications.length <= limit) return undefined;
+	if (notifications.length > limit) {
+		const nextURL = new URL(c.req.url);
+		nextURL.searchParams.set(
+			"cursor" satisfies keyof typeof query,
+			`${notifications[limit - 1]?.id}`,
+		);
 
-		const url = new URL(c.req.url);
-		url.searchParams.set("cursor", `${notifications[limit - 1]?.id}`);
-		return url.toString();
-	})();
+		return c.json(
+			{
+				success: true,
+				data: notifications.slice(0, limit).map((notification) => ({
+					...notification,
+					id: NotificationSchema.shape.id.parse(notification.id),
+				})),
+			},
+			200,
+			{
+				Link: `<${nextURL}>; rel="next"`,
+			},
+		);
+	}
 
-	return c.json(notifications.slice(0, limit), 200, {
-		...(nextLink && {
-			Link: `<${nextLink}>; rel="next"`,
-		}),
-	});
+	return c.json(
+		{
+			success: true,
+			data: notifications.map((notification) => ({
+				...notification,
+				id: NotificationSchema.shape.id.parse(notification.id),
+			})),
+		},
+		200,
+	);
 });
 
 export default getNotifications;

@@ -1,8 +1,6 @@
-import {
-	type DatabaseEnv,
-	ElectionSchema,
-} from "@api.myelect.io/database-middleware";
+import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ElectionIdSchema } from "../schemas";
 
 const BucketSchema = z.object({
 	id: z.string(),
@@ -18,6 +16,18 @@ const BreakdownSchema = z.object({
 	buckets: z.array(BucketSchema),
 });
 
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: z.array(BreakdownSchema),
+});
+
+const ResponseErrorJSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
+});
+
 const route = createRoute({
 	operationId: "getElectionDemographics",
 	summary: "Get election demographic breakdown",
@@ -28,7 +38,7 @@ const route = createRoute({
 	path: "/{electionId}/demographics",
 	request: {
 		params: z.object({
-			electionId: ElectionSchema.shape.id,
+			electionId: ElectionIdSchema,
 		}),
 	},
 	responses: {
@@ -36,12 +46,17 @@ const route = createRoute({
 			description: "Demographic breakdown.",
 			content: {
 				"application/json": {
-					schema: z.array(BreakdownSchema),
+					schema: Response200JSONSchema,
 				},
 			},
 		},
 		404: {
 			description: "Election not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -67,45 +82,53 @@ getDemographics.openapi(route, async (c) => {
 	const election = await prisma.election.findUnique({
 		where: { id: electionId },
 	});
-	if (!election) return c.notFound();
+	if (!election) {
+		const error = { message: "Election not found." };
+		return c.json({ success: false, error }, 404);
+	}
 
 	const memberships = await prisma.clubMembership.findMany({
 		where: { clubId: election.clubId },
-		include: { student: true },
+		include: {
+			user: {
+				include: {
+					course: {
+						select: { faculty: true },
+					},
+				},
+			},
+		},
 	});
 
-	const submitted = await prisma.ballot.findMany({
-		where: { electionId, submittedAt: { not: null } },
-		select: { voterId: true },
+	const attendances = await prisma.electionAttendance.findMany({
+		where: {
+			electionId,
+			confirmedAt: { not: null },
+		},
+		select: { userId: true },
 	});
-	const votedIds = new Set(submitted.map((b) => b.voterId));
+	const votedIds = new Set(attendances.map((attendance) => attendance.userId));
 
 	const currentYear = new Date().getUTCFullYear();
-	const facultyBuckets = new Map<
-		string,
-		{ eligible: number; voted: number }
-	>();
+	const facultyBuckets = new Map<string, { eligible: number; voted: number }>();
 	const yearBuckets = new Map<number, { eligible: number; voted: number }>();
-	const campusBuckets = new Map<
-		string,
-		{ eligible: number; voted: number }
-	>();
+	const campusBuckets = new Map<string, { eligible: number; voted: number }>();
 
-	for (const { student } of memberships) {
-		const didVote = votedIds.has(student.id);
+	for (const { user } of memberships) {
+		const didVote = votedIds.has(user.id);
 
-		if (student.faculty) {
-			const b = facultyBuckets.get(student.faculty) ?? {
+		if (user.course?.faculty) {
+			const bucket = facultyBuckets.get(user.course.faculty) ?? {
 				eligible: 0,
 				voted: 0,
 			};
-			b.eligible += 1;
-			if (didVote) b.voted += 1;
-			facultyBuckets.set(student.faculty, b);
+			bucket.eligible += 1;
+			if (didVote) bucket.voted += 1;
+			facultyBuckets.set(user.course.faculty, bucket);
 		}
 
-		if (student.courseStartDate) {
-			const startYear = new Date(student.courseStartDate).getUTCFullYear();
+		if (user.courseStartDate) {
+			const startYear = new Date(user.courseStartDate).getUTCFullYear();
 			const level = currentYear - startYear + 1;
 			if (level >= 1 && level <= 10) {
 				const b = yearBuckets.get(level) ?? { eligible: 0, voted: 0 };
@@ -115,14 +138,14 @@ getDemographics.openapi(route, async (c) => {
 			}
 		}
 
-		if (student.courseLocation) {
-			const b = campusBuckets.get(student.courseLocation) ?? {
+		if (user.courseLocation) {
+			const b = campusBuckets.get(user.courseLocation) ?? {
 				eligible: 0,
 				voted: 0,
 			};
 			b.eligible += 1;
 			if (didVote) b.voted += 1;
-			campusBuckets.set(student.courseLocation, b);
+			campusBuckets.set(user.courseLocation, b);
 		}
 	}
 
@@ -168,7 +191,7 @@ getDemographics.openapi(route, async (c) => {
 			})),
 	};
 
-	return c.json([faculty, yearLevel, campus]);
+	return c.json({ success: true, data: [faculty, yearLevel, campus] }, 200);
 });
 
 export default getDemographics;

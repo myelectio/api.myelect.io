@@ -1,10 +1,27 @@
 import {
 	type DatabaseEnv,
-	ElectionSchema,
 	ElectionStatus,
-	notifyElectionStarted,
 } from "@api.myelect.io/database-middleware";
+import { ElectionSchema } from "@api.myelect.io/database-middleware/schemas";
+import { notificationMiddleware } from "@api.myelect.io/notification-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ElectionIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+});
+
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: ElectionSchema.omit({ id: true }),
+});
+
+const ResponseErrorJSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
+});
 
 const route = createRoute({
 	operationId: "startElection",
@@ -13,42 +30,54 @@ const route = createRoute({
 		"Transitions election from PENDING → ACTIVE. Sets startedAt timestamp as audit record. Blocked if election is already ACTIVE or ENDED.",
 	tags: ["elections"],
 	method: "post",
-	path: "/{electionId}/start",
+	path: "/",
+	middleware: [notificationMiddleware] as const,
 	request: {
-		params: z.object({
-			electionId: ElectionSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
 			description: "Election started.",
 			content: {
 				"application/json": {
-					schema: ElectionSchema,
+					schema: Response200JSONSchema,
 				},
 			},
 		},
 		400: {
 			description: "Election has already started.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 		404: {
 			description: "Election not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
 
-const startElection = new OpenAPIHono<DatabaseEnv>();
-startElection.openapi(route, async (c) => {
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const { electionId } = c.req.valid("param");
 
 	const election = await prisma.election.findUnique({
 		where: { id: electionId },
 	});
-	if (!election) return c.notFound();
+	if (!election) {
+		const error = { message: "Election not found." };
+		return c.json({ success: false, error }, 404);
+	}
 
 	if (election.status !== ElectionStatus.PENDING) {
-		return c.json({ message: "Election has already started" }, 400);
+		const error = { message: "Election has already started" };
+		return c.json({ success: false, error }, 400);
 	}
 
 	const updated = await prisma.election.update({
@@ -57,16 +86,26 @@ startElection.openapi(route, async (c) => {
 			status: ElectionStatus.ACTIVE,
 			startedAt: new Date(),
 		},
+		omit: { id: true },
 	});
 
-	await notifyElectionStarted(
-		prisma,
-		election.id,
-		election.title,
-		election.clubId,
+	const notificationService = c.get("notificationService");
+	c.executionCtx.waitUntil(
+		notificationService.notifyElectionStarted(
+			election.id,
+			election.title,
+			election.clubId,
+		),
 	);
 
-	return c.json(updated);
+	return c.json(
+		{
+			success: true,
+			data: {
+				...updated,
+				clubId: ElectionSchema.shape.clubId.parse(updated.clubId),
+			},
+		},
+		200,
+	);
 });
-
-export default startElection;

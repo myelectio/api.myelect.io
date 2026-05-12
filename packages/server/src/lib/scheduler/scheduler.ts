@@ -1,10 +1,13 @@
 import {
 	type Election,
 	ElectionStatus,
-	notifyResultsAvailable,
 	type PrismaClient,
 	type VotingMethod,
 } from "@api.myelect.io/database-middleware";
+import {
+	NotificationService,
+	type Resend,
+} from "@api.myelect.io/notification-middleware";
 import { runElection, VotingError, type VotingRule } from "../engine/engine";
 import { plurality } from "../engine/plurality";
 import { preferential } from "../engine/preferential";
@@ -30,6 +33,32 @@ function getVotingStrategy(method: VotingMethod) {
 	const methodImpl = methodMap[method];
 	if (!methodImpl) throw new VotingError(`Unknown voting method: ${method}`);
 	return methodImpl;
+}
+
+// ---------------------------
+// Election Start
+// ---------------------------
+async function startElection(
+	prisma: PrismaClient,
+	resend: Resend,
+	election: Election,
+): Promise<void> {
+	await prisma.election.update({
+		where: { id: election.id },
+		data: {
+			status: ElectionStatus.ACTIVE,
+			startedAt: new Date(),
+		},
+	});
+
+	console.log(`[scheduler] Election ${election.id} started`);
+
+	const notificationService = new NotificationService(prisma, resend);
+	await notificationService.notifyElectionStarted(
+		election.id,
+		election.title,
+		election.clubId,
+	);
 }
 
 // ---------------------------
@@ -88,6 +117,7 @@ async function persistElectionResults(
 
 async function computeElectionResults(
 	prisma: PrismaClient,
+	resend: Resend,
 	electionId: number,
 ): Promise<void> {
 	const election = await prisma.election.findUnique({
@@ -117,12 +147,6 @@ async function computeElectionResults(
 				{ winnersCount: position.winnersCount },
 			);
 			await persistElectionResults(prisma, position.id, result);
-			await notifyResultsAvailable(
-				prisma,
-				electionId,
-				election.title,
-				election.clubId,
-			);
 		} catch (err) {
 			if (err instanceof VotingError) {
 				console.error(
@@ -136,14 +160,40 @@ async function computeElectionResults(
 			}
 		}
 	}
+
+	// Notify once after all positions are processed, not per position
+	const notificationService = new NotificationService(prisma, resend);
+	await notificationService.notifyResultsAvailable(
+		electionId,
+		election.title,
+		election.clubId,
+	);
 }
 
 // ---------------------------
 // Check Loop
 // ---------------------------
-async function checkElections(prisma: PrismaClient): Promise<void> {
+async function checkElections(prisma: PrismaClient, resend: Resend) {
+	const now = new Date();
+
+	// Find pending elections that should start
+	const toStart = await prisma.election.findMany({
+		where: {
+			status: ElectionStatus.PENDING,
+			startedAt: { lte: now },
+		},
+	});
+
+	await Promise.allSettled(
+		toStart.map((e: Election) =>
+			startElection(prisma, resend, e).catch((err) =>
+				console.error(`[scheduler] Failed to start election ${e.id}:`, err),
+			),
+		),
+	);
+
 	// Find ended elections that have no results persisted yet
-	const unprocessed = await prisma.election.findMany({
+	const toCompute = await prisma.election.findMany({
 		where: {
 			status: ElectionStatus.ENDED,
 			positions: {
@@ -155,8 +205,8 @@ async function checkElections(prisma: PrismaClient): Promise<void> {
 	});
 
 	await Promise.allSettled(
-		unprocessed.map((e: Election) =>
-			computeElectionResults(prisma, e.id).catch((err) =>
+		toCompute.map((e: Election) =>
+			computeElectionResults(prisma, resend, e.id).catch((err) =>
 				console.error(
 					`[scheduler] Failed to compute results for election ${e.id}:`,
 					err,
@@ -169,6 +219,6 @@ async function checkElections(prisma: PrismaClient): Promise<void> {
 // ---------------------------
 // Cloudflare Workers Handler
 // ---------------------------
-export async function scheduledHandler(prisma: PrismaClient): Promise<void> {
-	await checkElections(prisma);
+export async function scheduledHandler(prisma: PrismaClient, resend: Resend) {
+	await checkElections(prisma, resend);
 }

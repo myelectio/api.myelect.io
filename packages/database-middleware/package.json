@@ -15,7 +15,8 @@
 	],
 	"main": "src/index.ts",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./schemas": "./src/schemas.ts"
 	},
 	"type": "module",
 	"repository": {

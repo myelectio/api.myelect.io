@@ -10,7 +10,9 @@
 		"streams_enable_constructors"
 	],
 	"main": "src/index.ts",
+	"preview_urls": false,
 	"workers_dev": false,
+	"placement": { "mode": "smart" },
 	"triggers": {
 		"crons": ["*/30 * * * *"]
 	},

@@ -1,0 +1,225 @@
+/// Represents an election organized by a club.
+model Election {
+    /// @zod.brand<"ElectionId">()
+    id            Int                   @id @default(autoincrement())
+    createdAt     DateTime              @default(now()) @map("created_at")
+    updatedAt     DateTime              @updatedAt @map("updated_at")
+    /// @zod.min(1)
+    title         String
+    /// @zod.min(1)
+    description   String
+    status        ElectionStatus        @default(PENDING)
+    startedAt     DateTime?             @map("started_at")
+    endedAt       DateTime?             @map("ended_at")
+    club          Club                  @relation(fields: [clubId], references: [id])
+    /// @zod.brand<"ClubId">()
+    clubId        Int                   @map("club_id")
+    cryptography  ElectionCryptography?
+    votingSession VotingSession[]
+    ballots       Ballot[]
+    positions     ElectionPosition[]
+    attendances   ElectionAttendance[]
+
+    @@map("elections")
+}
+
+enum ElectionStatus {
+    PENDING @map("pending")
+    ACTIVE  @map("active")
+    ENDED   @map("ended")
+
+    @@map("election_status")
+}
+
+/// Represents cryptographic parameters of an election to encrypt and decrypt ballots.
+model ElectionCryptography {
+    election       Election @relation(fields: [electionId], references: [id])
+    /// @zod.brand<"ElectionId">()
+    electionId     Int      @id
+    algorithm      String
+    modulusLength  Int      @map("modulus_length")
+    publicExponent Bytes    @map("public_exponent")
+    hash           String
+    privateKey     Bytes    @map("private_key")
+    publicKey      Bytes    @map("public_key")
+
+    @@map("election_cryptographies")
+}
+
+model ElectionAttendance {
+    election    Election  @relation(fields: [electionId], references: [id])
+    /// @zod.brand<"ElectionId">()
+    electionId  Int
+    user        User      @relation(fields: [userId], references: [id])
+    /// @zod.brand<"UserId">()
+    userId      Int
+    createdAt   DateTime  @default(now()) @map("created_at")
+    confirmedAt DateTime? @map("confirmed_at")
+    voterHash   String?   @unique @map("voter_hash")
+
+    @@id([electionId, userId])
+    @@map("election_attendances")
+}
+
+/// Represents a position to vote in an election.
+model ElectionPosition {
+    /// @zod.brand<"ElectionPositionId">()
+    id           Int                 @id @default(autoincrement())
+    election     Election            @relation(fields: [electionId], references: [id])
+    /// @zod.brand<"ElectionId">()
+    electionId   Int                 @map("election_id")
+    title        String
+    /// @zod.min(1)
+    winnersCount Int                 @default(1) @map("winners_count")
+    method       VotingMethod        @default(PLURALITY)
+    order        Int                 @default(1)
+    candidates   ElectionCandidate[]
+    ballotVotes  BallotVote[]
+    result       ElectionResult?
+
+    @@unique([electionId, order])
+    @@map("election_positions")
+}
+
+enum VotingMethod {
+    PREFERENTIAL @map("preferential")
+    PLURALITY    @map("plurality")
+
+    @@map("voting_method")
+}
+
+/// Represents a candidate to hold a position.
+model ElectionCandidate {
+    position     ElectionPosition          @relation(fields: [positionId], references: [id])
+    /// @zod.brand<"ElectionPositionId">()
+    positionId   Int                       @map("position_id")
+    user         User                      @relation(fields: [userId], references: [id])
+    /// @zod.brand<"UserId">()
+    userId       Int                       @map("student_id")
+    manifesto    String
+    ballotVotes  BallotVote[]
+    wins         ElectionWinner[]
+    tallies      ElectionRoundTally[]
+    eliminations ElectionRoundEliminated[]
+
+    @@id([positionId, userId])
+    @@map("election_candidates")
+}
+
+model VotingSession {
+    id         Int       @id @default(autoincrement())
+    createdAt  DateTime  @default(now()) @map("created_at")
+    election   Election  @relation(fields: [electionId], references: [id])
+    /// @zod.brand<"ElectionId">()
+    electionId Int       @map("election_id")
+    tokenHash  String    @unique @map("token_hash")
+    voterHash  String?   @unique @map("voter_hash")
+    usedAt     DateTime? @map("used_at")
+    ballot     Ballot?
+
+    @@unique([electionId, voterHash])
+    @@map("voting_sessions")
+}
+
+model Ballot {
+    /// @zod.brand<"BallotId">()
+    id          Int           @id @default(autoincrement())
+    createdAt   DateTime      @default(now()) @map("created_at")
+    updatedAt   DateTime      @updatedAt @map("updated_at")
+    election    Election      @relation(fields: [electionId], references: [id])
+    /// @zod.brand<"ElectionId">()
+    electionId  Int           @map("election_id")
+    session     VotingSession @relation(fields: [sessionId], references: [id])
+    sessionId   Int           @unique @map("session_id")
+    votes       BallotVote[]
+
+    @@map("ballots")
+}
+
+model BallotVote {
+    ballot      Ballot            @relation(fields: [ballotId], references: [id])
+    /// @zod.brand<"BallotId">()
+    ballotId    Int               @map("ballot_id")
+    position    ElectionPosition  @relation(fields: [positionId], references: [id])
+    /// @zod.brand<"ElectionPositionId">()
+    positionId  Int               @map("position_id")
+    candidate   ElectionCandidate @relation(fields: [positionId, candidateId], references: [positionId, userId])
+    /// @zod.brand<"ElectionCandidateId">()
+    candidateId Int               @map("candidate_id")
+    preference  Int
+
+    @@id([ballotId, positionId, candidateId])
+    @@unique([ballotId, positionId, preference])
+    @@map("ballot_votes")
+}
+
+/**
+ * Represents the resulting outcome of an election.
+ */
+model ElectionResult {
+    id         Int              @id @default(autoincrement())
+    createdAt  DateTime         @default(now()) @map("created_at")
+    position   ElectionPosition @relation(fields: [positionId], references: [id])
+    positionId Int              @unique @map("position_id")
+    winners    ElectionWinner[]
+    rounds     ElectionRound[]
+
+    @@map("election_results")
+}
+
+/**
+ * Representing a winning candidate for a given position.
+ */
+model ElectionWinner {
+    result      ElectionResult    @relation(fields: [resultId], references: [id])
+    resultId    Int               @map("result_id")
+    candidate   ElectionCandidate @relation(fields: [positionId, candidateId], references: [positionId, userId])
+    /// @zod.brand<"ElectionPositionId">()
+    positionId  Int               @map("position_id")
+    /// @zod.brand<"ElectionCandidateId">()
+    candidateId Int               @map("candidate_id")
+    rank        Int
+
+    @@id([resultId, candidateId])
+    @@map("election_winners")
+}
+
+model ElectionRound {
+    id          Int                       @id @default(autoincrement())
+    result      ElectionResult            @relation(fields: [resultId], references: [id])
+    resultId    Int                       @map("result_id")
+    roundNumber Int                       @map("round_number")
+    runoff      Boolean                   @default(false)
+    tallies     ElectionRoundTally[]
+    eliminated  ElectionRoundEliminated[]
+
+    @@unique([resultId, roundNumber])
+    @@map("election_result_rounds")
+}
+
+model ElectionRoundTally {
+    round       ElectionRound     @relation(fields: [roundId], references: [id])
+    roundId     Int               @map("round_id")
+    candidate   ElectionCandidate @relation(fields: [positionId, candidateId], references: [positionId, userId])
+    /// @zod.brand<"ElectionPositionId">()
+    positionId  Int               @map("position_id")
+    /// @zod.brand<"ElectionCandidateId">()
+    candidateId Int               @map("candidate_id")
+    count       Int
+
+    @@id([roundId, candidateId])
+    @@map("election_round_tallies")
+}
+
+model ElectionRoundEliminated {
+    round       ElectionRound     @relation(fields: [roundId], references: [id])
+    roundId     Int               @map("round_id")
+    candidate   ElectionCandidate @relation(fields: [positionId, candidateId], references: [positionId, userId])
+    /// @zod.brand<"ElectionPositionId">()
+    positionId  Int               @map("position_id")
+    /// @zod.brand<"ElectionCandidateId">()
+    candidateId Int               @map("candidate_id")
+
+    @@id([roundId, candidateId])
+    @@map("election_round_eliminated")
+}

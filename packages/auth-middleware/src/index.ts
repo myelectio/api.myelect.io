@@ -1,4 +1,5 @@
-import type { DatabaseEnv, User } from "@api.myelect.io/database-middleware";
+import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
+import { UserSchema } from "@api.myelect.io/database-middleware/schemas";
 import {
 	type FirebaseOptions,
 	type FirebaseServerApp,
@@ -8,27 +9,23 @@ import { getAuth } from "firebase/auth";
 import { createMiddleware } from "hono/factory";
 
 export type AuthEnv = {
-	Bindings: Partial<AuthBindings>;
+	Bindings: {
+		FIREBASE_CONFIG?: string;
+	};
 	Variables: Partial<DatabaseEnv["Variables"]> & AuthVariables;
 };
 
-type AuthBindings = {
-	FIREBASE_CONFIG: string;
-};
-
 type AuthVariables = {
-	user?: User;
+	user?: ReturnType<typeof UserSchema.parse>;
 };
 
 const getFirebaseApp = async (
 	firebaseConfig: FirebaseOptions,
 	authIdToken?: string,
-) => {
-	return initializeServerApp(
-		firebaseConfig,
-		authIdToken != null ? { authIdToken } : undefined,
-	);
-};
+) =>
+	authIdToken !== undefined
+		? initializeServerApp(firebaseConfig, { authIdToken })
+		: initializeServerApp(firebaseConfig);
 
 const getFirebaseAuth = async (firebaseApp: FirebaseServerApp) => {
 	const firebaseAuth = getAuth(firebaseApp);
@@ -36,42 +33,48 @@ const getFirebaseAuth = async (firebaseApp: FirebaseServerApp) => {
 	return firebaseAuth;
 };
 
-export const authMiddleware = createMiddleware<AuthEnv>(async (c, next) => {
-	if (!c.env.FIREBASE_CONFIG)
-		throw new Error("Missing FIREBASE_CONFIG binding.");
+export const authMiddleware = (() => {
+	let firebaseConfig: FirebaseOptions;
 
-	const prisma = c.get("prisma");
-	if (!prisma)
-		throw new Error("authMiddleware must be mounted after databaseMiddleware.");
+	return createMiddleware<AuthEnv>(async (c, next) => {
+		const authorization = c.req.header("Authorization");
+		if (typeof authorization === "undefined") return await next();
 
-	const authorization = c.req.header("Authorization");
-	if (typeof authorization === "undefined") return await next();
+		const bearerToken = authorization.match(
+			/^Bearer ([A-Za-z0-9_-]*.[A-Za-z0-9_-]*.[A-Za-z0-9_-]*)$/,
+		)?.[1];
+		if (!bearerToken) return await next();
 
-	const bearerToken = authorization.match(
-		/^Bearer ([A-Za-z0-9_-]*.[A-Za-z0-9_-]*.[A-Za-z0-9_-]*)$/,
-	)?.[1];
-	if (!bearerToken) return await next();
+		if (!firebaseConfig) {
+			if (!c.env.FIREBASE_CONFIG)
+				throw new Error("Missing FIREBASE_CONFIG binding.");
+			firebaseConfig = JSON.parse(c.env.FIREBASE_CONFIG);
+		}
+		const firebaseApp = await getFirebaseApp(firebaseConfig, bearerToken);
+		const { currentUser } = await getFirebaseAuth(firebaseApp);
+		if (!currentUser?.email) return await next();
 
-	const firebaseConfig = JSON.parse(c.env.FIREBASE_CONFIG);
-	const firebaseApp = await getFirebaseApp(firebaseConfig, bearerToken);
-	const { currentUser } = await getFirebaseAuth(firebaseApp);
-	if (!currentUser?.email) return await next();
+		const prisma = c.get("prisma");
+		if (!prisma)
+			throw new Error(
+				"authMiddleware must be mounted after databaseMiddleware.",
+			);
+		const user = await prisma.user.upsert({
+			where: {
+				email: currentUser.email,
+			},
+			update: {},
+			create: {
+				email: currentUser.email,
+				...splitNames(currentUser.displayName ?? ""),
+			},
+		});
+		if (!user) return await next();
 
-	const user = await prisma.user.upsert({
-		where: {
-			email: currentUser.email,
-		},
-		update: {},
-		create: {
-			email: currentUser.email,
-			...splitNames(currentUser.displayName ?? ""),
-		},
+		c.set("user", { ...user, id: UserSchema.shape.id.parse(user.id) });
+		await next();
 	});
-	if (!user) return await next();
-
-	c.set("user", user);
-	await next();
-});
+})();
 
 const splitNames = (name: string) => {
 	const match = name.match(/^\s*(.*?)(?:\s+(\S+))?\s*$/) ?? [];

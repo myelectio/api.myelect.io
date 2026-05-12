@@ -1,10 +1,43 @@
 import {
 	type DatabaseEnv,
-	ElectionSchema,
 	ElectionStatus,
-	notifyResultsAvailable,
 } from "@api.myelect.io/database-middleware";
+import {
+	ElectionResultSchema,
+	ElectionRoundEliminatedSchema,
+	ElectionRoundSchema,
+	ElectionRoundTallySchema,
+	ElectionWinnerSchema,
+} from "@api.myelect.io/database-middleware/schemas";
+import { notificationMiddleware } from "@api.myelect.io/notification-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { ElectionIdSchema } from "../schemas";
+
+const RequestParamSchema = z.object({
+	electionId: ElectionIdSchema,
+});
+
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: z.array(
+		ElectionResultSchema.safeExtend({
+			winners: z.array(ElectionWinnerSchema),
+			rounds: z.array(
+				ElectionRoundSchema.safeExtend({
+					tallies: z.array(ElectionRoundTallySchema),
+					elliminated: z.array(ElectionRoundEliminatedSchema),
+				}),
+			),
+		}),
+	),
+});
+
+const ResponseErrorJSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
+});
 
 const route = createRoute({
 	operationId: "getElectionResults",
@@ -13,48 +46,62 @@ const route = createRoute({
 		"Returns computed results for all positions in an ENDED election. Returns 202 if election has ended but results are not yet computed.",
 	tags: ["elections"],
 	method: "get",
-	path: "/{electionId}/results",
+	path: "/",
+	middleware: [notificationMiddleware] as const,
 	request: {
-		params: z.object({
-			electionId: ElectionSchema.shape.id,
-		}),
+		params: RequestParamSchema,
 	},
 	responses: {
 		200: {
 			description: "Results listed.",
 			content: {
 				"application/json": {
-					schema: z.array(z.any()), // TODO: Better schema for results
+					schema: Response200JSONSchema,
 				},
 			},
 		},
 		202: {
 			description: "Results are being computed.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 		400: {
 			description: "Results are not available until election ends.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 		404: {
 			description: "Election not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
 
-const getResults = new OpenAPIHono<DatabaseEnv>();
-getResults.openapi(route, async (c) => {
+export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const prisma = c.get("prisma");
 	const { electionId } = c.req.valid("param");
 
 	const election = await prisma.election.findUnique({
 		where: { id: electionId },
+		select: { clubId: true, title: true, status: true },
 	});
-	if (!election) return c.notFound();
-	// const users = await prisma.user.findMany({
+	if (!election) {
+		const error = { message: "Election not found" };
+		return c.json({ success: false, error }, 404);
+	}
 	if (election.status !== ElectionStatus.ENDED) {
-		return c.json(
-			{ message: "Results are not available until election ends" },
-			400,
-		);
+		const error = { message: "Results are not available until election ends" };
+		return c.json({ success: false, error }, 400);
 	}
 
 	const results = await prisma.electionResult.findMany({
@@ -74,20 +121,58 @@ getResults.openapi(route, async (c) => {
 	});
 
 	if (results.length === 0) {
-		return c.json(
-			{ message: "Results are being computed, please try again shortly" },
-			202,
-		);
+		const error = {
+			message: "Results are being computed, please try again shortly",
+		};
+		return c.json({ success: false, error }, 202);
 	}
 
-	await notifyResultsAvailable(
-		prisma,
-		election.id,
-		election.title,
-		election.clubId,
+	const notificationService = c.get("notificationService");
+	c.executionCtx.waitUntil(
+		notificationService.notifyResultsAvailable(
+			electionId,
+			election.title,
+			election.clubId,
+		),
 	);
 
-	return c.json(results);
+	return c.json(
+		{
+			success: true,
+			data: results.map((result) => ({
+				...result,
+				winners: result.winners.map((winner) => ({
+					...winner,
+					positionId: ElectionWinnerSchema.shape.positionId.parse(
+						winner.positionId,
+					),
+					candidateId: ElectionWinnerSchema.shape.candidateId.parse(
+						winner.candidateId,
+					),
+				})),
+				rounds: result.rounds.map((round) => ({
+					...round,
+					tallies: round.tallies.map((tally) => ({
+						...tally,
+						positionId: ElectionRoundTallySchema.shape.positionId.parse(
+							tally.positionId,
+						),
+						candidateId: ElectionRoundTallySchema.shape.candidateId.parse(
+							tally.candidateId,
+						),
+					})),
+					elliminated: round.eliminated.map((elim) => ({
+						...elim,
+						positionId: ElectionRoundEliminatedSchema.shape.positionId.parse(
+							elim.positionId,
+						),
+						candidateId: ElectionRoundEliminatedSchema.shape.candidateId.parse(
+							elim.candidateId,
+						),
+					})),
+				})),
+			})),
+		},
+		200,
+	);
 });
-
-export default getResults;

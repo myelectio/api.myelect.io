@@ -1,0 +1,49 @@
+/**
+ * Represents a course offered by the campus.
+ */
+model Course {
+    code            String           @id
+    title           String
+    type            String
+    faculty         String
+    courseOfferings CourseOffering[]
+    students        User[]
+
+    @@map("courses")
+}
+
+/**
+ * Represents a mode regarding how a course is taken.
+ */
+model CourseMode {
+    mode            String           @id
+    courseOfferings CourseOffering[]
+
+    @@map("course_modes")
+}
+
+/**
+ * Represents a location—a city in Australia or a country—where a course is offerred.
+ */
+model CourseLocation {
+    location        String           @id
+    courseOfferings CourseOffering[]
+
+    @@map("course_locations")
+}
+
+/**
+ * Represents an offering for a course.
+ */
+model CourseOffering {
+    code           String
+    course         Course         @relation(fields: [code], references: [code])
+    mode           String
+    courseMode     CourseMode     @relation(fields: [mode], references: [mode])
+    location       String
+    courseLocation CourseLocation @relation(fields: [location], references: [location])
+    students       User[]
+
+    @@id([code, mode, location])
+    @@map("course_offerings")
+}

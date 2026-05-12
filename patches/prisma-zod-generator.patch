@@ -1,0 +1,134 @@
+diff --git a/lib/generators/model.js b/lib/generators/model.js
+index 9c5f157e1f4653e5b1febd6b9fa46226a3afc357..038e2770444add7a290b91ff6006c59aabb54f2b 100644
+--- a/lib/generators/model.js
++++ b/lib/generators/model.js
+@@ -215,7 +215,7 @@ class PrismaTypeMapper {
+                 result.zodSchema = 'z.string()';
+                 break;
+             case 'Int':
+-                result.zodSchema = 'z.number().int()';
++                result.zodSchema = 'z.int()';
+                 result.additionalValidations.push('// Integer validation applied');
+                 break;
+             case 'BigInt':
+@@ -236,7 +236,7 @@ class PrismaTypeMapper {
+                         result.additionalValidations.push('// BigInt as string for JSON Schema compatibility');
+                     }
+                     else {
+-                        result.zodSchema = 'z.number().int()';
++                        result.zodSchema = 'z.int()';
+                         result.additionalValidations.push('// BigInt as number for JSON Schema compatibility (may lose precision)');
+                     }
+                 }
+@@ -2484,7 +2484,7 @@ class PrismaTypeMapper {
+             case 'string':
+                 return 'z.string()';
+             case 'number':
+-                return Number.isInteger(value) ? 'z.number().int()' : 'z.number()';
++                return Number.isInteger(value) ? 'z.int()' : 'z.number()';
+             case 'boolean':
+                 return 'z.boolean()';
+             case 'object':
+diff --git a/lib/generators/results.js b/lib/generators/results.js
+index eb304d5f39173d7914e54368d8cff34d23b2b3b2..cca3fddfcab3a7e715161e16c9d01d2b30a85e35 100644
+--- a/lib/generators/results.js
++++ b/lib/generators/results.js
+@@ -409,10 +409,10 @@ ${allFields.join(',\n')}
+     }
+     generatePaginationSchema() {
+         return `z.object({
+-  page: z.number().int().min(1),
+-  pageSize: z.number().int().min(1),
+-  total: z.number().int().min(0),
+-  totalPages: z.number().int().min(0),
++  page: z.int().min(1),
++  pageSize: z.int().min(1),
++  total: z.int().min(0),
++  totalPages: z.int().min(0),
+   hasNext: z.boolean(),
+   hasPrev: z.boolean()
+ })`;
+@@ -444,7 +444,7 @@ ${allFields.join(',\n')}
+                             : 'z.string().regex(/^\\d+$/, "Invalid bigint string")';
+                     }
+                     else {
+-                        return field.isList ? 'z.array(z.number().int())' : 'z.number().int()';
++                        return field.isList ? 'z.array(z.int())' : 'z.int()';
+                     }
+                 case 'Bytes':
+                     const { bytesFormat } = this.getJsonSchemaOptions();
+@@ -463,7 +463,7 @@ ${allFields.join(',\n')}
+         }
+         const typeMap = {
+             String: 'z.string()',
+-            Int: 'z.number().int()',
++            Int: 'z.int()',
+             Float: 'z.number()',
+             Boolean: 'z.boolean()',
+             DateTime: 'z.date()',
+diff --git a/lib/parsers/zod-comments.js b/lib/parsers/zod-comments.js
+index 1382d57517ce2e9389df09fe5c22ce9f159d97f1..8be1ee508b671e3671b6cad41f7062afc2c94a00 100644
+--- a/lib/parsers/zod-comments.js
++++ b/lib/parsers/zod-comments.js
+@@ -2102,7 +2102,7 @@ function getBaseZodType(fieldType, isOptional, isList) {
+             baseType = 'z.string()';
+             break;
+         case 'Int':
+-            baseType = 'z.number().int()';
++            baseType = 'z.int()';
+             break;
+         case 'Float':
+             baseType = 'z.number()';
+@@ -2151,7 +2151,7 @@ function getBaseZodTypeForField(field, isOptionalOverride) {
+             baseType = 'z.string()';
+             break;
+         case 'Int':
+-            baseType = 'z.number().int()';
++            baseType = 'z.int()';
+             break;
+         case 'Float':
+             baseType = 'z.number()';
+@@ -2239,7 +2239,7 @@ function inferZodTypeFromValue(value) {
+         return `z.string()`;
+     }
+     else if (typeof value === 'number') {
+-        return Number.isInteger(value) ? `z.number().int()` : `z.number()`;
++        return Number.isInteger(value) ? `z.int()` : `z.number()`;
+     }
+     else if (typeof value === 'boolean') {
+         return `z.boolean()`;
+diff --git a/lib/prisma-generator.js b/lib/prisma-generator.js
+index e52e9d1dd41eeab30080f86496d9a238097991be..740efdca94b6fcf9003db2aea7b37551d6c34b3d 100644
+--- a/lib/prisma-generator.js
++++ b/lib/prisma-generator.js
+@@ -2165,7 +2165,7 @@ function inferZodTypeFromValue(value) {
+         case 'string':
+             return 'z.string()';
+         case 'number':
+-            return Number.isInteger(value) ? 'z.number().int()' : 'z.number()';
++            return Number.isInteger(value) ? 'z.int()' : 'z.number()';
+         case 'boolean':
+             return 'z.boolean()';
+         case 'object':
+diff --git a/lib/transformer.js b/lib/transformer.js
+index b400f305ebeaf1e767f8906db1757445945bd8d4..ea9db5639a52d29c02bb7bb3aa8d931e1645ffd8 100644
+--- a/lib/transformer.js
++++ b/lib/transformer.js
+@@ -1241,7 +1241,7 @@ class Transformer {
+             }
+             else if (inputType.type === 'Int') {
+                 const customSchema = this.getCustomSchemaForField(field.name);
+-                const baseSchema = customSchema || 'z.number().int()';
++                const baseSchema = customSchema || 'z.int()';
+                 result.push(this.wrapWithZodValidators(baseSchema, field, inputType, !!customSchema));
+             }
+             else if (inputType.type === 'Float') {
+@@ -1279,7 +1279,7 @@ class Transformer {
+                         bigintExpr = 'z.string().regex(/^-?\\d+$/, "Invalid bigint string")';
+                     }
+                     else {
+-                        bigintExpr = 'z.number().int()'; // Note: May lose precision for very large numbers
++                        bigintExpr = 'z.int()'; // Note: May lose precision for very large numbers
+                     }
+                 }
+                 const customSchema = this.getCustomSchemaForField(field.name);

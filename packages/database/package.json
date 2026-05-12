@@ -16,7 +16,7 @@
 	"main": "src/index.ts",
 	"exports": {
 		".": "./src/index.ts",
-		"./schemas": "./src/generated/zod/schemas/models/index.ts"
+		"./schemas": "./src/generated/zod/schemas/index.ts"
 	},
 	"type": "module",
 	"repository": {
@@ -27,9 +27,10 @@
 	"scripts": {
 		"lint": "tsc --noEmit",
 		"generate": "prisma generate",
-		"generate:migration": "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script --output prisma/migrations/0001_init.sql"
+		"generate:migration": "prisma migrate diff --from-empty --to-schema prisma/ --script --output prisma/migrations/0001_init.sql"
 	},
 	"dependencies": {
+		"@hono/zod-validator": "^0.8.0",
 		"@prisma/adapter-d1": "^7.8.0",
 		"@prisma/client": "^7.8.0"
 	},

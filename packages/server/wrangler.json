@@ -3,8 +3,13 @@
 	"name": "api",
 	"account_id": "088a770d7c76713725aac5d9d098fb23",
 	"compatibility_date": "2021-11-02",
-	"compatibility_flags": ["rpc", "streams_enable_constructors"],
+	"compatibility_flags": [
+		"nodejs_compat_v2",
+		"rpc",
+		"streams_enable_constructors"
+	],
 	"main": "src/index.ts",
+	"placement": { "mode": "smart" },
 	"triggers": {
 		"crons": ["* * * * *"]
 	},
@@ -17,19 +22,13 @@
 		}
 	},
 	"secrets": {
-		"required": ["FIREBASE_CONFIG"]
+		"required": ["FIREBASE_CONFIG", "RESEND_API_KEY"]
 	},
 	"d1_databases": [
 		{
 			"binding": "DATABASE",
 			"database_name": "myelectio",
-			"database_id": "5bce003c-bd61-4fc5-b1bd-cc71fa429630",
-			"remote": true
+			"database_id": "5bce003c-bd61-4fc5-b1bd-cc71fa429630"
 		}
-	],
-	"services": [
-		{ "binding": "API_CLUBS", "service": "api-clubs" },
-		{ "binding": "API_ELECTIONS", "service": "api-elections" },
-		{ "binding": "API_SETTINGS", "service": "api-settings" }
 	]
 }

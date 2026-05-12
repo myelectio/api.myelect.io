@@ -1,0 +1,27 @@
+enum NotificationType {
+    ELECTION_STARTED    @map("election_started")
+    RESULTS_AVAILABLE   @map("results_available")
+    ESCALATION_APPROVED @map("escalation_approved")
+    ESCALATION_REJECTED @map("escalation_rejected")
+    MEMBER_ADDED        @map("member_added")
+    BALLOT_CONFIRMED    @map("ballot_confirmed")
+
+    @@map("notification_type")
+}
+
+model Notification {
+    /// @zod.brand<"NotificationId">()
+    id        Int              @id @default(autoincrement())
+    createdAt DateTime         @default(now()) @map("created_at")
+    user      User             @relation(fields: [userId], references: [id])
+    userId    Int              @map("student_id")
+    type      NotificationType
+    title     String
+    body      String
+    metadata  String? // JSON string for related entity ids
+
+    @@index([userId])
+    @@index([userId, type])
+    @@index([id, userId])
+    @@map("notifications")
+}
