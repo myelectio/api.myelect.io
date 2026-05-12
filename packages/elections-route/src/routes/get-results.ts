@@ -127,15 +127,6 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		return c.json({ success: false, error }, 202);
 	}
 
-	const notificationService = c.get("notificationService");
-	c.executionCtx.waitUntil(
-		notificationService.notifyResultsAvailable(
-			electionId,
-			election.title,
-			election.clubId,
-		),
-	);
-
 	return c.json(
 		{
 			success: true,
