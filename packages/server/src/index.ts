@@ -9,10 +9,8 @@ import settings from "@myelect.io/api-settings";
 import users from "@myelect.io/api-users";
 import { renderApiReference } from "@scalar/client-side-rendering";
 import { cors } from "hono/cors";
-import { etag } from "hono/etag";
 import { scheduledHandler } from "./lib/scheduler/scheduler";
-
-// import { scheduledHandler } from "./lib/scheduler/scheduler";
+import { etagOf } from "./utils";
 
 export const app = new OpenAPIHono()
 	.use(
@@ -25,7 +23,11 @@ export const app = new OpenAPIHono()
 	.route("/notifications", notifications)
 	.route("/settings", settings)
 	.route("/", escalationRequests)
-	.route("/", users);
+	.route("/", users)
+	.onError((error, c) => {
+		console.error(error);
+		return c.json({ success: false, error: { message: error.message } }, 500);
+	});
 
 app
 	.get("/", (c) => c.redirect("/docs"))
@@ -36,31 +38,23 @@ app
 			const html = renderApiReference({
 				config: { url: "/openapi.json" },
 			});
-			const bytes = new TextEncoder().encode(html);
-			const digest = await crypto.subtle.digest(
-				"SHA-1",
-				bytes.buffer as ArrayBuffer,
-			);
-			const digestHex = Array.from(new Uint8Array(digest))
-				.map((b) => b.toString(16).padStart(2, "0"))
-				.join("");
-			const etag = `"${digestHex}"`;
-			return (c) => {
-				if ((c.req.header("If-None-Match") ?? "").split(/,\w*/).includes(etag))
-					return c.body(null, 304, {
-						"Content-Type": "text/html; charset=UTF-8",
-						ETag: etag,
-					});
-				return c.html(html, undefined, {
-					ETag: etag,
-				});
-			};
+			const blob = new Blob([html], { type: "text/html; charset=UTF-8" });
+			const etag = await etagOf(blob);
+			return (c) =>
+				(c.req.header("If-None-Match") ?? "").split(/,\w*/).includes(etag)
+					? c.body(null, 304, {
+							"Content-Type": blob.type,
+							ETag: etag,
+						})
+					: c.body(blob.stream(), undefined, {
+							"Content-Type": blob.type,
+							ETag: etag,
+						});
 		})(),
 	)
 	.get(
 		"/openapi.json",
-		etag(),
-		(() => {
+		await (async () => {
 			const openapiApp = app as HonoToOpenAPIHono<typeof app>;
 
 			const bearerAuth = openapiApp.openAPIRegistry.registerComponent(
@@ -91,12 +85,20 @@ app
 					{ name: "settings", description: "User settings" },
 				],
 			});
-			const text = JSON.stringify(json);
-			const blob = new Blob([text], { type: "application/json" });
+			const blob = new Blob([JSON.stringify(json)], {
+				type: "application/json",
+			});
+			const etag = await etagOf(blob);
 			return (c) =>
-				c.body(blob.stream(), undefined, {
-					"Content-Type": blob.type,
-				});
+				(c.req.header("If-None-Match") ?? "").split(/,\w*/).includes(etag)
+					? c.body(null, 304, {
+							"Content-Type": blob.type,
+							ETag: etag,
+						})
+					: c.body(blob.stream(), undefined, {
+							"Content-Type": blob.type,
+							ETag: etag,
+						});
 		})(),
 	);
 

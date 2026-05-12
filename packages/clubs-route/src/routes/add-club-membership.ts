@@ -26,6 +26,13 @@ const Response201JSONSchema = z.object({
 	}),
 });
 
+const ResponseErrorJSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
+});
+
 const route = createRoute({
 	operationId: "addClubMembership",
 	summary: "Add club membership",
@@ -55,13 +62,28 @@ const route = createRoute({
 			},
 		},
 		400: {
-			description: "Election is not active.",
+			description: "Club is inactive.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 		404: {
 			description: "Club or student not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 		409: {
 			description: "Student is already a member of this club.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -77,10 +99,15 @@ const addClubMembership = new OpenAPIHono<DatabaseEnv>().openapi(
 		const club = await prisma.club.findUnique({
 			where: { id: clubId },
 		});
-		if (!club) return c.notFound();
+		if (!club) {
+			const error = { message: "Club not found." };
+			return c.json({ success: false, error }, 404);
+		}
 
-		if (club.status === ClubStatus.INACTIVE)
-			return c.json({ message: "Cannot add members to an inactive club" }, 400);
+		if (club.status === ClubStatus.INACTIVE) {
+			const error = { message: "Cannot add members to an inactive club" };
+			return c.json({ success: false, error }, 400);
+		}
 
 		try {
 			const data = await prisma.clubMembership.create({
@@ -92,17 +119,32 @@ const addClubMembership = new OpenAPIHono<DatabaseEnv>().openapi(
 			c.executionCtx.waitUntil(
 				notificationService.notifyMemberAdded(body.userId, club),
 			);
-			return c.json({ success: true, data }, 201);
+			return c.json(
+				{
+					success: true,
+					data: {
+						...data,
+						user: {
+							...data.user,
+							id: UserSchema.shape.id.parse(data.user.id),
+						},
+					},
+				},
+				201,
+			);
 		} catch (e) {
 			if (e instanceof Prisma.PrismaClientKnownRequestError)
 				switch (e.code) {
-					case "P2002":
-						return c.json(
-							{ message: "Student is already a member of this club" },
-							409,
-						);
-					case "P2025":
-						return c.notFound();
+					case "P2002": {
+						const error = {
+							message: "Student is already a member of this club",
+						};
+						return c.json({ success: false, error }, 409);
+					}
+					case "P2025": {
+						const error = { message: "Student not found." };
+						return c.json({ success: false, error }, 404);
+					}
 					default:
 						throw e;
 				}

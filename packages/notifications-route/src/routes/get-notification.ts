@@ -13,6 +13,13 @@ const Response200JSONSchema = z.object({
 	data: NotificationSchema,
 });
 
+const Response404JSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
+});
+
 const route = createRoute({
 	operationId: "getNotification",
 	summary: "Get notification",
@@ -35,6 +42,11 @@ const route = createRoute({
 		},
 		404: {
 			description: "Notification not found.",
+			content: {
+				"application/json": {
+					schema: Response404JSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -50,13 +62,24 @@ const getNotification = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
 			const data = await prisma.notification.findUniqueOrThrow({
 				where: { id: notificationId, userId: user.id },
 			});
-			return c.json({ success: true, data }, 200);
+			return c.json(
+				{
+					success: true,
+					data: {
+						...data,
+						id: NotificationSchema.shape.id.parse(data.id),
+					},
+				},
+				200,
+			);
 		} catch (e) {
 			if (
 				e instanceof Prisma.PrismaClientKnownRequestError &&
 				e.code === "P2025"
-			)
-				return c.notFound();
+			) {
+				const error = { message: "Notification not found." };
+				return c.json({ success: false, error }, 404);
+			}
 			throw e;
 		}
 	},

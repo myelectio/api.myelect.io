@@ -15,6 +15,13 @@ const Response200JSONSchema = z.object({
 	data: ElectionSchema,
 });
 
+const ResponseErrorJSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
+});
+
 const route = createRoute({
 	operationId: "endElection",
 	summary: "End election",
@@ -37,9 +44,19 @@ const route = createRoute({
 		},
 		400: {
 			description: "Election state error.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 		404: {
 			description: "Election not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -51,13 +68,20 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const election = await prisma.election.findUnique({
 		where: { id: electionId },
 	});
-	if (!election) return c.notFound();
+	if (!election) {
+		const error = { message: "Election not found." };
+		return c.json({ success: false, error }, 404);
+	}
 
 	switch (election.status) {
-		case ElectionStatus.PENDING:
-			return c.json({ message: "Election has not started yet" }, 400);
-		case ElectionStatus.ENDED:
-			return c.json({ message: "Election has already ended" }, 400);
+		case ElectionStatus.PENDING: {
+			const error = { message: "Election has not started yet" };
+			return c.json({ success: false, error }, 400);
+		}
+		case ElectionStatus.ENDED: {
+			const error = { message: "Election has already ended" };
+			return c.json({ success: false, error }, 400);
+		}
 	}
 
 	const data = await prisma.election.update({
@@ -68,5 +92,15 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		},
 	});
 
-	return c.json({ success: true, data }, 200);
+	return c.json(
+		{
+			success: true,
+			data: {
+				...data,
+				id: ElectionSchema.shape.id.parse(data.id),
+				clubId: ElectionSchema.shape.clubId.parse(data.clubId),
+			},
+		},
+		200,
+	);
 });

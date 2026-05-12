@@ -6,6 +6,18 @@ import {
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { ElectionPositionReorderSchema } from "../schemas";
 
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: z.null(),
+});
+
+const ResponseErrorJSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
+});
+
 const route = createRoute({
 	operationId: "reorderPositions",
 	summary: "Reorder election positions",
@@ -31,17 +43,25 @@ const route = createRoute({
 			description: "Positions reordered.",
 			content: {
 				"application/json": {
-					schema: z.object({
-						message: z.string(),
-					}),
+					schema: Response200JSONSchema,
 				},
 			},
 		},
 		400: {
 			description: "Invalid reorder request or election state.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 		404: {
 			description: "Election not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -56,50 +76,51 @@ reorderPositions.openapi(route, async (c) => {
 		where: { id: electionId },
 		include: { positions: { select: { id: true } } },
 	});
-	if (!election) return c.notFound();
+	if (!election) {
+		const error = { message: "Election not found." };
+		return c.json({ success: false, error }, 404);
+	}
 
 	if (election.status !== ElectionStatus.PENDING) {
-		return c.json(
-			{ message: "Cannot reorder positions of an active or ended election" },
-			400,
-		);
+		const error = {
+			message: "Cannot reorder positions of an active or ended election",
+		};
+		return c.json({ success: false, error }, 400);
 	}
 
 	const existingIds = new Set(election.positions.map((p) => p.id));
 	const providedIds = new Set(positions.map((p) => p.id));
 
 	if (existingIds.size !== providedIds.size) {
-		return c.json(
-			{ message: "All positions must be included in the reorder request" },
-			400,
-		);
+		const error = {
+			message: "All positions must be included in the reorder request",
+		};
+		return c.json({ success: false, error }, 400);
 	}
 
 	for (const id of providedIds) {
 		if (!existingIds.has(id)) {
-			return c.json(
-				{ message: `Position ${id} does not belong to this election` },
-				400,
-			);
+			const error = {
+				message: `Position ${id} does not belong to this election`,
+			};
+			return c.json({ success: false, error }, 400);
 		}
 	}
 
 	const sortOrders = positions.map((p) => p.sortOrder).sort((a, b) => a - b);
 	for (let i = 0; i < sortOrders.length; i++) {
 		if (sortOrders[i] !== i + 1) {
-			return c.json(
-				{ message: "sortOrder values must be sequential starting from 1" },
-				400,
-			);
+			const error = {
+				message: "sortOrder values must be sequential starting from 1",
+			};
+			return c.json({ success: false, error }, 400);
 		}
 	}
 
 	const uniqueOrders = new Set(sortOrders);
 	if (uniqueOrders.size !== sortOrders.length) {
-		return c.json(
-			{ message: "Duplicate sortOrder values are not allowed" },
-			400,
-		);
+		const error = { message: "Duplicate sortOrder values are not allowed" };
+		return c.json({ success: false, error }, 400);
 	}
 
 	await prisma.$transaction([
@@ -117,7 +138,7 @@ reorderPositions.openapi(route, async (c) => {
 		),
 	]);
 
-	return c.json({ message: "Positions reordered successfully" });
+	return c.json({ success: true, data: null }, 200);
 });
 
 export default reorderPositions;

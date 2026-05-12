@@ -32,6 +32,13 @@ const Response201JSONSchema = z.object({
 	data: ElectionSchema,
 });
 
+const ResponseErrorJSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
+});
+
 const route = createRoute({
 	operationId: "createElection",
 	summary: "Create election",
@@ -59,7 +66,20 @@ const route = createRoute({
 			},
 		},
 		400: {
-			description: "Election is not active.",
+			description: "Club is inactive.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
+		},
+		404: {
+			description: "Club not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -71,13 +91,14 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const club = await prisma.club.findUnique({
 		where: { id: body.clubId },
 	});
-	if (!club) return c.notFound();
+	if (!club) {
+		const error = { message: "Club not found." };
+		return c.json({ success: false, error }, 404);
+	}
 
 	if (club.status === ClubStatus.INACTIVE) {
-		return c.json(
-			{ message: "Cannot create elections for an inactive club" },
-			400,
-		);
+		const error = { message: "Cannot create elections for an inactive club" };
+		return c.json({ success: false, error }, 400);
 	}
 
 	const keyPair = (await crypto.subtle.generateKey(

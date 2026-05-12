@@ -19,7 +19,10 @@ const RequestJSONSchema = ElectionPositionSchema.pick({
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
-	data: ElectionPositionSchema,
+	data: ElectionPositionSchema.omit({
+		id: true,
+		electionId: true,
+	}),
 });
 
 const Response400JSONSchema = z.object({
@@ -67,6 +70,11 @@ const route = createRoute({
 		},
 		404: {
 			description: "Election or position not found.",
+			content: {
+				"application/json": {
+					schema: Response400JSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -79,7 +87,10 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const election = await prisma.election.findUnique({
 		where: { id: electionId },
 	});
-	if (!election) return c.notFound();
+	if (!election) {
+		const error = { message: "Election not found." };
+		return c.json({ success: false, error }, 404);
+	}
 
 	if (election.status !== ElectionStatus.PENDING) {
 		const error = {
@@ -91,11 +102,18 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const position = await prisma.electionPosition.findFirst({
 		where: { id: positionId, electionId },
 	});
-	if (!position) return c.notFound();
+	if (!position) {
+		const error = { message: "Position not found." };
+		return c.json({ success: false, error }, 404);
+	}
 
 	const data = await prisma.electionPosition.update({
 		where: { id: positionId },
 		data: body,
+		omit: {
+			id: true,
+			electionId: true,
+		},
 	});
 	return c.json({ success: true, data }, 200);
 });

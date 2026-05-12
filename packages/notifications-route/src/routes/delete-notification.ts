@@ -10,7 +10,14 @@ const RequestParamSchema = z.object({
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
-	data: NotificationSchema,
+	data: NotificationSchema.omit({ id: true }),
+});
+
+const Response404JSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
 });
 
 const route = createRoute({
@@ -35,6 +42,11 @@ const route = createRoute({
 		},
 		404: {
 			description: "Notification not found.",
+			content: {
+				"application/json": {
+					schema: Response404JSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -46,16 +58,27 @@ const deleteNotification = new OpenAPIHono<
 	const user = c.get("user");
 	const { notificationId } = c.req.valid("param");
 
-	try {
-		const data = await prisma.notification.delete({
+	const data = await prisma.notification
+		.delete({
 			where: { id: notificationId, user: { id: user.id } },
-		});
-		return c.json({ success: true, data }, 200);
-	} catch (e) {
-		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
-			return c.notFound();
-		throw e;
+			omit: { id: true },
+		})
+		.catch((e) =>
+			e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025"
+				? null
+				: Promise.reject(e),
+		);
+	if (!data) {
+		const error = { message: "Notification not found." };
+		return c.json({ success: false, error }, 404);
 	}
+	return c.json(
+		{
+			success: true,
+			data,
+		},
+		200,
+	);
 });
 
 export default deleteNotification;

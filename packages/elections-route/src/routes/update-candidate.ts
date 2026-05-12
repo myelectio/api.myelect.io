@@ -2,7 +2,10 @@ import {
 	type DatabaseEnv,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
-import { ElectionCandidateSchema } from "@api.myelect.io/database-middleware/schemas";
+import {
+	ElectionCandidateSchema,
+	UserSchema,
+} from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
 	ElectionIdSchema,
@@ -24,6 +27,13 @@ const RequestJSONSchema = ElectionCandidateSchema.omit({
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: ElectionCandidateSchema,
+});
+
+const ResponseErrorJSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
 });
 
 const route = createRoute({
@@ -56,9 +66,19 @@ const route = createRoute({
 		},
 		400: {
 			description: "Invalid request or election state.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 		404: {
 			description: "Election, position, or candidate not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -70,7 +90,10 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const election = await prisma.election.findUnique({
 		where: { id: electionId },
 	});
-	if (!election) return c.notFound();
+	if (!election) {
+		const error = { message: "Election not found." };
+		return c.json({ success: false, error }, 404);
+	}
 
 	if (election.status !== ElectionStatus.PENDING) {
 		const error = {
@@ -82,12 +105,31 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const candidate = await prisma.electionCandidate.findFirst({
 		where: { positionId, userId },
 	});
-	if (!candidate) return c.notFound();
+	if (!candidate) {
+		const error = { message: "Candidate not found." };
+		return c.json({ success: false, error }, 404);
+	}
 
 	const data = await prisma.electionCandidate.update({
 		where: { positionId_userId: { positionId, userId } },
 		data: c.req.valid("json"),
 		include: { user: true },
 	});
-	return c.json({ success: true, data }, 200);
+	return c.json(
+		{
+			success: true,
+			data: {
+				...data,
+				positionId: ElectionCandidateSchema.shape.positionId.parse(
+					data.positionId,
+				),
+				userId: ElectionCandidateSchema.shape.userId.parse(data.userId),
+				user: {
+					...data.user,
+					id: UserSchema.shape.id.parse(data.user.id),
+				},
+			},
+		},
+		200,
+	);
 });

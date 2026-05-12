@@ -17,17 +17,27 @@ const RequestParamSchema = z.object({
 	electionId: ElectionIdSchema,
 });
 
-const Response200JSONSchema = z.array(
-	ElectionResultSchema.safeExtend({
-		winners: z.array(ElectionWinnerSchema),
-		rounds: z.array(
-			ElectionRoundSchema.safeExtend({
-				tallies: z.array(ElectionRoundTallySchema),
-				elliminated: z.array(ElectionRoundEliminatedSchema),
-			}),
-		),
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: z.array(
+		ElectionResultSchema.safeExtend({
+			winners: z.array(ElectionWinnerSchema),
+			rounds: z.array(
+				ElectionRoundSchema.safeExtend({
+					tallies: z.array(ElectionRoundTallySchema),
+					elliminated: z.array(ElectionRoundEliminatedSchema),
+				}),
+			),
+		}),
+	),
+});
+
+const ResponseErrorJSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
 	}),
-);
+});
 
 const route = createRoute({
 	operationId: "getElectionResults",
@@ -52,12 +62,27 @@ const route = createRoute({
 		},
 		202: {
 			description: "Results are being computed.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 		400: {
 			description: "Results are not available until election ends.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 		404: {
 			description: "Election not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -111,5 +136,43 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		),
 	);
 
-	return c.json(results, 200);
+	return c.json(
+		{
+			success: true,
+			data: results.map((result) => ({
+				...result,
+				winners: result.winners.map((winner) => ({
+					...winner,
+					positionId: ElectionWinnerSchema.shape.positionId.parse(
+						winner.positionId,
+					),
+					candidateId: ElectionWinnerSchema.shape.candidateId.parse(
+						winner.candidateId,
+					),
+				})),
+				rounds: result.rounds.map((round) => ({
+					...round,
+					tallies: round.tallies.map((tally) => ({
+						...tally,
+						positionId: ElectionRoundTallySchema.shape.positionId.parse(
+							tally.positionId,
+						),
+						candidateId: ElectionRoundTallySchema.shape.candidateId.parse(
+							tally.candidateId,
+						),
+					})),
+					elliminated: round.eliminated.map((elim) => ({
+						...elim,
+						positionId: ElectionRoundEliminatedSchema.shape.positionId.parse(
+							elim.positionId,
+						),
+						candidateId: ElectionRoundEliminatedSchema.shape.candidateId.parse(
+							elim.candidateId,
+						),
+					})),
+				})),
+			})),
+		},
+		200,
+	);
 });

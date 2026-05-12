@@ -2,14 +2,31 @@ import {
 	type DatabaseEnv,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
-import { BallotVoteSchema } from "@api.myelect.io/database-middleware/schemas";
+import {
+	BallotSchema,
+	BallotVoteSchema,
+} from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { validateVotes } from "../lib/ballot-utils";
 import { hashValue } from "../lib/crypto";
 
 const RequestJSONSchema = z.object({
 	token: z.string().nonempty("Voting token cannot be empty"),
-	votes: z.array(BallotVoteSchema).nonempty("Votes cannot be empty"),
+	votes: z
+		.array(BallotVoteSchema.omit({ ballotId: true }))
+		.nonempty("Votes cannot be empty"),
+});
+
+const Response201JSONSchema = z.object({
+	success: z.literal(true),
+	data: BallotSchema,
+});
+
+const Response400JSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
 });
 
 const route = createRoute({
@@ -34,21 +51,41 @@ const route = createRoute({
 			description: "Vote cast successfully.",
 			content: {
 				"application/json": {
-					schema: z.object({
-						message: z.string(),
-						ballotId: z.number().int(),
-					}),
+					schema: Response201JSONSchema,
 				},
 			},
 		},
 		400: {
 			description: "Election is not active or invalid votes.",
+			content: {
+				"application/json": {
+					schema: Response400JSONSchema,
+				},
+			},
 		},
 		401: {
 			description: "Invalid voting token.",
+			content: {
+				"application/json": {
+					schema: Response400JSONSchema,
+				},
+			},
 		},
 		409: {
 			description: "Token has already been used.",
+			content: {
+				"application/json": {
+					schema: Response400JSONSchema,
+				},
+			},
+		},
+		500: {
+			description: "Voting session is corrupted.",
+			content: {
+				"application/json": {
+					schema: Response400JSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -69,17 +106,26 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		},
 	});
 
-	if (!session) return c.json({ message: "Invalid voting token" }, 401);
+	if (!session) {
+		const error = { message: "Invalid voting token" };
+		return c.json({ success: false, error }, 401);
+	}
 
-	if (session.usedAt)
-		return c.json({ message: "This token has already been used" }, 409);
+	if (session.usedAt) {
+		const error = { message: "This token has already been used" };
+		return c.json({ success: false, error }, 409);
+	}
 
-	if (session.election.status !== ElectionStatus.ACTIVE)
-		return c.json({ message: "Election is not active" }, 400);
+	if (session.election.status !== ElectionStatus.ACTIVE) {
+		const error = { message: "Election is not active" };
+		return c.json({ success: false, error }, 400);
+	}
 
 	const errors = validateVotes(session.election.positions, votes, "COMPLETE");
-	if (errors.length)
-		return c.json({ message: "Invalid votes", details: errors }, 400);
+	if (errors.length) {
+		const error = { message: "Invalid votes", details: errors };
+		return c.json({ success: false, error }, 400);
+	}
 
 	const now = new Date();
 
@@ -91,8 +137,10 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		},
 	});
 
-	if (!attendance)
-		return c.json({ message: "Voting session is corrupted" }, 500);
+	if (!attendance) {
+		const error = { message: "Voting session is corrupted" };
+		return c.json({ success: false, error }, 500);
+	}
 
 	const [ballot] = await prisma.$transaction([
 		prisma.ballot.create({
@@ -122,9 +170,12 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 
 	return c.json(
 		{
-			message:
-				"Vote cast successfully. Keep your token for ballot verification after the election ends.",
-			ballotId: ballot.id,
+			success: true,
+			data: {
+				...ballot,
+				id: BallotSchema.shape.id.parse(ballot.id),
+				electionId: BallotSchema.shape.electionId.parse(ballot.electionId),
+			},
 		},
 		201,
 	);

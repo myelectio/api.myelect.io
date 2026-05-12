@@ -16,6 +16,18 @@ const BreakdownSchema = z.object({
 	buckets: z.array(BucketSchema),
 });
 
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: z.array(BreakdownSchema),
+});
+
+const ResponseErrorJSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
+});
+
 const route = createRoute({
 	operationId: "getElectionDemographics",
 	summary: "Get election demographic breakdown",
@@ -34,12 +46,17 @@ const route = createRoute({
 			description: "Demographic breakdown.",
 			content: {
 				"application/json": {
-					schema: z.array(BreakdownSchema),
+					schema: Response200JSONSchema,
 				},
 			},
 		},
 		404: {
 			description: "Election not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -65,7 +82,10 @@ getDemographics.openapi(route, async (c) => {
 	const election = await prisma.election.findUnique({
 		where: { id: electionId },
 	});
-	if (!election) return c.notFound();
+	if (!election) {
+		const error = { message: "Election not found." };
+		return c.json({ success: false, error }, 404);
+	}
 
 	const memberships = await prisma.clubMembership.findMany({
 		where: { clubId: election.clubId },
@@ -171,7 +191,7 @@ getDemographics.openapi(route, async (c) => {
 			})),
 	};
 
-	return c.json([faculty, yearLevel, campus]);
+	return c.json({ success: true, data: [faculty, yearLevel, campus] }, 200);
 });
 
 export default getDemographics;

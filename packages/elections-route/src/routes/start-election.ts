@@ -11,6 +11,18 @@ const RequestParamSchema = z.object({
 	electionId: ElectionIdSchema,
 });
 
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: ElectionSchema.omit({ id: true }),
+});
+
+const ResponseErrorJSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
+});
+
 const route = createRoute({
 	operationId: "startElection",
 	summary: "Start election",
@@ -28,15 +40,25 @@ const route = createRoute({
 			description: "Election started.",
 			content: {
 				"application/json": {
-					schema: ElectionSchema,
+					schema: Response200JSONSchema,
 				},
 			},
 		},
 		400: {
 			description: "Election has already started.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 		404: {
 			description: "Election not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -48,10 +70,14 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const election = await prisma.election.findUnique({
 		where: { id: electionId },
 	});
-	if (!election) return c.notFound();
+	if (!election) {
+		const error = { message: "Election not found." };
+		return c.json({ success: false, error }, 404);
+	}
 
 	if (election.status !== ElectionStatus.PENDING) {
-		return c.json({ message: "Election has already started" }, 400);
+		const error = { message: "Election has already started" };
+		return c.json({ success: false, error }, 400);
 	}
 
 	const updated = await prisma.election.update({
@@ -60,6 +86,7 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 			status: ElectionStatus.ACTIVE,
 			startedAt: new Date(),
 		},
+		omit: { id: true },
 	});
 
 	const notificationService = c.get("notificationService");
@@ -71,5 +98,14 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		),
 	);
 
-	return c.json(updated);
+	return c.json(
+		{
+			success: true,
+			data: {
+				...updated,
+				clubId: ElectionSchema.shape.clubId.parse(updated.clubId),
+			},
+		},
+		200,
+	);
 });

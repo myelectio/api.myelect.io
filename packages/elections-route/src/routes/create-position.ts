@@ -21,7 +21,7 @@ const Response201JSONSchema = z.object({
 	data: ElectionPositionSchema,
 });
 
-const Response409JSONSchema = z.object({
+const ResponseErrorJSONSchema = z.object({
 	success: z.literal(false),
 	error: z.object({
 		message: z.string(),
@@ -58,17 +58,27 @@ const route = createRoute({
 		},
 		400: {
 			description: "Invalid request.",
-		},
-		409: {
-			description: "Election is frozen.",
 			content: {
 				"application/json": {
-					schema: Response409JSONSchema,
+					schema: ResponseErrorJSONSchema,
 				},
 			},
 		},
 		404: {
 			description: "Election not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
+		},
+		409: {
+			description: "Election is frozen.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -87,15 +97,20 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 			return c.json(
 				{
 					success: false,
-					error: Response409JSONSchema.shape.error.parse(
-						new Error("Cannot add positions to an active or ended election"),
-					),
+					error: {
+						message: "Cannot add positions to an active or ended election",
+					},
 				},
 				409,
 			);
 	} catch (e) {
-		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
-			return c.notFound();
+		if (
+			e instanceof Prisma.PrismaClientKnownRequestError &&
+			e.code === "P2025"
+		) {
+			const error = { message: "Election not found." };
+			return c.json({ success: false, error }, 404);
+		}
 		throw e;
 	}
 
@@ -112,7 +127,13 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	return c.json(
 		{
 			success: true,
-			data: position,
+			data: {
+				...position,
+				id: ElectionPositionSchema.shape.id.parse(position.id),
+				electionId: ElectionPositionSchema.shape.electionId.parse(
+					position.electionId,
+				),
+			},
 		},
 		201,
 	);

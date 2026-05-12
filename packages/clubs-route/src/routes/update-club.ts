@@ -6,21 +6,28 @@ import { ClubIdSchema } from "../schemas";
 
 const RequestJSONSchema = ClubSchema.omit({
 	id: true,
-}).extend({
-	name: ClubSchema.shape.name
-		.min(1, "Club name cannot be empty.")
-		.exactOptional(),
-	shortName: ClubSchema.shape.shortName
-		.min(1, "Club short name cannot be empty.")
-		.exactOptional(),
-	category: ClubSchema.shape.category
-		.min(1, "Club category cannot be empty.")
-		.exactOptional(),
-	logoURL: z.url("Invalid logo URL.").exactOptional(),
-	status: ClubSchema.shape.status.unwrap().exactOptional(),
+})
+	.safeExtend({
+		name: ClubSchema.shape.name.min(1, "Club name cannot be empty."),
+		shortName: ClubSchema.shape.shortName.min(
+			1,
+			"Club short name cannot be empty.",
+		),
+		category: ClubSchema.shape.category.min(
+			1,
+			"Club category cannot be empty.",
+		),
+		logoURL: z.httpUrl("Invalid logo URL."),
+		status: ClubSchema.shape.status.unwrap(),
+	})
+	.partial();
+
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: ClubSchema,
 });
 
-const Response403JSONSchema = z.object({
+const ResponseErrorJSONSchema = z.object({
 	success: z.literal(false),
 	error: z.object({
 		message: z.string(),
@@ -52,7 +59,7 @@ const route = createRoute({
 			description: "Club updated.",
 			content: {
 				"application/json": {
-					schema: ClubSchema,
+					schema: Response200JSONSchema,
 				},
 			},
 		},
@@ -60,12 +67,17 @@ const route = createRoute({
 			description: "User is not a superadmin.",
 			content: {
 				"application/json": {
-					schema: Response403JSONSchema,
+					schema: ResponseErrorJSONSchema,
 				},
 			},
 		},
 		404: {
 			description: "Club not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -78,29 +90,34 @@ const updateClub = new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
 		const prisma = c.get("prisma");
 
 		const body = c.req.valid("json");
-		if (body.status !== undefined && !user.isSuperAdmin)
-			return c.json(
-				{
-					success: false,
-					error: new Error("Club status can only be updated by superadmins."),
-				},
-				403,
-			);
+		if (body.status !== undefined && !user.isSuperAdmin) {
+			const error = {
+				message: "Club status can only be updated by superadmins.",
+			};
+			return c.json({ success: false, error }, 403);
+		}
 
-		try {
-			const club = await prisma.club.update({
+		const club = await prisma.club
+			.update({
 				where: { id: clubId },
 				data: body,
-			});
-			return c.json(club, 200);
-		} catch (e) {
-			if (
-				e instanceof Prisma.PrismaClientKnownRequestError &&
-				e.code === "P2025"
-			)
-				return c.notFound();
-			throw e;
+			})
+			.catch((e) =>
+				e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025"
+					? null
+					: Promise.reject(e),
+			);
+		if (!club) {
+			const error = { message: "Club not found." };
+			return c.json({ success: false, error }, 404);
 		}
+		return c.json(
+			{
+				success: true,
+				data: { ...club, id: ClubSchema.shape.id.parse(club.id) },
+			},
+			200,
+		);
 	},
 );
 

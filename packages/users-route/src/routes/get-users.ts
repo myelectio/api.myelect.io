@@ -15,7 +15,7 @@ import {
 import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 
 const Response200JSONSchema = z.object({
-	success: z.boolean(),
+	success: z.literal(true),
 	data: z.array(
 		UserSchema.omit({ isSuperAdmin: true }).safeExtend({
 			clubMemberships: z.array(

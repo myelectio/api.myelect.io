@@ -1,11 +1,26 @@
 import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
-import { ElectionCandidateSchema } from "@api.myelect.io/database-middleware/schemas";
+import {
+	ElectionCandidateSchema,
+	UserSchema,
+} from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { ElectionIdSchema, ElectionPositionIdSchema } from "../schemas";
 
 const RequestParamSchema = z.object({
 	electionId: ElectionIdSchema,
 	positionId: ElectionPositionIdSchema,
+});
+
+const Response200JSONSchema = z.object({
+	success: z.literal(true),
+	data: z.array(ElectionCandidateSchema),
+});
+
+const ResponseErrorJSONSchema = z.object({
+	success: z.literal(false),
+	error: z.object({
+		message: z.string(),
+	}),
 });
 
 const route = createRoute({
@@ -23,12 +38,17 @@ const route = createRoute({
 			description: "Candidates listed.",
 			content: {
 				"application/json": {
-					schema: z.array(ElectionCandidateSchema),
+					schema: Response200JSONSchema,
 				},
 			},
 		},
 		404: {
 			description: "Position not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 	},
 });
@@ -41,7 +61,26 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		where: { id: positionId, electionId },
 		include: { candidates: { include: { user: true } } },
 	});
-	if (!position) return c.notFound();
+	if (!position) {
+		const error = { message: "Position not found." };
+		return c.json({ success: false, error }, 404);
+	}
 
-	return c.json(position.candidates);
+	return c.json(
+		{
+			success: true,
+			data: position.candidates.map((candidate) => ({
+				...candidate,
+				positionId: ElectionCandidateSchema.shape.positionId.parse(
+					candidate.positionId,
+				),
+				userId: ElectionCandidateSchema.shape.userId.parse(candidate.userId),
+				user: {
+					...candidate.user,
+					id: UserSchema.shape.id.parse(candidate.user.id),
+				},
+			})),
+		},
+		200,
+	);
 });

@@ -25,7 +25,7 @@ const Response200JSONSchema = z.object({
 	}),
 });
 
-const Response409JSONSchema = z.object({
+const ResponseErrorJSONSchema = z.object({
 	success: z.literal(false),
 	error: z.object({
 		message: z.string(),
@@ -54,15 +54,25 @@ const route = createRoute({
 		},
 		400: {
 			description: "Candidates can only be withdrawn before election starts.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 		404: {
 			description: "Election, position, or candidate not found.",
+			content: {
+				"application/json": {
+					schema: ResponseErrorJSONSchema,
+				},
+			},
 		},
 		409: {
 			description: "Election is frozen.",
 			content: {
 				"application/json": {
-					schema: Response409JSONSchema,
+					schema: ResponseErrorJSONSchema,
 				},
 			},
 		},
@@ -83,17 +93,20 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 			return c.json(
 				{
 					success: false,
-					error: Response409JSONSchema.shape.error.parse(
-						new Error(
-							"Candidates can only be withdrawn before election starts.",
-						),
-					),
+					error: {
+						message: "Candidates can only be withdrawn before election starts.",
+					},
 				},
 				409,
 			);
 	} catch (e) {
-		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
-			return c.notFound();
+		if (
+			e instanceof Prisma.PrismaClientKnownRequestError &&
+			e.code === "P2025"
+		) {
+			const error = { message: "Election not found." };
+			return c.json({ success: false, error }, 404);
+		}
 		throw e;
 	}
 
@@ -115,8 +128,13 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		});
 		return c.json({ success: true, data: candidate }, 200);
 	} catch (e) {
-		if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
-			return c.notFound();
+		if (
+			e instanceof Prisma.PrismaClientKnownRequestError &&
+			e.code === "P2025"
+		) {
+			const error = { message: "Candidate not found." };
+			return c.json({ success: false, error }, 404);
+		}
 		throw e;
 	}
 });
