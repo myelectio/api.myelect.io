@@ -76,18 +76,6 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 		const { clubId, userId } = c.req.valid("param");
 
 		const prisma = c.get("prisma");
-		const user = c.get("user");
-		if (
-			!user.isSuperAdmin ||
-			!(await prisma.clubMembership.count({
-				where: { clubId, userId: user.id, role: ClubMembershipRole.ADMIN },
-				take: 1,
-			}))
-		) {
-			const error = { message: "Club membership not found." };
-			return c.json({ success: false, error }, 404);
-		}
-
 		const membership = await prisma.clubMembership.findUnique({
 			where: { clubId_userId: { clubId, userId } },
 			include: {
