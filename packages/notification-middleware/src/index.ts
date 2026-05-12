@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@api.myelect.io/database";
+import type { PrismaClient } from "@api.myelect.io/database-middleware";
 import { createMiddleware } from "hono/factory";
 import { Resend } from "resend";
 import NotificationService from "./notifications";
