@@ -195,36 +195,33 @@ async function checkElections(prisma: PrismaClient, resend: Resend) {
 	const now = new Date();
 
 	// Find pending elections that should start
-	const toStart = await prisma.election.findMany({
-		where: {
-			status: ElectionStatus.PENDING,
-			startedAt: { lte: now },
-		},
-	});
+	const [toStart, toEnd] = await Promise.all([
+		prisma.election.findMany({
+			where: {
+				status: ElectionStatus.PENDING,
+				startedAt: { lte: now },
+			},
+		}),
+		prisma.election.findMany({
+			where: {
+				status: ElectionStatus.ACTIVE,
+				endedAt: { lte: now },
+			},
+		}),
+	]);
 
-	// Find active elections that should end
-	const toEnd = await prisma.election.findMany({
-		where: {
-			status: ElectionStatus.ACTIVE,
-			endedAt: { lte: now },
-		},
-	});
-
-	await Promise.allSettled(
-		toStart.map((e: Election) =>
+	await Promise.allSettled([
+		...toStart.map((e: Election) =>
 			startElection(prisma, resend, e).catch((err) =>
 				console.error(`[scheduler] Failed to start election ${e.id}:`, err),
 			),
 		),
-	);
-
-	await Promise.allSettled(
-		toEnd.map((e: Election) =>
+		...toEnd.map((e: Election) =>
 			endElection(prisma, e).catch((err) =>
 				console.error(`[scheduler] Failed to end election ${e.id}:`, err),
 			),
 		),
-	);
+	]);
 
 	// Find ended elections that have no results persisted yet
 	const toCompute = await prisma.election.findMany({
