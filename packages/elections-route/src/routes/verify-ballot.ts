@@ -92,7 +92,7 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 
 	const tokenHash = await hashValue(token);
 	const session = await prisma.votingSession.findUnique({
-		where: { tokenHash },
+		where: { tokenHash, electionId: c.req.valid("param").electionId },
 		include: {
 			election: true,
 			ballot: {
