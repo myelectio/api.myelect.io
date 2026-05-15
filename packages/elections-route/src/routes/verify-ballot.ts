@@ -1,7 +1,4 @@
-import {
-	type DatabaseEnv,
-	ElectionStatus,
-} from "@api.myelect.io/database-middleware";
+import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { hashValue } from "../lib/crypto";
 import { ElectionIdSchema } from "../schemas";
@@ -118,12 +115,12 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		return c.json({ success: false, error }, 404);
 	}
 
-	if (session.election.status !== ElectionStatus.ENDED) {
-		const error = {
-			message: "Ballot verification is only available after the election ends",
-		};
-		return c.json({ success: false, error }, 400);
-	}
+	// if (session.election.status !== ElectionStatus.ENDED) {
+	// 	const error = {
+	// 		message: "Ballot verification is only available after the election ends",
+	// 	};
+	// 	return c.json({ success: false, error }, 400);
+	// }
 
 	return c.json(
 		{
