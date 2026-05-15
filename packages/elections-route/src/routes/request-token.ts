@@ -114,18 +114,34 @@ export default new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
 		}
 
 		const voterHash = await hashVoter(electionId, user.id);
-		await prisma.votingSession
-			.delete({
-				where: {
-					electionId,
-					voterHash,
-				},
-			})
-			.catch((e) =>
-				e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025"
-					? null
-					: Promise.reject(e),
-			);
+		await Promise.allSettled([
+			prisma.votingSession
+				.delete({
+					where: {
+						electionId,
+						voterHash,
+					},
+				})
+				.catch((e) =>
+					e instanceof Prisma.PrismaClientKnownRequestError &&
+					e.code === "P2025"
+						? null
+						: Promise.reject(e),
+				),
+			prisma.electionAttendance
+				.delete({
+					where: {
+						confirmedAt: null,
+						voterHash,
+					},
+				})
+				.catch((e) =>
+					e instanceof Prisma.PrismaClientKnownRequestError &&
+					e.code === "P2025"
+						? null
+						: Promise.reject(e),
+				),
+		]);
 		// if (existing) {
 		// 	// const error = {
 		// 	// 	message: "You have already requested a voting token for this election",
