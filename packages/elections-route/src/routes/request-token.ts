@@ -3,6 +3,7 @@ import {
 	ClubStatus,
 	type DatabaseEnv,
 	ElectionStatus,
+	Prisma,
 } from "@api.myelect.io/database-middleware";
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import * as z from "zod";
@@ -113,18 +114,24 @@ export default new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
 		}
 
 		const voterHash = await hashVoter(electionId, user.id);
-		const existing = await prisma.votingSession.findFirst({
-			where: {
-				electionId,
-				voterHash,
-			},
-		});
-		if (existing) {
-			const error = {
-				message: "You have already requested a voting token for this election",
-			};
-			return c.json({ success: false, error }, 409);
-		}
+		await prisma.votingSession
+			.delete({
+				where: {
+					electionId,
+					voterHash,
+				},
+			})
+			.catch((e) =>
+				e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025"
+					? null
+					: Promise.reject(e),
+			);
+		// if (existing) {
+		// 	// const error = {
+		// 	// 	message: "You have already requested a voting token for this election",
+		// 	// };
+		// 	// return c.json({ success: false, error }, 409);
+		// }
 
 		const rawToken = generateToken();
 		const tokenHash = await hashValue(rawToken);
