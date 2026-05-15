@@ -1,7 +1,7 @@
 import {
 	authMiddleware,
+	type RequireAuthEnv,
 	requireAuth,
-	requireSuperAdmin,
 } from "@api.myelect.io/auth-middleware";
 import {
 	type DatabaseEnv,
@@ -33,7 +33,7 @@ const Response200JSONSchema = z.object({
 	}),
 });
 
-const Response404JSONSchema = z.object({
+const Response400JSONSchema = z.object({
 	success: z.literal(false),
 	error: z.object({
 		message: z.string(),
@@ -47,12 +47,7 @@ const route = createRoute({
 	tags: ["users"],
 	method: "get",
 	path: "/users/{userId}",
-	middleware: [
-		databaseMiddleware,
-		authMiddleware,
-		requireAuth,
-		requireSuperAdmin,
-	] as const,
+	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		params: RequestParamSchema,
 	},
@@ -65,20 +60,36 @@ const route = createRoute({
 				},
 			},
 		},
+		403: {
+			description: "Forbidden.",
+			content: {
+				"application/json": {
+					schema: Response400JSONSchema,
+				},
+			},
+		},
 		404: {
 			description: "User not found.",
 			content: {
 				"application/json": {
-					schema: Response404JSONSchema,
+					schema: Response400JSONSchema,
 				},
 			},
 		},
 	},
 });
 
-export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
+export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 	route,
 	handler: async (c) => {
+		const currentUser = c.get("user");
+		if (!currentUser.isSuperAdmin) {
+			const error = {
+				message: "Access only available to super administrator.",
+			};
+			return c.json({ success: false, error }, 403);
+		}
+
 		const { userId } = c.req.valid("param");
 		const prisma = c.get("prisma");
 		const user = await prisma.user.findUnique({
