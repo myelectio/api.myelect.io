@@ -13,7 +13,16 @@ const RequestParamSchema = z.object({
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
-	data: z.array(ElectionCandidateSchema),
+	data: z.array(
+		ElectionCandidateSchema.omit({ userId: true }).safeExtend({
+			user: UserSchema.pick({
+				id: true,
+				email: true,
+				firstName: true,
+				lastName: true,
+			}),
+		}),
+	),
 });
 
 const ResponseErrorJSONSchema = z.object({
@@ -59,7 +68,16 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 
 	const position = await prisma.electionPosition.findFirst({
 		where: { id: positionId, electionId },
-		include: { candidates: { include: { user: true } } },
+		include: {
+			candidates: {
+				include: {
+					user: {
+						select: { id: true, email: true, firstName: true, lastName: true },
+					},
+				},
+				omit: { userId: true },
+			},
+		},
 	});
 	if (!position) {
 		const error = { message: "Position not found." };
@@ -74,7 +92,6 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 				positionId: ElectionCandidateSchema.shape.positionId.parse(
 					candidate.positionId,
 				),
-				userId: ElectionCandidateSchema.shape.userId.parse(candidate.userId),
 				user: {
 					...candidate.user,
 					id: UserSchema.shape.id.parse(candidate.user.id),
