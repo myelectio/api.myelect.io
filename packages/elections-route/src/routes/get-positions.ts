@@ -1,8 +1,5 @@
 import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
-import {
-	ElectionCandidateSchema,
-	ElectionPositionSchema,
-} from "@api.myelect.io/database-middleware/schemas";
+import { ElectionPositionSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { ElectionIdSchema } from "../schemas";
 
@@ -60,7 +57,6 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		where: { id: electionId },
 		include: {
 			positions: {
-				include: { candidates: true },
 				orderBy: { order: "asc" },
 			},
 		},
@@ -79,13 +75,6 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 				electionId: ElectionPositionSchema.shape.electionId.parse(
 					position.electionId,
 				),
-				candidates: position.candidates.map((candidate) => ({
-					...candidate,
-					positionId: ElectionCandidateSchema.shape.positionId.parse(
-						candidate.positionId,
-					),
-					userId: ElectionCandidateSchema.shape.userId.parse(candidate.userId),
-				})),
 			})),
 		},
 		200,

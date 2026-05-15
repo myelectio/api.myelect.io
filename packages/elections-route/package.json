@@ -38,8 +38,8 @@
 		"@hono/zod-validator": "^0.8.0"
 	},
 	"devDependencies": {
-		"@cloudflare/vite-plugin": "^1.36.3",
-		"@hono/vite-dev-server": "^0.25.3",
+		"@cloudflare/vite-plugin": "catalog:",
+		"@hono/vite-dev-server": "catalog:",
 		"@hono/zod-openapi": "catalog:",
 		"@myelect.io/typescript-config": "workspace:*",
 		"hono": "catalog:",

@@ -1,7 +1,7 @@
 import {
 	authMiddleware,
+	type RequireAuthEnv,
 	requireAuth,
-	requireSuperAdmin,
 } from "@api.myelect.io/auth-middleware";
 import {
 	type DatabaseEnv,
@@ -22,7 +22,7 @@ const Response200JSONSchema = z.object({
 	data: ClubMembershipSchema,
 });
 
-const Response404JSONSchema = z.object({
+const Response400JSONSchema = z.object({
 	success: z.literal(false),
 	error: z.object({
 		message: z.string(),
@@ -36,12 +36,7 @@ const route = createRoute({
 	tags: ["clubs"],
 	method: "patch",
 	path: "/{clubId}/members/{userId}",
-	middleware: [
-		databaseMiddleware,
-		authMiddleware,
-		requireAuth,
-		requireSuperAdmin,
-	] as const,
+	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		params: z.object({
 			clubId: ClubIdSchema,
@@ -65,20 +60,36 @@ const route = createRoute({
 				},
 			},
 		},
+		403: {
+			description: "Forbidden. Only super admins can update club memberships.",
+			content: {
+				"application/json": {
+					schema: Response400JSONSchema,
+				},
+			},
+		},
 		404: {
 			description: "Club membership not found.",
 			content: {
 				"application/json": {
-					schema: Response404JSONSchema,
+					schema: Response400JSONSchema,
 				},
 			},
 		},
 	},
 });
 
-export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
+export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 	route,
 	handler: async (c) => {
+		const user = c.get("user");
+		if (!user.isSuperAdmin) {
+			const error = {
+				message: "Only super admins can update club memberships.",
+			};
+			return c.json({ success: false, error }, 403);
+		}
+
 		const body = await c.req.valid("json");
 
 		const prisma = c.get("prisma");
