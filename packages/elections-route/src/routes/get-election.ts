@@ -17,7 +17,7 @@ const RequestParamSchema = z.object({
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
-	data: ElectionSchema,
+	data: ElectionSchema.safeExtend({ canCastVote: z.boolean() }),
 });
 
 const Response404JSONSchema = z.object({
@@ -76,6 +76,14 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 			const error = { message: "Election not found." };
 			return c.json({ success: false, error }, 404);
 		}
+
+		const hasAttandance = await prisma.electionAttendance
+			.count({
+				where: { userId: user.id, confirmedAt: { not: null } },
+				take: 1,
+			})
+			.then(Boolean);
+
 		return c.json(
 			{
 				success: true,
@@ -83,6 +91,7 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 					...election,
 					id: ElectionSchema.shape.id.parse(election.id),
 					clubId: ElectionSchema.shape.clubId.parse(election.clubId),
+					canCastVote: !hasAttandance,
 				},
 			},
 			200,
