@@ -15,7 +15,6 @@ const RequestJSONSchema = ElectionSchema.omit({
 	createdAt: true,
 	updatedAt: true,
 	clubId: true,
-	status: true,
 })
 	.extend({
 		startedAt: z
@@ -24,6 +23,7 @@ const RequestJSONSchema = ElectionSchema.omit({
 		endedAt: z
 			.union([z.iso.datetime(), z.int()])
 			.transform((value) => new Date(value)),
+		status: z.enum([ElectionStatus.DRAFT, ElectionStatus.PENDING]),
 	})
 	.partial();
 
@@ -98,7 +98,10 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		return c.json({ success: false, error }, 404);
 	}
 
-	if (election.status !== ElectionStatus.PENDING) {
+	if (
+		election.status === ElectionStatus.ACTIVE ||
+		election.status === ElectionStatus.ENDED
+	) {
 		const error = {
 			message: "Cannot update elections of an active or ended election",
 		};

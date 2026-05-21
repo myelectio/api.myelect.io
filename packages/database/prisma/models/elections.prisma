@@ -8,7 +8,7 @@ model Election {
     title         String
     /// @zod.min(1)
     description   String
-    status        ElectionStatus        @default(PENDING)
+    status        ElectionStatus        @default(DRAFT)
     startedAt     DateTime?             @map("started_at")
     endedAt       DateTime?             @map("ended_at")
     club          Club                  @relation(fields: [clubId], references: [id])
@@ -24,6 +24,7 @@ model Election {
 }
 
 enum ElectionStatus {
+    DRAFT   @map("draft")
     PENDING @map("pending")
     ACTIVE  @map("active")
     ENDED   @map("ended")
@@ -123,15 +124,15 @@ model VotingSession {
 
 model Ballot {
     /// @zod.brand<"BallotId">()
-    id          Int           @id @default(autoincrement())
-    createdAt   DateTime      @default(now()) @map("created_at")
-    updatedAt   DateTime      @updatedAt @map("updated_at")
-    election    Election      @relation(fields: [electionId], references: [id])
+    id         Int           @id @default(autoincrement())
+    createdAt  DateTime      @default(now()) @map("created_at")
+    updatedAt  DateTime      @updatedAt @map("updated_at")
+    election   Election      @relation(fields: [electionId], references: [id])
     /// @zod.brand<"ElectionId">()
-    electionId  Int           @map("election_id")
-    session     VotingSession @relation(fields: [sessionId], references: [id])
-    sessionId   Int           @unique @map("session_id")
-    votes       BallotVote[]
+    electionId Int           @map("election_id")
+    session    VotingSession @relation(fields: [sessionId], references: [id])
+    sessionId  Int           @unique @map("session_id")
+    votes      BallotVote[]
 
     @@map("ballots")
 }
