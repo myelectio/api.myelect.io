@@ -111,6 +111,7 @@ CREATE TABLE "election_positions" (
     "title" TEXT NOT NULL,
     "winners_count" INTEGER NOT NULL DEFAULT 1,
     "method" TEXT NOT NULL DEFAULT 'plurality',
+    "order" INTEGER NOT NULL DEFAULT 1,
     CONSTRAINT "election_positions_election_id_fkey" FOREIGN KEY ("election_id") REFERENCES "elections" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
@@ -143,7 +144,6 @@ CREATE TABLE "ballots" (
     "updated_at" DATETIME NOT NULL,
     "election_id" INTEGER NOT NULL,
     "session_id" INTEGER NOT NULL,
-    "submitted_at" DATETIME,
     CONSTRAINT "ballots_election_id_fkey" FOREIGN KEY ("election_id") REFERENCES "elections" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT "ballots_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "voting_sessions" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
@@ -226,6 +226,19 @@ CREATE TABLE "notifications" (
 );
 
 -- CreateTable
+CREATE TABLE "accessibility_settings" (
+    "student_id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "font_family" TEXT NOT NULL DEFAULT 'default',
+    "font_size" REAL NOT NULL DEFAULT 1,
+    "reduce_motion" BOOLEAN NOT NULL DEFAULT false,
+    "high_contrast" BOOLEAN NOT NULL DEFAULT false,
+    "pointer_size" TEXT NOT NULL DEFAULT 'default',
+    "line_spacing" TEXT NOT NULL DEFAULT 'default',
+    "word_spacing" TEXT NOT NULL DEFAULT 'default',
+    CONSTRAINT "accessibility_settings_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "students" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
 CREATE TABLE "students" (
     "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     "email" TEXT NOT NULL,
@@ -242,6 +255,9 @@ CREATE TABLE "students" (
 
 -- CreateIndex
 CREATE UNIQUE INDEX "election_attendances_voter_hash_key" ON "election_attendances"("voter_hash");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "election_positions_election_id_order_key" ON "election_positions"("election_id", "order");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "voting_sessions_token_hash_key" ON "voting_sessions"("token_hash");
