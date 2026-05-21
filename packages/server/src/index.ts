@@ -21,8 +21,8 @@ export const app = new OpenAPIHono()
 	.route("/clubs", clubs)
 	.route("/elections", elections)
 	.route("/notifications", notifications)
-	.route("/settings", settings)
 	.route("/", escalationRequests)
+	.route("/", settings)
 	.route("/", users)
 	.onError((error, c) => {
 		console.error(error);

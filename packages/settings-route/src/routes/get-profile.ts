@@ -20,7 +20,7 @@ const route = createRoute({
 	summary: "Get profile",
 	description: "Returns the current user profile.",
 	tags: ["settings"],
-	path: "/",
+	path: "/settings/profile",
 	method: "get",
 	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	responses: {
