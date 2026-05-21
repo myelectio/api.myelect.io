@@ -13,18 +13,18 @@
 			"name": "Theodore Alvin Tanjaya"
 		}
 	],
-	"files": [
-		"dist"
-	],
-	"main": "dist/api/index.js",
-	"exports": {
-		".": "./dist/api/index.ts"
-	},
-	"type": "module",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/myelectio/api.myelect.io.git",
 		"directory": "packages/server"
+	},
+	"files": [
+		"dist"
+	],
+	"type": "module",
+	"main": "dist/api/index.js",
+	"exports": {
+		".": "./dist/api/index.ts"
 	},
 	"scripts": {
 		"dev": "vite",
@@ -47,7 +47,7 @@
 		"@myelect.io/api-notifications": "workspace:*",
 		"@myelect.io/api-settings": "workspace:*",
 		"@myelect.io/api-users": "workspace:*",
-		"@scalar/client-side-rendering": "^0.1.7",
+		"@scalar/client-side-rendering": "^0.1.9",
 		"hono": "catalog:",
 		"zod": "catalog:"
 	},

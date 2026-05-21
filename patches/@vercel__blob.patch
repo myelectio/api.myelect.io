@@ -1,8 +1,20 @@
-diff --git a/dist/chunk-WCA6LLLU.cjs b/dist/chunk-WCA6LLLU.cjs
-index a02697df77f98e6e7d60a79cca4cac0ef0a07d2e..185dd7eacc2209fd875c5e5448fde909c34bb2ed 100644
---- a/dist/chunk-WCA6LLLU.cjs
-+++ b/dist/chunk-WCA6LLLU.cjs
-@@ -271,8 +271,7 @@ function isNetworkError(error) {
+diff --git a/dist/chunk-3D2SZ6M2.js b/dist/chunk-3D2SZ6M2.js
+index cf39ff780d5eefbd1dccfe83a3bad89ceb793f56..1919172c06f023e1a2a8fe3014d616ce44378d20 100644
+--- a/dist/chunk-3D2SZ6M2.js
++++ b/dist/chunk-3D2SZ6M2.js
+@@ -413,7 +413,6 @@ function isNetworkError(error) {
+ }
+ 
+ // src/fetch.ts
+-import { fetch } from "undici";
+ var hasFetch = typeof fetch === "function";
+ var hasFetchWithUploadProgress = hasFetch && supportsRequestStreams;
+ var CHUNK_SIZE = 64 * 1024;
+diff --git a/dist/chunk-KWR42HXH.cjs b/dist/chunk-KWR42HXH.cjs
+index d8053bc7a7a94fe740c84a1aa063b8913983c3d4..9b6d19b593dd3d4031daecf53107d788fa6747fa 100644
+--- a/dist/chunk-KWR42HXH.cjs
++++ b/dist/chunk-KWR42HXH.cjs
+@@ -413,8 +413,7 @@ function isNetworkError(error) {
  }
  
  // src/fetch.ts
@@ -12,7 +24,7 @@ index a02697df77f98e6e7d60a79cca4cac0ef0a07d2e..185dd7eacc2209fd875c5e5448fde909
  var hasFetchWithUploadProgress = hasFetch && supportsRequestStreams;
  var CHUNK_SIZE = 64 * 1024;
  var blobFetch = async ({
-@@ -299,7 +298,7 @@ var blobFetch = async ({
+@@ -441,7 +440,7 @@ var blobFetch = async ({
      }
    }
    const duplex = supportsRequestStreams && body && isStream(body) ? "half" : void 0;
@@ -21,23 +33,11 @@ index a02697df77f98e6e7d60a79cca4cac0ef0a07d2e..185dd7eacc2209fd875c5e5448fde909
      input,
      // @ts-expect-error -- Blob and Nodejs Blob are triggering type errors, fine with it
      {
-diff --git a/dist/chunk-WLMB4XQD.js b/dist/chunk-WLMB4XQD.js
-index ad44dcef9c8112c41bf3e763cea195527dbb7235..0a636b2e56645c2f496c8b291dd35736365faa80 100644
---- a/dist/chunk-WLMB4XQD.js
-+++ b/dist/chunk-WLMB4XQD.js
-@@ -271,7 +271,6 @@ function isNetworkError(error) {
- }
- 
- // src/fetch.ts
--import { fetch } from "undici";
- var hasFetch = typeof fetch === "function";
- var hasFetchWithUploadProgress = hasFetch && supportsRequestStreams;
- var CHUNK_SIZE = 64 * 1024;
 diff --git a/dist/client.cjs b/dist/client.cjs
-index 7cab5d01d90cb3390b0451069ef755399ab596d7..83f8e91037ba6892423647f5092b6300c39b59b7 100644
+index 8f977581ea75942e5b22667dfabf93e143f825d3..fc51965353294ee6310ca3754fe27c91c4bc6ef4 100644
 --- a/dist/client.cjs
 +++ b/dist/client.cjs
-@@ -11,7 +11,6 @@ var _chunkWCA6LLLUcjs = require('./chunk-WCA6LLLU.cjs');
+@@ -13,7 +13,6 @@ var _chunkKWR42HXHcjs = require('./chunk-KWR42HXH.cjs');
  
  // src/client.ts
  var _crypto = require('crypto'); var crypto = _interopRequireWildcard(_crypto);
@@ -45,7 +45,16 @@ index 7cab5d01d90cb3390b0451069ef755399ab596d7..83f8e91037ba6892423647f5092b6300
  function createPutExtraChecks(methodName) {
    return function extraChecks(options) {
      if (!options.token.startsWith("vercel_blob_client_")) {
-@@ -225,7 +224,7 @@ async function retrieveClientToken(options) {
+@@ -386,7 +385,7 @@ async function retrieveClientToken(options) {
+       multipart: options.multipart
+     }
+   };
+-  const res = await _undici.fetch.call(void 0, url, {
++  const res = await fetch.call(void 0, url, {
+     method: "POST",
+     body: JSON.stringify(event),
+     headers: {
+@@ -416,7 +415,7 @@ async function retrievePresignedUrlPayload(options) {
        multipart: options.multipart
      }
    };
@@ -55,11 +64,11 @@ index 7cab5d01d90cb3390b0451069ef755399ab596d7..83f8e91037ba6892423647f5092b6300
      body: JSON.stringify(event),
      headers: {
 diff --git a/dist/client.d.cts b/dist/client.d.cts
-index dd4146f838b3a7a3cb7eb5b3c14a707be72c1552..4a513f54b1614ebc4569040b99fdccb82bff3673 100644
+index c1f18868a5d7c547e320b132005e103626fbbd3a..3a707e8751e8be47fff229ce31e90634c4be2e43 100644
 --- a/dist/client.d.cts
 +++ b/dist/client.d.cts
 @@ -2,7 +2,6 @@ import { B as BlobAccessType, W as WithUploadProgress, a as BlobCommandOptions,
- export { e as createFolder } from './create-folder-vlS2Pu_G.cjs';
+ export { i as createFolder } from './create-folder-DFjrvss1.cjs';
  import { IncomingMessage } from 'node:http';
  import 'stream';
 -import 'undici';
@@ -67,11 +76,11 @@ index dd4146f838b3a7a3cb7eb5b3c14a707be72c1552..4a513f54b1614ebc4569040b99fdccb8
  /**
   * Interface for put, upload and multipart upload operations.
 diff --git a/dist/client.d.ts b/dist/client.d.ts
-index 35d6f3b161e95bf881c82db6204072e300d38c5c..b0f2693d18843b9becb8769f0eeeef6fdeeac1b2 100644
+index 86d06623ad2f1b95dfd59f4373ebcfa471c9d795..f60e831e63c0ef5bf64474cce907b81a7fe0e8bb 100644
 --- a/dist/client.d.ts
 +++ b/dist/client.d.ts
 @@ -2,7 +2,6 @@ import { B as BlobAccessType, W as WithUploadProgress, a as BlobCommandOptions,
- export { e as createFolder } from './create-folder-vlS2Pu_G.js';
+ export { i as createFolder } from './create-folder-DFjrvss1.js';
  import { IncomingMessage } from 'node:http';
  import 'stream';
 -import 'undici';
@@ -79,10 +88,10 @@ index 35d6f3b161e95bf881c82db6204072e300d38c5c..b0f2693d18843b9becb8769f0eeeef6f
  /**
   * Interface for put, upload and multipart upload operations.
 diff --git a/dist/client.js b/dist/client.js
-index c55913c3de25cacd62b5e50e2bca0c4191c81388..4bae0da5cc8f892c104c34bf02ce5a2a9ab6a903 100644
+index be1291aee057fdf0951e13f4cf01a5a850dae02c..dc2b06477a6bc6bfa52bf7b14d6ac1169480bf5e 100644
 --- a/dist/client.js
 +++ b/dist/client.js
-@@ -11,7 +11,6 @@ import {
+@@ -13,7 +13,6 @@ import {
  
  // src/client.ts
  import * as crypto from "crypto";
@@ -90,20 +99,20 @@ index c55913c3de25cacd62b5e50e2bca0c4191c81388..4bae0da5cc8f892c104c34bf02ce5a2a
  function createPutExtraChecks(methodName) {
    return function extraChecks(options) {
      if (!options.token.startsWith("vercel_blob_client_")) {
-diff --git a/dist/create-folder-vlS2Pu_G.d.cts b/dist/create-folder-vlS2Pu_G.d.cts
-index 135d52697a8fa2dcfeeca347ee5dde3d2a5fcc04..91d2804a7403d57b45f0ea9885a6d41881e315b8 100644
---- a/dist/create-folder-vlS2Pu_G.d.cts
-+++ b/dist/create-folder-vlS2Pu_G.d.cts
+diff --git a/dist/create-folder-DFjrvss1.d.cts b/dist/create-folder-DFjrvss1.d.cts
+index 81e92691c6cdb2b88f64e4c3781f67e29d42df1a..e856b9997036d4f8712e00238c41aa225d8d1fa0 100644
+--- a/dist/create-folder-DFjrvss1.d.cts
++++ b/dist/create-folder-DFjrvss1.d.cts
 @@ -1,5 +1,4 @@
  import { Readable } from 'stream';
 -import { File } from 'undici';
  
  interface BlobCommandOptions {
      /**
-diff --git a/dist/create-folder-vlS2Pu_G.d.ts b/dist/create-folder-vlS2Pu_G.d.ts
-index 135d52697a8fa2dcfeeca347ee5dde3d2a5fcc04..91d2804a7403d57b45f0ea9885a6d41881e315b8 100644
---- a/dist/create-folder-vlS2Pu_G.d.ts
-+++ b/dist/create-folder-vlS2Pu_G.d.ts
+diff --git a/dist/create-folder-DFjrvss1.d.ts b/dist/create-folder-DFjrvss1.d.ts
+index 81e92691c6cdb2b88f64e4c3781f67e29d42df1a..e856b9997036d4f8712e00238c41aa225d8d1fa0 100644
+--- a/dist/create-folder-DFjrvss1.d.ts
++++ b/dist/create-folder-DFjrvss1.d.ts
 @@ -1,5 +1,4 @@
  import { Readable } from 'stream';
 -import { File } from 'undici';
@@ -111,18 +120,18 @@ index 135d52697a8fa2dcfeeca347ee5dde3d2a5fcc04..91d2804a7403d57b45f0ea9885a6d418
  interface BlobCommandOptions {
      /**
 diff --git a/dist/index.cjs b/dist/index.cjs
-index 4fc61eaeb98927824c970b53d50937a5d63d13e0..a4d71f0d9e18cf1cdd8c6d603480d8769dd3c7ed 100644
+index 2ac622d347e5097b258f899a351115856d90fc45..02cc8708922ae95ca13e7d77bd208469a099a095 100644
 --- a/dist/index.cjs
 +++ b/dist/index.cjs
-@@ -76,7 +76,6 @@ async function head(urlOrPathname, options) {
+@@ -82,7 +82,6 @@ async function head(urlOrPathname, options) {
  }
  
  // src/get.ts
 -var _undici = require('undici');
- function isUrl(urlOrPathname) {
-   return urlOrPathname.startsWith("http://") || urlOrPathname.startsWith("https://");
- }
-@@ -145,7 +144,7 @@ async function get(urlOrPathname, options) {
+ function extractPathnameFromUrl(url) {
+   try {
+     const parsedUrl = new URL(url);
+@@ -143,7 +142,7 @@ async function get(urlOrPathname, options) {
      url.searchParams.set("cache", "0");
      fetchUrl = url.toString();
    }
@@ -132,44 +141,44 @@ index 4fc61eaeb98927824c970b53d50937a5d63d13e0..a4d71f0d9e18cf1cdd8c6d603480d876
      headers: requestHeaders,
      signal: options.abortSignal
 diff --git a/dist/index.d.cts b/dist/index.d.cts
-index ab1b35b26b5f6f3ce97e980053d094bd81dd2ca2..e6ec8278f5af2a7e27b92c1eb8ae45207c23b5c2 100644
+index ead32cf591e2c649c4f7a8fbf8251f073961fa46..01caf3fe50bbb57a4e6ba39beec3269dc447f875 100644
 --- a/dist/index.d.cts
 +++ b/dist/index.d.cts
 @@ -1,6 +1,5 @@
- import { f as CommonCreateBlobOptions, W as WithUploadProgress, g as BlobError, a as BlobCommandOptions, B as BlobAccessType, b as Part, h as CompleteMultipartUploadCommandOptions, P as PutBlobResult, c as PutBody, U as UploadPartCommandOptions } from './create-folder-vlS2Pu_G.cjs';
- export { i as CreateFolderCommandOptions, j as CreateFolderResult, O as OnUploadProgressCallback, k as PartInput, l as UploadProgressEvent, e as createFolder, m as getDownloadUrl } from './create-folder-vlS2Pu_G.cjs';
+ import { j as CommonCreateBlobOptions, W as WithUploadProgress, k as BlobError, a as BlobCommandOptions, B as BlobAccessType, e as Part, l as CompleteMultipartUploadCommandOptions, P as PutBlobResult, f as PutBody, U as UploadPartCommandOptions } from './create-folder-DFjrvss1.cjs';
+ export { b as BlobClientTokenConstraintOptions, m as CreateFolderCommandOptions, n as CreateFolderResult, D as DelegationOperation, d as IssueSignedTokenOptions, I as IssuedSignedToken, O as OnUploadProgressCallback, o as PartInput, p as PresignDeleteUrlOptions, q as PresignGetUrlOptions, r as PresignHeadUrlOptions, c as PresignPutUrlOptions, s as PresignUrlOptions, t as PresignUrlResult, g as PresignedUrlPayload, u as UploadProgressEvent, i as createFolder, v as getDownloadUrl, w as issueSignedToken, x as parseStoreIdFromDelegationToken, y as parseStoreIdFromPresignedUrl, z as presignUrl } from './create-folder-DFjrvss1.cjs';
 -import { Headers } from 'undici';
  import 'stream';
  
  interface PutCommandOptions extends CommonCreateBlobOptions, WithUploadProgress {
 diff --git a/dist/index.d.ts b/dist/index.d.ts
-index 7de8b37eb17ae3d2b86dcfe12903a4b3824b30c6..72b89b4c46f51e607c29826572b94baf064ded23 100644
+index e127b122144fd15329e5fc3ce1906d4e54078e0f..9356442d28d661fe0cec83ad34bf94a7e84c424e 100644
 --- a/dist/index.d.ts
 +++ b/dist/index.d.ts
 @@ -1,6 +1,5 @@
- import { f as CommonCreateBlobOptions, W as WithUploadProgress, g as BlobError, a as BlobCommandOptions, B as BlobAccessType, b as Part, h as CompleteMultipartUploadCommandOptions, P as PutBlobResult, c as PutBody, U as UploadPartCommandOptions } from './create-folder-vlS2Pu_G.js';
- export { i as CreateFolderCommandOptions, j as CreateFolderResult, O as OnUploadProgressCallback, k as PartInput, l as UploadProgressEvent, e as createFolder, m as getDownloadUrl } from './create-folder-vlS2Pu_G.js';
+ import { j as CommonCreateBlobOptions, W as WithUploadProgress, k as BlobError, a as BlobCommandOptions, B as BlobAccessType, e as Part, l as CompleteMultipartUploadCommandOptions, P as PutBlobResult, f as PutBody, U as UploadPartCommandOptions } from './create-folder-DFjrvss1.js';
+ export { b as BlobClientTokenConstraintOptions, m as CreateFolderCommandOptions, n as CreateFolderResult, D as DelegationOperation, d as IssueSignedTokenOptions, I as IssuedSignedToken, O as OnUploadProgressCallback, o as PartInput, p as PresignDeleteUrlOptions, q as PresignGetUrlOptions, r as PresignHeadUrlOptions, c as PresignPutUrlOptions, s as PresignUrlOptions, t as PresignUrlResult, g as PresignedUrlPayload, u as UploadProgressEvent, i as createFolder, v as getDownloadUrl, w as issueSignedToken, x as parseStoreIdFromDelegationToken, y as parseStoreIdFromPresignedUrl, z as presignUrl } from './create-folder-DFjrvss1.js';
 -import { Headers } from 'undici';
  import 'stream';
  
  interface PutCommandOptions extends CommonCreateBlobOptions, WithUploadProgress {
 diff --git a/dist/index.js b/dist/index.js
-index d15738bdcd3366de1c047613598098b5c8b2d172..67d4ea56629f17061b4871d99dc38ea0a984fdec 100644
+index f0e1f473eba4ba9ace9958b483e894cc1c03708d..0309e447b41ab12871d37e42c059be1afd094fea 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -76,7 +76,6 @@ async function head(urlOrPathname, options) {
+@@ -82,7 +82,6 @@ async function head(urlOrPathname, options) {
  }
  
  // src/get.ts
 -import { fetch } from "undici";
- function isUrl(urlOrPathname) {
-   return urlOrPathname.startsWith("http://") || urlOrPathname.startsWith("https://");
- }
+ function extractPathnameFromUrl(url) {
+   try {
+     const parsedUrl = new URL(url);
 diff --git a/dist/undici-browser.js b/dist/undici-browser.js
 deleted file mode 100644
 index 5a243ab0db64849ff22c0e933dc21e0582bde47f..0000000000000000000000000000000000000000
 diff --git a/package.json b/package.json
-index 085ff381da8843b5b48d36959f4bc3d1ea39b3bc..fd49cba861487929c492be8fa6fea19687fbc663 100644
+index 25a4347d0c367238747d294980cb6fdf17402c15..6775c6819693ea745ee99802a4a9dfa956652d40 100644
 --- a/package.json
 +++ b/package.json
 @@ -24,7 +24,6 @@

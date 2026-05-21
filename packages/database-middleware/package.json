@@ -1,41 +1,41 @@
 {
-	"name": "@api.myelect.io/database-middleware",
-	"description": "MyElect.io database middleware for Hono",
-	"homepage": "https://github.com/myelectio/api.myelect.io#readme",
-	"bugs": "https://github.com/myelectio/api.myelect.io/issues",
-	"contributors": [
-		{
-			"name": "Mumtaz Aziz",
-			"url": "https://mumtazaziz.com",
-			"email": "developer@mumtazaziz.com"
-		},
-		{
-			"name": "Theodore Alvin Tanjaya"
-		}
-	],
-	"main": "src/index.ts",
-	"exports": {
-		".": "./src/index.ts",
-		"./schemas": "./src/schemas.ts"
-	},
-	"type": "module",
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/myelectio/api.myelect.io.git",
-		"directory": "packages/database-middleware"
-	},
-	"scripts": {
-		"lint": "tsc --noEmit"
-	},
-	"dependencies": {
-		"@api.myelect.io/database": "workspace:*"
-	},
-	"devDependencies": {
-		"@myelect.io/typescript-config": "workspace:*",
-		"hono": "catalog:",
-		"typescript": "catalog:"
-	},
-	"peerDependencies": {
-		"hono": "catalog:"
-	}
+  "name": "@api.myelect.io/database-middleware",
+  "description": "MyElect.io database middleware for Hono",
+  "homepage": "https://github.com/myelectio/api.myelect.io#readme",
+  "bugs": "https://github.com/myelectio/api.myelect.io/issues",
+  "contributors": [
+    {
+      "name": "Mumtaz Aziz",
+      "url": "https://mumtazaziz.com",
+      "email": "developer@mumtazaziz.com"
+    },
+    {
+      "name": "Theodore Alvin Tanjaya"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/myelectio/api.myelect.io.git",
+    "directory": "packages/database-middleware"
+  },
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schemas": "./src/schemas.ts"
+  },
+  "scripts": {
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@api.myelect.io/database": "workspace:*"
+  },
+  "devDependencies": {
+    "@myelect.io/typescript-config": "workspace:*",
+    "hono": "catalog:",
+    "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "hono": "catalog:"
+  }
 }

@@ -1,4 +1,5 @@
 {
+	"private": true,
 	"homepage": "https://github.com/myelectio/api.myelect.io#readme",
 	"bugs": "https://github.com/myelectio/api.myelect.io/issues",
 	"contributors": [
@@ -15,6 +16,9 @@
 		"type": "git",
 		"url": "https://github.com/myelectio/api.myelect.io.git"
 	},
+	"workspaces": [
+		"packages/*"
+	],
 	"scripts": {
 		"dev": "turbo run dev --ui=tui",
 		"test": "turbo run test",
@@ -30,9 +34,5 @@
 		"@biomejs/biome": "catalog:",
 		"turbo": "^2.9.14"
 	},
-	"packageManager": "pnpm@11.0.8+sha512.4c4097e1dd2d42372c4e7fa5a791ff28fc75a484c7ac192e64b1df0fdef17594ba982f9b4fed9adfb3c757846f565b799b2763fb3733d1de1bcb82cf46684912",
-	"private": true,
-	"workspaces": [
-		"packages/*"
-	]
+	"packageManager": "pnpm@11.1.3+sha512.c85357fe17ca12dd23dd7071822666dfd7e3cb76fe214e3370b5ea2fb34f2a231185509b63e717f3cd0acb38dd3f8d82bcd5e8172400ae678b70ea4fbed0896d"
 }
