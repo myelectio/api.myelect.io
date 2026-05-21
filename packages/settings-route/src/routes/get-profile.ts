@@ -1,6 +1,14 @@
-import type { RequireAuthEnv } from "@api.myelect.io/auth-middleware";
+import {
+	authMiddleware,
+	type RequireAuthEnv,
+	requireAuth,
+} from "@api.myelect.io/auth-middleware";
+import {
+	type DatabaseEnv,
+	databaseMiddleware,
+} from "@api.myelect.io/database-middleware";
 import { UserSchema } from "@api.myelect.io/database-middleware/schemas";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
@@ -12,8 +20,9 @@ const route = createRoute({
 	summary: "Get profile",
 	description: "Returns the current user profile.",
 	tags: ["settings"],
-	method: "get",
 	path: "/",
+	method: "get",
+	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	responses: {
 		200: {
 			description: "Profile found.",
@@ -26,8 +35,7 @@ const route = createRoute({
 	},
 });
 
-const getProfile = new OpenAPIHono<RequireAuthEnv>().openapi(route, (c) =>
-	c.json({ success: true, data: c.get("user") }, 200),
-);
-
-export default getProfile;
+export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
+	route,
+	handler: (c) => c.json({ success: true, data: c.get("user") }, 200),
+});

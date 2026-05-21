@@ -1,0 +1,35 @@
+model AccessibilitySettings {
+    user         User       @relation(fields: [userId], references: [id])
+    /// @zod.brand<"UserId">()
+    userId       Int        @id @map("student_id")
+    fontFamily   FontFamily @default(DEFAULT) @map("font_family")
+    fontSize     Float      @default(1) @map("font_size")
+    reduceMotion Boolean    @default(false) @map("reduce_motion")
+    highContrast Boolean    @default(false) @map("high_contrast")
+    pointerSize  UISize     @default(DEFAULT) @map("pointer_size")
+    lineSpacing  UISpacing  @default(DEFAULT) @map("line_spacing")
+    wordSpacing  UISpacing  @default(DEFAULT) @map("word_spacing")
+
+    @@map("accessibility_settings")
+}
+
+enum FontFamily {
+    DEFAULT      @map("default")
+    OPENDYSLEXIC @map("opendyslexic")
+
+    @@map("font_family")
+}
+
+enum UISize {
+    DEFAULT @map("default")
+    LARGE   @map("large")
+
+    @@map("ui_size")
+}
+
+enum UISpacing {
+    DEFAULT @map("default")
+    LARGE   @map("large")
+
+    @@map("ui_spacing")
+}

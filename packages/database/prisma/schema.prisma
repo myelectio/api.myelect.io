@@ -19,29 +19,30 @@ datasource db {
 model User {
     /// The user's ID.
     /// @zod.brand<"UserId">()
-    id                  Int                  @id @default(autoincrement())
+    id                    Int                    @id @default(autoincrement())
     /// The user's email address.
     /// @zod.email()
-    email               String               @unique
+    email                 String                 @unique
     /// The user's first name.
     /// @zod.min(1)
-    firstName           String               @map("first_name")
+    firstName             String                 @map("first_name")
     /// The user's last name.
     /// @zod.min(1)
-    lastName            String               @map("last_name")
-    course              Course?              @relation(fields: [courseCode], references: [code])
-    courseOffering      CourseOffering?      @relation(fields: [courseCode, courseMode, courseLocation], references: [code, mode, location])
-    courseCode          String?              @map("course_code")
-    courseMode          String?              @map("course_mode")
-    courseLocation      String?              @map("course_location")
-    courseStartDate     DateTime?            @map("course_start_date")
-    isSuperAdmin        Boolean              @default(false) @map("is_super_admin")
-    escalationRequests  EscalationRequest[]  @relation()
-    resolvedRequests    EscalationRequest[]  @relation("resolved_by")
-    clubMemberships     ClubMembership[]
-    electionCandidates  ElectionCandidate[]
-    notifications       Notification[]
-    electionAttendances ElectionAttendance[]
+    lastName              String                 @map("last_name")
+    course                Course?                @relation(fields: [courseCode], references: [code])
+    courseOffering        CourseOffering?        @relation(fields: [courseCode, courseMode, courseLocation], references: [code, mode, location])
+    courseCode            String?                @map("course_code")
+    courseMode            String?                @map("course_mode")
+    courseLocation        String?                @map("course_location")
+    courseStartDate       DateTime?              @map("course_start_date")
+    isSuperAdmin          Boolean                @default(false) @map("is_super_admin")
+    escalationRequests    EscalationRequest[]    @relation()
+    resolvedRequests      EscalationRequest[]    @relation("resolved_by")
+    clubMemberships       ClubMembership[]
+    electionCandidates    ElectionCandidate[]
+    notifications         Notification[]
+    electionAttendances   ElectionAttendance[]
+    accessibilitySettings AccessibilitySettings?
 
     @@map("students")
 }
