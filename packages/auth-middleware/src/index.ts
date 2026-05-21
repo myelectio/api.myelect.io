@@ -52,7 +52,8 @@ export const authMiddleware = (() => {
 		}
 		const firebaseApp = await getFirebaseApp(firebaseConfig, bearerToken);
 		const { currentUser } = await getFirebaseAuth(firebaseApp);
-		if (!currentUser?.email) return await next();
+		if (!currentUser?.email?.match(/@(?:student\.)?monash\.edu$/))
+			return await next();
 
 		const prisma = c.get("prisma");
 		if (!prisma)
