@@ -1,6 +1,8 @@
+import { authMiddleware, requireAuth } from "@api.myelect.io/auth-middleware";
 import {
 	ClubStatus,
 	type DatabaseEnv,
+	databaseMiddleware,
 } from "@api.myelect.io/database-middleware";
 import { ElectionSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
@@ -47,6 +49,7 @@ const route = createRoute({
 	tags: ["elections"],
 	method: "post",
 	path: "/",
+	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		body: {
 			description: "Election data",

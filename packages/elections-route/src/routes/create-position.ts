@@ -1,5 +1,7 @@
+import { authMiddleware, requireAuth } from "@api.myelect.io/auth-middleware";
 import {
 	type DatabaseEnv,
+	databaseMiddleware,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
 import { ElectionPositionSchema } from "@api.myelect.io/database-middleware/schemas";
@@ -35,6 +37,7 @@ const route = createRoute({
 	tags: ["elections"],
 	method: "post",
 	path: "/{electionId}/positions",
+	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		params: RequestParamSchema,
 		body: {

@@ -25,7 +25,7 @@ export const app = new OpenAPIHono()
 	.route("/", settings)
 	.route("/", users)
 	.onError((error, c) => {
-		console.error(error);
+		console.error(error, error.stack);
 		return c.json({ success: false, error: { message: error.message } }, 500);
 	});
 
