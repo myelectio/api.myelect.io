@@ -73,10 +73,9 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		const error = { message: "Election not found." };
 		return c.json({ success: false, error }, 404);
 	}
-
-	if (election.status !== ElectionStatus.PENDING) {
+	if (election.status !== ElectionStatus.DRAFT) {
 		const error = {
-			message: "Cannot delete positions of an active or ended election",
+			message: "Cannot delete positions of a published election.",
 		};
 		return c.json({ success: false, error }, 400);
 	}

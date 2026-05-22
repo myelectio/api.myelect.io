@@ -1,10 +1,9 @@
 import {
 	type DatabaseEnv,
 	ElectionStatus,
-	Prisma,
 } from "@api.myelect.io/database-middleware";
 import { ElectionPositionSchema } from "@api.myelect.io/database-middleware/schemas";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ElectionIdSchema } from "../schemas";
 
 const RequestParamSchema = z.object({
@@ -35,7 +34,7 @@ const route = createRoute({
 		"Creates a new position for a PENDING election. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
 	method: "post",
-	path: "/",
+	path: "/{electionId}/positions",
 	request: {
 		params: RequestParamSchema,
 		body: {
@@ -83,58 +82,48 @@ const route = createRoute({
 	},
 });
 
-export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const { electionId } = c.req.valid("param");
+export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
+	route,
+	handler: async (c) => {
+		const prisma = c.get("prisma");
+		const { electionId } = c.req.valid("param");
 
-	try {
-		const election = await prisma.election.findUniqueOrThrow({
+		const election = await prisma.election.findUnique({
 			where: { id: electionId },
 			select: { status: true },
 		});
-
-		if (election.status !== ElectionStatus.PENDING)
-			return c.json(
-				{
-					success: false,
-					error: {
-						message: "Cannot add positions to an active or ended election",
-					},
-				},
-				409,
-			);
-	} catch (e) {
-		if (
-			e instanceof Prisma.PrismaClientKnownRequestError &&
-			e.code === "P2025"
-		) {
+		if (!election) {
 			const error = { message: "Election not found." };
 			return c.json({ success: false, error }, 404);
 		}
-		throw e;
-	}
+		if (election.status !== ElectionStatus.DRAFT) {
+			const error = {
+				message: "Cannot add positions to a published election.",
+			};
+			return c.json({ success: false, error }, 409);
+		}
+		const lastPosition = await prisma.electionPosition.findFirst({
+			where: { electionId },
+			orderBy: { order: "desc" },
+			select: { order: true },
+		});
+		const nextOrder = (lastPosition?.order ?? 0) + 1;
 
-	const lastPosition = await prisma.electionPosition.findFirst({
-		where: { electionId },
-		orderBy: { order: "desc" },
-		select: { order: true },
-	});
-	const nextOrder = (lastPosition?.order ?? 0) + 1;
-
-	const position = await prisma.electionPosition.create({
-		data: { electionId, ...c.req.valid("json"), order: nextOrder },
-	});
-	return c.json(
-		{
-			success: true,
-			data: {
-				...position,
-				id: ElectionPositionSchema.shape.id.parse(position.id),
-				electionId: ElectionPositionSchema.shape.electionId.parse(
-					position.electionId,
-				),
+		const position = await prisma.electionPosition.create({
+			data: { electionId, ...c.req.valid("json"), order: nextOrder },
+		});
+		return c.json(
+			{
+				success: true,
+				data: {
+					...position,
+					id: ElectionPositionSchema.shape.id.parse(position.id),
+					electionId: ElectionPositionSchema.shape.electionId.parse(
+						position.electionId,
+					),
+				},
 			},
-		},
-		201,
-	);
+			201,
+		);
+	},
 });

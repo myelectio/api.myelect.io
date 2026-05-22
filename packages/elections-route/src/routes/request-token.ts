@@ -97,17 +97,14 @@ export default new OpenAPIHono<DatabaseEnv & RequireAuthEnv>().openapi(
 			},
 		});
 		if (!election) return c.notFound();
-
 		if (election.club.status === ClubStatus.INACTIVE) {
 			const error = { message: "This club is currently inactive" };
 			return c.json({ success: false, error }, 400);
 		}
-
-		if (election.club.memberships.length === 0) {
+		if (!election.club.memberships.length) {
 			const error = { message: "You are not a member of this club" };
 			return c.json({ success: false, error }, 403);
 		}
-
 		if (election.status !== ElectionStatus.ACTIVE) {
 			const error = { message: "Election is not active" };
 			return c.json({ success: false, error }, 400);

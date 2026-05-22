@@ -103,9 +103,9 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		const error = { message: "Election not found." };
 		return c.json({ success: false, error }, 404);
 	}
-	if (election.status !== ElectionStatus.PENDING) {
+	if (election.status !== ElectionStatus.DRAFT) {
 		const error = {
-			message: "Candidates can only be registered during pending state",
+			message: "Cannot add candidates to a published election.",
 		};
 		return c.json({ success: false, error }, 400);
 	}

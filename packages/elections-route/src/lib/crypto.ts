@@ -1,9 +1,11 @@
 const textEncoder = new TextEncoder();
 
 const Uint8Array_toHex = (array: Uint8Array) => {
-	if ("toHex" in array && typeof array.toHex === "function") {
+	for (;;) {
+		if (!("toHex" in array)) break;
+		if (typeof array.toHex !== "function") break;
 		const hex = array.toHex();
-		if (typeof hex !== "string") throw new Error();
+		if (typeof hex !== "string") break;
 		return hex;
 	}
 	return Array.from(array)

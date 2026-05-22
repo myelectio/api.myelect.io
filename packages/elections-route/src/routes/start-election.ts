@@ -74,7 +74,6 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		const error = { message: "Election not found." };
 		return c.json({ success: false, error }, 404);
 	}
-
 	if (election.status !== ElectionStatus.PENDING) {
 		const error = { message: "Election has already started" };
 		return c.json({ success: false, error }, 400);

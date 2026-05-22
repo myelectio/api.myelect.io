@@ -73,8 +73,8 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		return c.json({ success: false, error }, 404);
 	}
 
-	if (election.status !== ElectionStatus.PENDING) {
-		const error = { message: "Cannot delete an active or ended election" };
+	if (election.status !== ElectionStatus.DRAFT) {
+		const error = { message: "Cannot delete a published election." };
 		return c.json({ success: false, error }, 400);
 	}
 

@@ -1,4 +1,5 @@
 import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
+import { BallotVoteSchema } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { hashValue } from "../lib/crypto";
 import { ElectionIdSchema } from "../schemas";
@@ -14,19 +15,8 @@ const RequestQuerySchema = z.object({
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: z.object({
-		election: z.object({
-			id: z.number().int(),
-			title: z.string(),
-		}),
 		ballot: z.object({
-			id: z.number().int(),
-			votes: z.array(
-				z.object({
-					positionId: z.number().int(),
-					candidateId: z.number().int(),
-					preference: z.number().int(),
-				}),
-			),
+			votes: z.array(BallotVoteSchema.omit({ ballotId: true })),
 		}),
 	}),
 });
@@ -93,11 +83,12 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 	const tokenHash = await hashValue(token);
 	const session = await prisma.votingSession.findUnique({
 		where: { tokenHash, electionId: c.req.valid("param").electionId },
-		include: {
-			election: true,
+		select: {
+			usedAt: true,
 			ballot: {
-				include: {
+				select: {
 					votes: {
+						select: { positionId: true, candidateId: true, preference: true },
 						orderBy: [{ positionId: "asc" }, { preference: "asc" }],
 					},
 				},
@@ -126,16 +117,15 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		{
 			success: true,
 			data: {
-				election: {
-					id: session.election.id,
-					title: session.election.title,
-				},
 				ballot: {
-					id: session.ballot.id,
-					votes: session.ballot.votes.map((v) => ({
-						positionId: v.positionId,
-						candidateId: v.candidateId,
-						preference: v.preference,
+					votes: session.ballot.votes.map((vote) => ({
+						...vote,
+						positionId: BallotVoteSchema.shape.positionId.parse(
+							vote.positionId,
+						),
+						candidateId: BallotVoteSchema.shape.candidateId.parse(
+							vote.candidateId,
+						),
 					})),
 				},
 			},

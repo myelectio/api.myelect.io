@@ -81,9 +81,9 @@ reorderPositions.openapi(route, async (c) => {
 		return c.json({ success: false, error }, 404);
 	}
 
-	if (election.status !== ElectionStatus.PENDING) {
+	if (election.status !== ElectionStatus.DRAFT) {
 		const error = {
-			message: "Cannot reorder positions of an active or ended election",
+			message: "Cannot reorder positions of a published election.",
 		};
 		return c.json({ success: false, error }, 400);
 	}

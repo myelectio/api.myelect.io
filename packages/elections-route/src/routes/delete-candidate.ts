@@ -88,17 +88,12 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 			where: { id: electionId },
 			select: { status: true },
 		});
-
-		if (election.status !== ElectionStatus.PENDING)
-			return c.json(
-				{
-					success: false,
-					error: {
-						message: "Candidates can only be withdrawn before election starts.",
-					},
-				},
-				409,
-			);
+		if (election.status !== ElectionStatus.DRAFT) {
+			const error = {
+				message: "Cannot delete candidates to a published election.",
+			};
+			return c.json({ success: false, error }, 409);
+		}
 	} catch (e) {
 		if (
 			e instanceof Prisma.PrismaClientKnownRequestError &&
