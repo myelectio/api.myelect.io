@@ -14,6 +14,7 @@ const RequestJSONSchema = ElectionSchema.omit({
 	id: true,
 	createdAt: true,
 	updatedAt: true,
+	computedAt: true,
 	clubId: true,
 })
 	.extend({

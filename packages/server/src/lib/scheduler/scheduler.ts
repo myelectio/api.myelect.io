@@ -198,6 +198,11 @@ async function computeElectionResults(
 		}
 	}
 
+	await prisma.election.update({
+		where: { id: electionId },
+		data: { computedAt: new Date() },
+	});
+
 	// Notify once after all positions are processed, not per position
 	const notificationService = new NotificationService(prisma, resend);
 	await notificationService.notifyResultsAvailable(
@@ -220,11 +225,7 @@ async function checkElections(prisma: PrismaClient, resend: Resend) {
 	const toCompute = await prisma.election.findMany({
 		where: {
 			status: ElectionStatus.ENDED,
-			positions: {
-				every: {
-					result: null,
-				},
-			},
+			computedAt: null,
 		},
 	});
 

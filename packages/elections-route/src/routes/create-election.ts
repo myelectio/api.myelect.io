@@ -16,6 +16,7 @@ const RequestJSONSchema = ElectionSchema.omit({
 	createdAt: true,
 	updatedAt: true,
 	status: true,
+	computedAt: true,
 }).extend({
 	startedAt: z
 		.union([z.iso.datetime(), z.int()])

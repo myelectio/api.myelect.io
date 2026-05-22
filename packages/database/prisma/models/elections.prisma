@@ -14,6 +14,7 @@ model Election {
     club          Club                  @relation(fields: [clubId], references: [id])
     /// @zod.brand<"ClubId">()
     clubId        Int                   @map("club_id")
+    computedAt    DateTime?             @map("computed_at")
     cryptography  ElectionCryptography?
     votingSession VotingSession[]
     ballots       Ballot[]
