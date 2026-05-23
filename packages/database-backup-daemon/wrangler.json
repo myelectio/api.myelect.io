@@ -14,7 +14,7 @@
 	"workers_dev": false,
 	"placement": { "mode": "smart" },
 	"triggers": {
-		"crons": ["*/30 * * * *"]
+		"crons": ["0 14 * * *"]
 	},
 	"observability": {
 		"logs": {
