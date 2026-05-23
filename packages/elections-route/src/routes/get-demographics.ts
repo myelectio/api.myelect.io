@@ -6,23 +6,35 @@ import {
 import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ElectionIdSchema } from "../schemas";
 
+const Bucket = z.object({
+	id: z.string(),
+	label: z.string(),
+	eligibleVoters: z.int().nonnegative(),
+	actualVoters: z.int().nonnegative(),
+});
+
+const DemographicsItem = <T extends z.ZodType<string>>(t: T) => {
+	return z.object({
+		key: t,
+		label: z.string(),
+		description: z.string(),
+		buckets: z.array(Bucket),
+	});
+};
+
+const Demographics = z.object({
+	eligibleVoters: z.int().nonnegative(),
+	actualVoters: z.int().nonnegative(),
+	demographics: z.tuple([
+		DemographicsItem(z.literal("faculty")),
+		DemographicsItem(z.literal("yearLevel")),
+		DemographicsItem(z.literal("campus")),
+	]),
+});
+
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
-	data: z.array(
-		z.object({
-			key: z.enum(["faculty", "yearLevel", "campus"]),
-			label: z.string(),
-			description: z.string(),
-			buckets: z.array(
-				z.object({
-					id: z.string(),
-					label: z.string(),
-					eligibleVoters: z.number().int().nonnegative(),
-					actualVoters: z.number().int().nonnegative(),
-				}),
-			),
-		}),
-	),
+	data: Demographics,
 });
 
 const ResponseErrorJSONSchema = z.object({
@@ -158,48 +170,53 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
 			}
 		}
 
-		const faculty = {
-			key: "faculty" as const,
-			label: "Faculty",
-			description: "Turnout by faculty.",
-			buckets: [...facultyBuckets.entries()]
-				.sort(([a], [b]) => a.localeCompare(b))
-				.map(([name, v]) => ({
-					id: slugify(name),
-					label: name,
-					eligibleVoters: v.eligible,
-					actualVoters: v.voted,
-				})),
-		};
+		const data = {
+			eligibleVoters: election.club.memberships.length,
+			actualVoters: election.attendances.length,
+			demographics: [
+				{
+					key: "faculty",
+					label: "Faculty",
+					description: "Turnout by faculty.",
+					buckets: [...facultyBuckets.entries()]
+						.sort(([a], [b]) => a.localeCompare(b))
+						.map(([name, v]) => ({
+							id: slugify(name),
+							label: name,
+							eligibleVoters: v.eligible,
+							actualVoters: v.voted,
+						})),
+				},
+				{
+					key: "yearLevel",
+					label: "Year Level",
+					description:
+						"Turnout by year of study (derived from course start date).",
+					buckets: [...yearBuckets.entries()]
+						.sort(([a], [b]) => a - b)
+						.map(([level, v]) => ({
+							id: `year-${level}`,
+							label: yearLevelLabel(level),
+							eligibleVoters: v.eligible,
+							actualVoters: v.voted,
+						})),
+				},
+				{
+					key: "campus",
+					label: "Campus",
+					description: "Turnout by campus location.",
+					buckets: [...campusBuckets.entries()]
+						.sort(([a], [b]) => a.localeCompare(b))
+						.map(([location, v]) => ({
+							id: slugify(location),
+							label: location,
+							eligibleVoters: v.eligible,
+							actualVoters: v.voted,
+						})),
+				},
+			],
+		} satisfies z.infer<typeof Demographics>;
 
-		const yearLevel = {
-			key: "yearLevel" as const,
-			label: "Year Level",
-			description: "Turnout by year of study (derived from course start date).",
-			buckets: [...yearBuckets.entries()]
-				.sort(([a], [b]) => a - b)
-				.map(([level, v]) => ({
-					id: `year-${level}`,
-					label: yearLevelLabel(level),
-					eligibleVoters: v.eligible,
-					actualVoters: v.voted,
-				})),
-		};
-
-		const campus = {
-			key: "campus" as const,
-			label: "Campus",
-			description: "Turnout by campus location.",
-			buckets: [...campusBuckets.entries()]
-				.sort(([a], [b]) => a.localeCompare(b))
-				.map(([location, v]) => ({
-					id: slugify(location),
-					label: location,
-					eligibleVoters: v.eligible,
-					actualVoters: v.voted,
-				})),
-		};
-
-		return c.json({ success: true, data: [faculty, yearLevel, campus] }, 200);
+		return c.json({ success: true, data }, 200);
 	},
 });
