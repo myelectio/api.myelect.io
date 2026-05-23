@@ -1,24 +1,28 @@
-import type { DatabaseEnv } from "@api.myelect.io/database-middleware";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { authMiddleware, requireAuth } from "@api.myelect.io/auth-middleware";
+import {
+	type DatabaseEnv,
+	databaseMiddleware,
+} from "@api.myelect.io/database-middleware";
+import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ElectionIdSchema } from "../schemas";
-
-const BucketSchema = z.object({
-	id: z.string(),
-	label: z.string(),
-	eligibleVoters: z.number().int().nonnegative(),
-	actualVoters: z.number().int().nonnegative(),
-});
-
-const BreakdownSchema = z.object({
-	key: z.enum(["faculty", "yearLevel", "campus"]),
-	label: z.string(),
-	description: z.string(),
-	buckets: z.array(BucketSchema),
-});
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
-	data: z.array(BreakdownSchema),
+	data: z.array(
+		z.object({
+			key: z.enum(["faculty", "yearLevel", "campus"]),
+			label: z.string(),
+			description: z.string(),
+			buckets: z.array(
+				z.object({
+					id: z.string(),
+					label: z.string(),
+					eligibleVoters: z.number().int().nonnegative(),
+					actualVoters: z.number().int().nonnegative(),
+				}),
+			),
+		}),
+	),
 });
 
 const ResponseErrorJSONSchema = z.object({
@@ -34,8 +38,9 @@ const route = createRoute({
 	description:
 		"Returns voter turnout broken down by year level and campus, comparing the club's current eligible members against students who have submitted ballots.",
 	tags: ["elections"],
-	method: "get",
 	path: "/{electionId}/demographics",
+	method: "get",
+	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		params: z.object({
 			electionId: ElectionIdSchema,
@@ -74,124 +79,127 @@ const slugify = (s: string) =>
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-+|-+$/g, "");
 
-const getDemographics = new OpenAPIHono<DatabaseEnv>();
-getDemographics.openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const { electionId } = c.req.valid("param");
+export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
+	route,
+	handler: async (c) => {
+		const prisma = c.get("prisma");
+		const { electionId } = c.req.valid("param");
 
-	const election = await prisma.election.findUnique({
-		where: { id: electionId },
-	});
-	if (!election) {
-		const error = { message: "Election not found." };
-		return c.json({ success: false, error }, 404);
-	}
-
-	const memberships = await prisma.clubMembership.findMany({
-		where: { clubId: election.clubId },
-		include: {
-			user: {
-				include: {
-					course: {
-						select: { faculty: true },
+		const election = await prisma.election.findUnique({
+			where: { id: electionId },
+			select: {
+				club: {
+					select: {
+						memberships: {
+							include: {
+								user: { include: { course: { select: { faculty: true } } } },
+							},
+						},
 					},
 				},
+				attendances: {
+					where: { confirmedAt: { not: null } },
+					select: { userId: true },
+				},
 			},
-		},
-	});
-
-	const attendances = await prisma.electionAttendance.findMany({
-		where: {
-			electionId,
-			confirmedAt: { not: null },
-		},
-		select: { userId: true },
-	});
-	const votedIds = new Set(attendances.map((attendance) => attendance.userId));
-
-	const currentYear = new Date().getUTCFullYear();
-	const facultyBuckets = new Map<string, { eligible: number; voted: number }>();
-	const yearBuckets = new Map<number, { eligible: number; voted: number }>();
-	const campusBuckets = new Map<string, { eligible: number; voted: number }>();
-
-	for (const { user } of memberships) {
-		const didVote = votedIds.has(user.id);
-
-		if (user.course?.faculty) {
-			const bucket = facultyBuckets.get(user.course.faculty) ?? {
-				eligible: 0,
-				voted: 0,
-			};
-			bucket.eligible += 1;
-			if (didVote) bucket.voted += 1;
-			facultyBuckets.set(user.course.faculty, bucket);
+		});
+		if (!election) {
+			const error = { message: "Election not found." };
+			return c.json({ success: false, error }, 404);
 		}
 
-		if (user.courseStartDate) {
-			const startYear = new Date(user.courseStartDate).getUTCFullYear();
-			const level = currentYear - startYear + 1;
-			if (level >= 1 && level <= 10) {
-				const b = yearBuckets.get(level) ?? { eligible: 0, voted: 0 };
+		const votedIds = new Set(
+			election.attendances.map((attendance) => attendance.userId),
+		);
+
+		const currentYear = new Date().getUTCFullYear();
+		const facultyBuckets = new Map<
+			string,
+			{ eligible: number; voted: number }
+		>();
+		const yearBuckets = new Map<number, { eligible: number; voted: number }>();
+		const campusBuckets = new Map<
+			string,
+			{ eligible: number; voted: number }
+		>();
+
+		for (const { user } of election.club.memberships) {
+			const didVote = votedIds.has(user.id);
+
+			if (user.course?.faculty) {
+				const bucket = facultyBuckets.get(user.course.faculty) ?? {
+					eligible: 0,
+					voted: 0,
+				};
+				bucket.eligible += 1;
+				if (didVote) bucket.voted += 1;
+				facultyBuckets.set(user.course.faculty, bucket);
+			}
+
+			if (user.courseStartDate) {
+				const startYear = new Date(user.courseStartDate).getUTCFullYear();
+				const level = currentYear - startYear + 1;
+				if (level >= 1 && level <= 10) {
+					const b = yearBuckets.get(level) ?? { eligible: 0, voted: 0 };
+					b.eligible += 1;
+					if (didVote) b.voted += 1;
+					yearBuckets.set(level, b);
+				}
+			}
+
+			if (user.courseLocation) {
+				const b = campusBuckets.get(user.courseLocation) ?? {
+					eligible: 0,
+					voted: 0,
+				};
 				b.eligible += 1;
 				if (didVote) b.voted += 1;
-				yearBuckets.set(level, b);
+				campusBuckets.set(user.courseLocation, b);
 			}
 		}
 
-		if (user.courseLocation) {
-			const b = campusBuckets.get(user.courseLocation) ?? {
-				eligible: 0,
-				voted: 0,
-			};
-			b.eligible += 1;
-			if (didVote) b.voted += 1;
-			campusBuckets.set(user.courseLocation, b);
-		}
-	}
+		const faculty = {
+			key: "faculty" as const,
+			label: "Faculty",
+			description: "Turnout by faculty.",
+			buckets: [...facultyBuckets.entries()]
+				.sort(([a], [b]) => a.localeCompare(b))
+				.map(([name, v]) => ({
+					id: slugify(name),
+					label: name,
+					eligibleVoters: v.eligible,
+					actualVoters: v.voted,
+				})),
+		};
 
-	const faculty = {
-		key: "faculty" as const,
-		label: "Faculty",
-		description: "Turnout by faculty.",
-		buckets: [...facultyBuckets.entries()]
-			.sort(([a], [b]) => a.localeCompare(b))
-			.map(([name, v]) => ({
-				id: slugify(name),
-				label: name,
-				eligibleVoters: v.eligible,
-				actualVoters: v.voted,
-			})),
-	};
+		const yearLevel = {
+			key: "yearLevel" as const,
+			label: "Year Level",
+			description: "Turnout by year of study (derived from course start date).",
+			buckets: [...yearBuckets.entries()]
+				.sort(([a], [b]) => a - b)
+				.map(([level, v]) => ({
+					id: `year-${level}`,
+					label: yearLevelLabel(level),
+					eligibleVoters: v.eligible,
+					actualVoters: v.voted,
+				})),
+		};
 
-	const yearLevel = {
-		key: "yearLevel" as const,
-		label: "Year Level",
-		description: "Turnout by year of study (derived from course start date).",
-		buckets: [...yearBuckets.entries()]
-			.sort(([a], [b]) => a - b)
-			.map(([level, v]) => ({
-				id: `year-${level}`,
-				label: yearLevelLabel(level),
-				eligibleVoters: v.eligible,
-				actualVoters: v.voted,
-			})),
-	};
+		const campus = {
+			key: "campus" as const,
+			label: "Campus",
+			description: "Turnout by campus location.",
+			buckets: [...campusBuckets.entries()]
+				.sort(([a], [b]) => a.localeCompare(b))
+				.map(([location, v]) => ({
+					id: slugify(location),
+					label: location,
+					eligibleVoters: v.eligible,
+					actualVoters: v.voted,
+				})),
+		};
 
-	const campus = {
-		key: "campus" as const,
-		label: "Campus",
-		description: "Turnout by campus location.",
-		buckets: [...campusBuckets.entries()]
-			.sort(([a], [b]) => a.localeCompare(b))
-			.map(([location, v]) => ({
-				id: slugify(location),
-				label: location,
-				eligibleVoters: v.eligible,
-				actualVoters: v.voted,
-			})),
-	};
-
-	return c.json({ success: true, data: [faculty, yearLevel, campus] }, 200);
+		return c.json({ success: true, data: [faculty, yearLevel, campus] }, 200);
+	},
 });
-
-export default getDemographics;

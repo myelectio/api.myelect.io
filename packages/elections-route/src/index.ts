@@ -12,7 +12,7 @@ import endElection from "./routes/end-election";
 import getCandidate from "./routes/get-candidate";
 import getCandidates from "./routes/get-candidates";
 import getCryptography from "./routes/get-cryptography";
-import getDemographics from "./routes/get-demographics";
+import getElectionDemographics from "./routes/get-demographics";
 import getElection from "./routes/get-election";
 import getElections from "./routes/get-elections";
 import getPosition from "./routes/get-position";
@@ -43,6 +43,8 @@ export const electionRoutes = [
 	createCandidate,
 	updateCandidate,
 	deleteCandidate,
+
+	getElectionDemographics,
 ] as const;
 
 const elections = new OpenAPIHono()
@@ -55,7 +57,6 @@ const elections = new OpenAPIHono()
 	.route("/:electionId/start", startElection)
 	.route("/:electionId/end", endElection)
 	.route("/:electionId/results", getResults)
-	.route("/", getDemographics)
 
 	.route("/:electionId/request", requestToken)
 	.route("/:electionId/cast", castVote)
