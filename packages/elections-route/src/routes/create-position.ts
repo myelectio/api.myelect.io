@@ -24,9 +24,7 @@ const Response201JSONSchema = z.object({
 
 const ResponseErrorJSONSchema = z.object({
 	success: z.literal(false),
-	error: z.object({
-		message: z.string(),
-	}),
+	error: z.object({ message: z.string() }),
 });
 
 const route = createRoute({
@@ -35,8 +33,8 @@ const route = createRoute({
 	description:
 		"Creates a new position for a PENDING election. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
-	method: "post",
 	path: "/{electionId}/positions",
+	method: "post",
 	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		params: RequestParamSchema,

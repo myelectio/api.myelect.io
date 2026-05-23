@@ -1,9 +1,15 @@
+import { authMiddleware, requireAuth } from "@api.myelect.io/auth-middleware";
 import {
 	type DatabaseEnv,
+	databaseMiddleware,
 	ElectionStatus,
+	Prisma,
 } from "@api.myelect.io/database-middleware";
-import { ElectionCandidateSchema } from "@api.myelect.io/database-middleware/schemas";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import {
+	ElectionCandidateSchema,
+	UserSchema,
+} from "@api.myelect.io/database-middleware/schemas";
+import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ElectionIdSchema, ElectionPositionIdSchema } from "../schemas";
 
 const RequestParamSchema = z.object({
@@ -17,14 +23,15 @@ const RequestJSONSchema = ElectionCandidateSchema.omit({
 
 const Response201JSONSchema = z.object({
 	success: z.literal(true),
-	data: ElectionCandidateSchema,
+	data: ElectionCandidateSchema.omit({
+		positionId: true,
+		userId: true,
+	}).safeExtend({ user: UserSchema.pick({ firstName: true, lastName: true }) }),
 });
 
 const ResponseErrorJSONSchema = z.object({
 	success: z.literal(false),
-	error: z.object({
-		message: z.string(),
-	}),
+	error: z.object({ message: z.string() }),
 });
 
 const route = createRoute({
@@ -33,8 +40,9 @@ const route = createRoute({
 	description:
 		"Nominates a club member as a candidate for a position. Nominee must be a club member. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
+	path: "/{electionId}/positions/{positionId}/candidates",
 	method: "post",
-	path: "/",
+	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		params: RequestParamSchema,
 		body: {
@@ -90,69 +98,68 @@ const route = createRoute({
 	},
 });
 
-export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const { electionId, positionId } = c.req.valid("param");
-	const body = c.req.valid("json");
+export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
+	route,
+	handler: async (c) => {
+		const prisma = c.get("prisma");
+		const { electionId, positionId } = c.req.valid("param");
+		const body = c.req.valid("json");
 
-	const election = await prisma.election.findUnique({
-		where: { id: electionId },
-		select: { clubId: true, status: true },
-	});
-	if (!election) {
-		const error = { message: "Election not found." };
-		return c.json({ success: false, error }, 404);
-	}
-	if (election.status !== ElectionStatus.DRAFT) {
-		const error = {
-			message: "Cannot add candidates to a published election.",
-		};
-		return c.json({ success: false, error }, 400);
-	}
-
-	const position = await prisma.electionPosition.findFirst({
-		where: { id: positionId, electionId },
-	});
-	if (!position) {
-		const error = { message: "Position not found." };
-		return c.json({ success: false, error }, 404);
-	}
-
-	const membership = await prisma.clubMembership.findFirst({
-		where: { clubId: election.clubId, userId: body.userId },
-	});
-	if (!membership) {
-		const error = { message: "Nominee must be a member of the club" };
-		return c.json({ success: false, error }, 403);
-	}
-
-	const existing = await prisma.electionCandidate.findFirst({
-		where: { positionId, userId: body.userId },
-	});
-	if (existing) {
-		const error = { message: "User is already a candidate for this position" };
-		return c.json({ success: false, error }, 409);
-	}
-
-	const candidate = await prisma.electionCandidate.create({
-		data: {
-			positionId,
-			userId: body.userId,
-			manifesto: body.manifesto,
-		},
-		include: { user: true },
-	});
-	return c.json(
-		{
-			success: true,
-			data: {
-				...candidate,
-				positionId: ElectionCandidateSchema.shape.positionId.parse(
-					candidate.positionId,
-				),
-				userId: ElectionCandidateSchema.shape.userId.parse(candidate.userId),
+		const election = await prisma.election.findUnique({
+			where: { id: electionId },
+			select: {
+				clubId: true,
+				status: true,
+				club: {
+					select: {
+						_count: {
+							select: { memberships: { where: { userId: body.userId } } },
+						},
+					},
+				},
+				_count: { select: { positions: { where: { id: positionId } } } },
 			},
-		},
-		201,
-	);
+		});
+		if (!election) {
+			const error = { message: "Election not found." };
+			return c.json({ success: false, error }, 404);
+		}
+		if (election.status !== ElectionStatus.DRAFT) {
+			const error = {
+				message: "Cannot add candidates to a published election.",
+			};
+			return c.json({ success: false, error }, 400);
+		}
+		if (!election._count.positions) {
+			const error = { message: "Position not found." };
+			return c.json({ success: false, error }, 404);
+		}
+		if (!election.club._count.memberships) {
+			const error = { message: "Nominee must be a member of the club" };
+			return c.json({ success: false, error }, 403);
+		}
+
+		const candidate = await prisma.electionCandidate
+			.create({
+				data: {
+					...body,
+					positionId,
+				},
+				include: { user: { select: { firstName: true, lastName: true } } },
+				omit: { positionId: true, userId: true },
+			})
+			.catch((e) =>
+				e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002"
+					? null
+					: Promise.reject(e),
+			);
+		if (!candidate) {
+			const error = {
+				message: "User is already a candidate for this position",
+			};
+			return c.json({ success: false, error }, 409);
+		}
+
+		return c.json({ success: true, data: candidate }, 201);
+	},
 });

@@ -1,9 +1,11 @@
+import { authMiddleware, requireAuth } from "@api.myelect.io/auth-middleware";
 import {
 	type DatabaseEnv,
+	databaseMiddleware,
 	ElectionStatus,
 } from "@api.myelect.io/database-middleware";
 import { ElectionSchema } from "@api.myelect.io/database-middleware/schemas";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import { ElectionIdSchema } from "../schemas";
 
 const RequestParamSchema = z.object({
@@ -30,14 +32,12 @@ const RequestJSONSchema = ElectionSchema.omit({
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
-	data: ElectionSchema,
+	data: ElectionSchema.omit({ id: true }),
 });
 
 const Response400JSONSchema = z.object({
 	success: z.literal(false),
-	error: z.object({
-		message: z.string(),
-	}),
+	error: z.object({ message: z.string() }),
 });
 
 const route = createRoute({
@@ -46,8 +46,9 @@ const route = createRoute({
 	description:
 		"Updates title or description of a PENDING election. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
+	path: "/{electionId}",
 	method: "patch",
-	path: "/",
+	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		params: RequestParamSchema,
 		body: {
@@ -87,41 +88,43 @@ const route = createRoute({
 	},
 });
 
-export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const { electionId } = c.req.valid("param");
+export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
+	route,
+	handler: async (c) => {
+		const prisma = c.get("prisma");
+		const { electionId } = c.req.valid("param");
 
-	const election = await prisma.election.findUnique({
-		where: { id: electionId },
-	});
-	if (!election) {
-		const error = { message: "Election not found" };
-		return c.json({ success: false, error }, 404);
-	}
+		let election = await prisma.election.findUnique({
+			where: { id: electionId },
+		});
+		if (!election) {
+			const error = { message: "Election not found" };
+			return c.json({ success: false, error }, 404);
+		}
+		switch (election.status) {
+			case ElectionStatus.ACTIVE:
+			case ElectionStatus.ENDED: {
+				const error = {
+					message: "Cannot update elections of an active or ended election",
+				};
+				return c.json({ success: false, error }, 400);
+			}
+		}
 
-	if (
-		election.status === ElectionStatus.ACTIVE ||
-		election.status === ElectionStatus.ENDED
-	) {
-		const error = {
-			message: "Cannot update elections of an active or ended election",
-		};
-		return c.json({ success: false, error }, 400);
-	}
+		election = await prisma.election.update({
+			where: { id: electionId },
+			data: c.req.valid("json"),
+		});
 
-	const updatedElection = await prisma.election.update({
-		where: { id: electionId },
-		data: c.req.valid("json"),
-	});
-	return c.json(
-		{
-			success: true,
-			data: {
-				...updatedElection,
-				id: ElectionSchema.shape.id.parse(updatedElection.id),
-				clubId: ElectionSchema.shape.clubId.parse(updatedElection.clubId),
+		return c.json(
+			{
+				success: true,
+				data: {
+					...election,
+					clubId: ElectionSchema.shape.clubId.parse(election.clubId),
+				},
 			},
-		},
-		200,
-	);
+			200,
+		);
+	},
 });

@@ -9,11 +9,13 @@ import deleteCandidate from "./routes/delete-candidate";
 import deleteElection from "./routes/delete-election";
 import deletePosition from "./routes/delete-position";
 import endElection from "./routes/end-election";
+import getCandidate from "./routes/get-candidate";
 import getCandidates from "./routes/get-candidates";
 import getCryptography from "./routes/get-cryptography";
 import getDemographics from "./routes/get-demographics";
 import getElection from "./routes/get-election";
 import getElections from "./routes/get-elections";
+import getPosition from "./routes/get-position";
 import getPositions from "./routes/get-positions";
 import getResults from "./routes/get-results";
 import requestToken from "./routes/request-token";
@@ -27,7 +29,20 @@ export const electionRoutes = [
 	getElections,
 	getElection,
 	createElection,
+	updateElection,
+	deleteElection,
+
+	getPositions,
+	getPosition,
 	createPosition,
+	updatePosition,
+	deletePosition,
+
+	getCandidates,
+	getCandidate,
+	createCandidate,
+	updateCandidate,
+	deleteCandidate,
 ] as const;
 
 const elections = new OpenAPIHono()
@@ -36,28 +51,11 @@ const elections = new OpenAPIHono()
 	.use(authMiddleware)
 	.use(requireAuth)
 
-	.route("/:electionId", updateElection)
-	.route("/:electionId", deleteElection)
 	.route("/:electionId/cryptography", getCryptography)
 	.route("/:electionId/start", startElection)
 	.route("/:electionId/end", endElection)
 	.route("/:electionId/results", getResults)
 	.route("/", getDemographics)
-
-	.route("/:electionId/positions", getPositions)
-	.route("/:electionId/positions/:positionId", updatePosition)
-	.route("/:electionId/positions/:positionId", deletePosition)
-
-	.route("/:electionId/positions/:positionId/candidates", getCandidates)
-	.route("/:electionId/positions/:positionId/candidates", createCandidate)
-	.route(
-		"/:electionId/positions/:positionId/candidates/:userId",
-		updateCandidate,
-	)
-	.route(
-		"/:electionId/positions/:positionId/candidates/:userId",
-		deleteCandidate,
-	)
 
 	.route("/:electionId/request", requestToken)
 	.route("/:electionId/cast", castVote)

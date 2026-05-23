@@ -26,8 +26,8 @@ const route = createRoute({
 	description:
 		"Returns all elections for clubs the authenticated user is a member of.",
 	tags: ["elections"],
-	method: "get",
 	path: "/",
+	method: "get",
 	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		query: RequestQuerySchema,
@@ -62,6 +62,7 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 				},
 			},
 		});
+
 		return c.json(
 			{
 				success: true,

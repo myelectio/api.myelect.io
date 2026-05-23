@@ -37,9 +37,7 @@ const Response201JSONSchema = z.object({
 
 const ResponseErrorJSONSchema = z.object({
 	success: z.literal(false),
-	error: z.object({
-		message: z.string(),
-	}),
+	error: z.object({ message: z.string() }),
 });
 
 const route = createRoute({
@@ -47,8 +45,8 @@ const route = createRoute({
 	summary: "Create election",
 	description: "Creates a new election in PENDING state.",
 	tags: ["elections"],
-	method: "post",
 	path: "/",
+	method: "post",
 	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		body: {

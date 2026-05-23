@@ -17,14 +17,14 @@ const RequestParamSchema = z.object({
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
-	data: ElectionSchema.safeExtend({ canCastVote: z.boolean() }),
+	data: ElectionSchema.omit({ id: true }).safeExtend({
+		canCastVote: z.boolean(),
+	}),
 });
 
 const Response404JSONSchema = z.object({
 	success: z.literal(false),
-	error: z.object({
-		message: z.string(),
-	}),
+	error: z.object({ message: z.string() }),
 });
 
 const route = createRoute({
@@ -32,8 +32,8 @@ const route = createRoute({
 	summary: "Get election",
 	description: "Returns a single election with its derived status field.",
 	tags: ["elections"],
-	method: "get",
 	path: "/{electionId}",
+	method: "get",
 	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		params: RequestParamSchema,
@@ -71,27 +71,30 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 				id: electionId,
 				club: { memberships: { some: { userId: user.id } } },
 			},
+			include: {
+				_count: {
+					select: {
+						attendances: {
+							where: { userId: user.id, confirmedAt: { not: null } },
+						},
+					},
+				},
+			},
+			omit: { id: true },
 		});
 		if (!election) {
 			const error = { message: "Election not found." };
 			return c.json({ success: false, error }, 404);
 		}
 
-		const hasAttandance = await prisma.electionAttendance
-			.count({
-				where: { userId: user.id, electionId, confirmedAt: { not: null } },
-				take: 1,
-			})
-			.then(Boolean);
-
+		const { _count, ...data } = election;
 		return c.json(
 			{
 				success: true,
 				data: {
-					...election,
-					id: ElectionSchema.shape.id.parse(election.id),
+					...data,
 					clubId: ElectionSchema.shape.clubId.parse(election.clubId),
-					canCastVote: !hasAttandance,
+					canCastVote: !_count.attendances,
 				},
 			},
 			200,

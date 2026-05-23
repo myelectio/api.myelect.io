@@ -1,12 +1,15 @@
+import { authMiddleware, requireAuth } from "@api.myelect.io/auth-middleware";
 import {
 	type DatabaseEnv,
+	databaseMiddleware,
 	ElectionStatus,
+	Prisma,
 } from "@api.myelect.io/database-middleware";
 import {
 	ElectionCandidateSchema,
 	UserSchema,
 } from "@api.myelect.io/database-middleware/schemas";
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
 import {
 	ElectionIdSchema,
 	ElectionPositionIdSchema,
@@ -26,14 +29,15 @@ const RequestJSONSchema = ElectionCandidateSchema.omit({
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
-	data: ElectionCandidateSchema,
+	data: ElectionCandidateSchema.omit({
+		positionId: true,
+		userId: true,
+	}).safeExtend({ user: UserSchema.pick({ firstName: true, lastName: true }) }),
 });
 
 const ResponseErrorJSONSchema = z.object({
 	success: z.literal(false),
-	error: z.object({
-		message: z.string(),
-	}),
+	error: z.object({ message: z.string() }),
 });
 
 const route = createRoute({
@@ -42,8 +46,9 @@ const route = createRoute({
 	description:
 		"Updates a candidate's manifesto. Blocked once election is ACTIVE or ENDED.",
 	tags: ["elections"],
+	path: "/{electionId}/positions/{positionId}/candidates/{userId}",
 	method: "patch",
-	path: "/",
+	middleware: [databaseMiddleware, authMiddleware, requireAuth] as const,
 	request: {
 		params: RequestParamSchema,
 		body: {
@@ -83,52 +88,47 @@ const route = createRoute({
 	},
 });
 
-export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
-	const prisma = c.get("prisma");
-	const { electionId, positionId, userId } = c.req.valid("param");
+export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
+	route,
+	handler: async (c) => {
+		const prisma = c.get("prisma");
+		const { electionId, positionId, userId } = c.req.valid("param");
 
-	const election = await prisma.election.findUnique({
-		where: { id: electionId },
-	});
-	if (!election) {
-		const error = { message: "Election not found." };
-		return c.json({ success: false, error }, 404);
-	}
-	if (election.status !== ElectionStatus.DRAFT) {
-		const error = {
-			message: "Cannot update candidates of a published election.",
-		};
-		return c.json({ success: false, error }, 400);
-	}
+		const election = await prisma.election.findUnique({
+			where: { id: electionId },
+			select: { status: true },
+		});
+		if (!election) {
+			const error = { message: "Election not found." };
+			return c.json({ success: false, error }, 404);
+		}
+		if (election.status !== ElectionStatus.DRAFT) {
+			const error = {
+				message: "Cannot update candidates of a published election.",
+			};
+			return c.json({ success: false, error }, 400);
+		}
 
-	const candidate = await prisma.electionCandidate.findFirst({
-		where: { positionId, userId },
-	});
-	if (!candidate) {
-		const error = { message: "Candidate not found." };
-		return c.json({ success: false, error }, 404);
-	}
-
-	const data = await prisma.electionCandidate.update({
-		where: { positionId_userId: { positionId, userId } },
-		data: c.req.valid("json"),
-		include: { user: true },
-	});
-	return c.json(
-		{
-			success: true,
-			data: {
-				...data,
-				positionId: ElectionCandidateSchema.shape.positionId.parse(
-					data.positionId,
-				),
-				userId: ElectionCandidateSchema.shape.userId.parse(data.userId),
-				user: {
-					...data.user,
-					id: UserSchema.shape.id.parse(data.user.id),
+		const candidate = await prisma.electionCandidate
+			.update({
+				where: {
+					positionId_userId: { positionId, userId },
+					position: { electionId },
 				},
-			},
-		},
-		200,
-	);
+				data: c.req.valid("json"),
+				include: { user: { select: { firstName: true, lastName: true } } },
+				omit: { positionId: true, userId: true },
+			})
+			.catch((e) =>
+				e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025"
+					? null
+					: Promise.reject(e),
+			);
+		if (!candidate) {
+			const error = { message: "Candidate not found." };
+			return c.json({ success: false, error }, 404);
+		}
+
+		return c.json({ success: true, data: candidate }, 200);
+	},
 });
