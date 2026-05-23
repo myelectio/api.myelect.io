@@ -23,9 +23,9 @@ const Response200JSONSchema = z.object({
 	success: z.literal(true),
 	data: z.array(
 		ClubSchema.safeExtend({
-			_count: {
+			_count: z.object({
 				memberships: z.int(),
-			},
+			}),
 			memberships: z.array(
 				ClubMembershipSchema.pick({
 					userId: true,
