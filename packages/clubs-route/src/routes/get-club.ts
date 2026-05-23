@@ -4,6 +4,7 @@ import {
 	requireAuth,
 } from "@api.myelect.io/auth-middleware";
 import {
+	ClubStatus,
 	type DatabaseEnv,
 	databaseMiddleware,
 } from "@api.myelect.io/database-middleware";
@@ -63,9 +64,20 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 	handler: async (c) => {
 		const { clubId } = c.req.valid("param");
 		const prisma = c.get("prisma");
+		const user = c.get("user");
 
 		const club = await prisma.club.findUnique({
-			where: { id: clubId },
+			where: {
+				id: clubId,
+				...(!user.isSuperAdmin && {
+					status: ClubStatus.ACTIVE,
+					memberships: {
+						some: {
+							userId: user.id,
+						},
+					},
+				}),
+			},
 		});
 		if (!club) {
 			const error = { message: "Club not found." };

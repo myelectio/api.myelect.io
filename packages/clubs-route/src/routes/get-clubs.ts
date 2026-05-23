@@ -10,6 +10,7 @@ import {
 } from "@api.myelect.io/database-middleware";
 import {
 	ClubMembershipRoleSchema,
+	ClubMembershipSchema,
 	ClubSchema,
 } from "@api.myelect.io/database-middleware/schemas";
 import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
@@ -20,7 +21,19 @@ const RequestQuerySchema = z.object({
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
-	data: z.array(ClubSchema),
+	data: z.array(
+		ClubSchema.safeExtend({
+			_count: {
+				memberships: z.int(),
+			},
+			memberships: z.array(
+				ClubMembershipSchema.pick({
+					userId: true,
+					role: true,
+				}),
+			),
+		}),
+	),
 });
 
 const route = createRoute({
@@ -59,21 +72,37 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 						status: ClubStatus.ACTIVE,
 						memberships: {
 							some: {
-								userId: c.get("user").id,
+								userId: user.id,
 								role: as,
 							},
 						},
 					}
-				: {
-						...(!user.isSuperAdmin && {
+				: !user.isSuperAdmin
+					? {
 							status: ClubStatus.ACTIVE,
 							memberships: {
 								some: {
-									userId: c.get("user").id,
+									userId: user.id,
 								},
 							},
-						}),
+						}
+					: {},
+			include: {
+				_count: {
+					select: {
+						memberships: true,
 					},
+				},
+				memberships: {
+					where: {
+						userId: user.id,
+					},
+					select: {
+						userId: true,
+						role: true,
+					},
+				},
+			},
 		});
 		return c.json(
 			{
@@ -81,6 +110,10 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 				data: clubs.map((club) => ({
 					...club,
 					id: ClubSchema.shape.id.parse(club.id),
+					memberships: club.memberships.map((membership) => ({
+						...membership,
+						userId: ClubMembershipSchema.shape.userId.parse(membership.userId),
+					})),
 				})),
 			},
 			200,

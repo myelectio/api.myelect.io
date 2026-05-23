@@ -47,7 +47,7 @@
 		"@myelect.io/api-notifications": "workspace:*",
 		"@myelect.io/api-settings": "workspace:*",
 		"@myelect.io/api-users": "workspace:*",
-		"@scalar/client-side-rendering": "^0.1.9",
+		"@scalar/client-side-rendering": "^0.1.11",
 		"hono": "catalog:",
 		"zod": "catalog:"
 	},
@@ -60,7 +60,7 @@
 		"tsdown": "^0.22.0",
 		"typescript": "catalog:",
 		"vite": "catalog:",
-		"vitest": "^4.1.6",
+		"vitest": "^4.1.7",
 		"wrangler": "catalog:",
 		"zod": "catalog:"
 	},

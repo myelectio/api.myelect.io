@@ -55,7 +55,7 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 
 	const election = await prisma.election.findUnique({
 		where: { id: electionId },
-		include: {
+		select: {
 			positions: {
 				orderBy: { order: "asc" },
 			},

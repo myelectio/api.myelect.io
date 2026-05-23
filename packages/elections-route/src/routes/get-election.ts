@@ -79,7 +79,7 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 
 		const hasAttandance = await prisma.electionAttendance
 			.count({
-				where: { userId: user.id, confirmedAt: { not: null } },
+				where: { userId: user.id, electionId, confirmedAt: { not: null } },
 				take: 1,
 			})
 			.then(Boolean);
