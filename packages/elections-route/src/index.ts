@@ -18,6 +18,7 @@ import getElections from "./routes/get-elections";
 import getPosition from "./routes/get-position";
 import getPositions from "./routes/get-positions";
 import getResults from "./routes/get-results";
+import getTimelineStatistics from "./routes/get-timeline-statistics";
 import requestToken from "./routes/request-token";
 import startElection from "./routes/start-election";
 import updateCandidate from "./routes/update-candidate";
@@ -45,6 +46,7 @@ export const electionRoutes = [
 	deleteCandidate,
 
 	getElectionDemographics,
+	getTimelineStatistics,
 ] as const;
 
 const elections = new OpenAPIHono()

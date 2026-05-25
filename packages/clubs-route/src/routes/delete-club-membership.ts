@@ -15,7 +15,7 @@ const RequestParamSchema = z.object({
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
-	data: ClubMembershipSchema,
+	data: ClubMembershipSchema.omit({ clubId: true, userId: true }),
 });
 
 const Response400JSONSchema = z.object({
@@ -59,12 +59,11 @@ const route = createRoute({
 export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
 	route,
 	handler: async (c) => {
-		const { clubId, userId } = c.req.valid("param");
 		const prisma = c.get("prisma");
-
 		const membership = await prisma.clubMembership
 			.delete({
-				where: { clubId_userId: { clubId, userId } },
+				where: { clubId_userId: c.req.valid("param") },
+				omit: { clubId: true, userId: true },
 			})
 			.catch((e) =>
 				e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025"
@@ -75,16 +74,6 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
 			const error = { message: "Club membership not found" };
 			return c.json({ success: false, error }, 404);
 		}
-		return c.json(
-			{
-				success: true,
-				data: {
-					...membership,
-					clubId: ClubMembershipSchema.shape.clubId.parse(membership.clubId),
-					userId: ClubMembershipSchema.shape.userId.parse(membership.userId),
-				},
-			},
-			200,
-		);
+		return c.json({ success: true, data: membership }, 200);
 	},
 });

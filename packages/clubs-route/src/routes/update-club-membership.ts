@@ -19,14 +19,12 @@ const RequestJSONSchema = ClubMembershipSchema.omit({
 
 const Response200JSONSchema = z.object({
 	success: z.literal(true),
-	data: ClubMembershipSchema,
+	data: ClubMembershipSchema.omit({ clubId: true, userId: true }),
 });
 
 const Response400JSONSchema = z.object({
 	success: z.literal(false),
-	error: z.object({
-		message: z.string(),
-	}),
+	error: z.object({ message: z.string() }),
 });
 
 const route = createRoute({
@@ -82,41 +80,22 @@ const route = createRoute({
 export default defineOpenAPIRoute<typeof route, DatabaseEnv & RequireAuthEnv>({
 	route,
 	handler: async (c) => {
-		const user = c.get("user");
-		if (!user.isSuperAdmin) {
-			const error = {
-				message: "Only super admins can update club memberships.",
-			};
-			return c.json({ success: false, error }, 403);
-		}
-
-		const body = await c.req.valid("json");
-
 		const prisma = c.get("prisma");
-		const updated = await prisma.clubMembership
+		const membership = await prisma.clubMembership
 			.update({
 				where: { clubId_userId: c.req.valid("param") },
-				data: body,
+				data: c.req.valid("json"),
+				omit: { clubId: true, userId: true },
 			})
 			.catch((e) =>
 				e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025"
 					? null
 					: Promise.reject(e),
 			);
-		if (!updated) {
+		if (!membership) {
 			const error = { message: "Club membership not found." };
 			return c.json({ success: false, error }, 404);
 		}
-		return c.json(
-			{
-				success: true,
-				data: {
-					...updated,
-					clubId: ClubMembershipSchema.shape.clubId.parse(updated.clubId),
-					userId: ClubMembershipSchema.shape.userId.parse(updated.userId),
-				},
-			},
-			200,
-		);
+		return c.json({ success: true, data: membership }, 200);
 	},
 });

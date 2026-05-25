@@ -92,10 +92,9 @@ const addClubMembership = new OpenAPIHono<DatabaseEnv>().openapi(
 	route,
 	async (c) => {
 		const { clubId } = c.req.valid("param");
+		const body = c.req.valid("json");
+
 		const prisma = c.get("prisma");
-
-		const body = await c.req.valid("json");
-
 		const club = await prisma.club.findUnique({
 			where: { id: clubId },
 		});
