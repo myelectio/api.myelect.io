@@ -201,11 +201,7 @@ async function computeElectionResults(
 
 	// Notify once after all positions are processed, not per position
 	const notificationService = new NotificationService(prisma, resend);
-	await notificationService.notifyResultsAvailable(
-		electionId,
-		election.title,
-		election.clubId,
-	);
+	await notificationService.notifyResultsAvailable(election, election.clubId);
 }
 
 // ---------------------------

@@ -6,6 +6,7 @@ import {
 	BallotSchema,
 	BallotVoteSchema,
 } from "@api.myelect.io/database-middleware/schemas";
+import { notificationMiddleware } from "@api.myelect.io/notification-middleware";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { validateVotes } from "../lib/ballot-utils";
 import { hashValue } from "../lib/crypto";
@@ -37,6 +38,7 @@ const route = createRoute({
 	tags: ["voting"],
 	method: "post",
 	path: "/",
+	middleware: [notificationMiddleware] as const,
 	request: {
 		body: {
 			content: {
@@ -127,20 +129,19 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 		return c.json({ success: false, error }, 400);
 	}
 
-	const now = new Date();
-
 	const attendance = await prisma.electionAttendance.findFirst({
 		where: { voterHash: session.voterHash },
-		select: {
-			electionId: true,
-			userId: true,
-		},
+		select: { electionId: true, userId: true },
 	});
 
 	if (!attendance) {
-		const error = { message: "Voting session is corrupted" };
-		return c.json({ success: false, error }, 500);
+		return c.json(
+			{ success: false, error: { message: "Voting session is corrupted" } },
+			500,
+		);
 	}
+
+	const now = new Date();
 
 	const [ballot] = await prisma.$transaction([
 		prisma.ballot.create({
@@ -167,6 +168,13 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 			data: { usedAt: now, voterHash: null },
 		}),
 	]);
+
+	const notificationService = c.get("notificationService");
+	await notificationService.notifyVoteConfirmed(
+		attendance.userId,
+		{ id: session.election.id, title: session.election.title },
+		session.election.clubId,
+	);
 
 	return c.json(
 		{

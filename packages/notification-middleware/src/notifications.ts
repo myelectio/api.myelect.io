@@ -65,8 +65,7 @@ export default class NotificationService {
 	}
 
 	async notifyResultsAvailable(
-		electionId: number,
-		electionTitle: string,
+		election: Pick<Election, "id" | "title">,
 		clubId: number,
 	) {
 		// Notify all club members
@@ -88,22 +87,24 @@ export default class NotificationService {
 					userId: m.user.id,
 					type: NotificationType.RESULTS_AVAILABLE,
 					title: "Results Available",
-					body: `Results for "${electionTitle}" are now available.`,
-					metadata: { electionId },
+					body: `Results for "${election.title}" are now available.`,
+					metadata: { electionId: election.id },
 				})),
 			),
-			memberships.map((membership) => ({
-				to: membership.user.email,
-				template: {
-					id: "52943ec9-cc8e-4afd-a5f2-5cf47f2246d1",
-					variables: {
-						userFirstName: membership.user.firstName,
-						electionId,
-						electionTitle,
-						clubName: club?.name ?? `Club #${clubId}`,
+			this.resend.batch.send(
+				memberships.map((membership) => ({
+					to: membership.user.email,
+					template: {
+						id: "52943ec9-cc8e-4afd-a5f2-5cf47f2246d1",
+						variables: {
+							userFirstName: membership.user.firstName,
+							electionId: election.id,
+							electionTitle: election.title,
+							clubName: club?.name ?? `Club #${clubId}`,
+						},
 					},
-				},
-			})),
+				})),
+			),
 		]);
 	}
 
@@ -155,11 +156,27 @@ export default class NotificationService {
 	async notifyVoteConfirmed(
 		userId: number,
 		election: Pick<Election, "id" | "title">,
+		clubId: number,
 	) {
-		const user = await this.prisma.user.findUniqueOrThrow({
-			where: { id: userId },
-			select: { email: true },
-		});
+		const [user, club, attendance] = await Promise.all([
+			this.prisma.user.findUniqueOrThrow({
+				where: { id: userId },
+				select: { email: true, firstName: true },
+			}),
+			this.prisma.club.findUniqueOrThrow({
+				where: { id: clubId },
+				select: { name: true },
+			}),
+			this.prisma.electionAttendance.findUniqueOrThrow({
+				where: {
+					electionId_userId: {
+						electionId: election.id,
+						userId: userId,
+					},
+				},
+				select: { confirmedAt: true },
+			}),
+		]);
 		await Promise.allSettled([
 			this.createNotification({
 				userId,
@@ -171,7 +188,17 @@ export default class NotificationService {
 			this.resend.emails.send({
 				to: user.email,
 				template: {
-					id: "vote-confirmation",
+					id: "0bc5a108-dc01-49ba-b1d1-ec44a489fdc4",
+					variables: {
+						userFirstName: user.firstName,
+						electionTitle: election.title,
+						clubName: club.name,
+						confirmedAt:
+							attendance.confirmedAt?.toLocaleTimeString("en-AU", {
+								dateStyle: "full",
+								timeStyle: "long",
+							}) ?? "",
+					},
 				},
 			}),
 		]);
