@@ -53,7 +53,7 @@ export default class NotificationService {
 							electionTitle: election.title,
 							clubName: club?.name ?? `Club #${clubId}`,
 							electionEndedAt:
-								election.endedAt?.toLocaleTimeString("en-AU", {
+								election.endedAt?.toLocaleString("en-AU", {
 									dateStyle: "full",
 									timeStyle: "long",
 								}) ?? "",
@@ -194,7 +194,7 @@ export default class NotificationService {
 						electionTitle: election.title,
 						clubName: club.name,
 						confirmedAt:
-							attendance.confirmedAt?.toLocaleTimeString("en-AU", {
+							attendance.confirmedAt?.toLocaleString("en-AU", {
 								dateStyle: "full",
 								timeStyle: "long",
 							}) ?? "",

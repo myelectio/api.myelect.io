@@ -58,18 +58,10 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
 		const prisma = c.get("prisma");
 		const { electionId } = c.req.valid("param");
 
-		const election = await prisma.election.findUnique({
-			where: { id: electionId },
-			select: {
-				positions: {
-					orderBy: { order: "asc" },
-					omit: {
-						electionId: true,
-					},
-				},
-			},
-		});
-		if (!election) {
+		const positions = await prisma.election
+			.findUnique({ where: { id: electionId } })
+			.positions({ orderBy: { order: "asc" }, omit: { electionId: true } });
+		if (!positions) {
 			const error = { message: "Election not found." };
 			return c.json({ success: false, error }, 404);
 		}
@@ -77,7 +69,7 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
 		return c.json(
 			{
 				success: true,
-				data: election.positions.map((position) => ({
+				data: positions.map((position) => ({
 					...position,
 					id: ElectionPositionSchema.shape.id.parse(position.id),
 				})),
