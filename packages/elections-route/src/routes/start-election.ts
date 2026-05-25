@@ -90,11 +90,7 @@ export default new OpenAPIHono<DatabaseEnv>().openapi(route, async (c) => {
 
 	const notificationService = c.get("notificationService");
 	c.executionCtx.waitUntil(
-		notificationService.notifyElectionStarted(
-			election.id,
-			election.title,
-			election.clubId,
-		),
+		notificationService.notifyElectionStarted(election, election.clubId),
 	);
 
 	return c.json(

@@ -60,11 +60,7 @@ async function startElections(
 		await Promise.all(
 			elections.map((e) => {
 				console.log(`[scheduler] Election ${e.id} started`);
-				return notificationService.notifyElectionStarted(
-					e.id,
-					e.title,
-					e.clubId,
-				);
+				return notificationService.notifyElectionStarted(e, e.clubId);
 			}),
 		);
 	} catch (error) {

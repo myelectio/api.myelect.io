@@ -16,31 +16,51 @@ export default class NotificationService {
 	}
 
 	async notifyElectionStarted(
-		electionId: number,
-		electionTitle: string,
+		election: Pick<Election, "id" | "title" | "endedAt">,
 		clubId: number,
 	) {
 		// Notify all club members
-		const memberships = await this.prisma.clubMembership.findMany({
-			where: { clubId },
-			select: { user: { select: { id: true, email: true } } },
-		});
+		const [club, memberships] = await Promise.all([
+			this.prisma.club.findUnique({
+				where: { id: clubId },
+				select: { name: true },
+			}),
+			this.prisma.clubMembership.findMany({
+				where: { clubId },
+				select: {
+					user: { select: { id: true, email: true, firstName: true } },
+				},
+			}),
+		]);
 		await Promise.allSettled([
 			this.createManyNotifications(
 				memberships.map((membership) => ({
 					userId: membership.user.id,
 					type: NotificationType.ELECTION_STARTED,
 					title: "Election Started",
-					body: `The election "${electionTitle}" has started. Cast your vote now.`,
-					metadata: { electionId },
+					body: `The election "${election.title}" has started. Cast your vote now.`,
+					metadata: { electionId: election.id },
 				})),
 			),
-			this.resend.emails.send({
-				to: memberships.map((membership) => membership.user.email),
-				template: {
-					id: "election-voting",
-				},
-			}),
+			this.resend.batch.send(
+				memberships.map((membership) => ({
+					to: membership.user.email,
+					template: {
+						id: "d4a08fa8-cd66-453e-9fb5-6ebbd4d2372d",
+						variables: {
+							userFirstName: membership.user.firstName,
+							electionId: election.id,
+							electionTitle: election.title,
+							clubName: club?.name ?? `Club #${clubId}`,
+							electionEndedAt:
+								election.endedAt?.toLocaleTimeString("en-AU", {
+									dateStyle: "full",
+									timeStyle: "long",
+								}) ?? "",
+						},
+					},
+				})),
+			),
 		]);
 	}
 
@@ -50,10 +70,18 @@ export default class NotificationService {
 		clubId: number,
 	) {
 		// Notify all club members
-		const memberships = await this.prisma.clubMembership.findMany({
-			where: { clubId },
-			select: { user: { select: { id: true, email: true } } },
-		});
+		const [club, memberships] = await Promise.all([
+			this.prisma.club.findUnique({
+				where: { id: clubId },
+				select: { name: true },
+			}),
+			this.prisma.clubMembership.findMany({
+				where: { clubId },
+				select: {
+					user: { select: { id: true, email: true, firstName: true } },
+				},
+			}),
+		]);
 		await Promise.allSettled([
 			this.createManyNotifications(
 				memberships.map((m) => ({
@@ -64,24 +92,30 @@ export default class NotificationService {
 					metadata: { electionId },
 				})),
 			),
-			this.resend.emails.send({
-				to: memberships.map((m) => m.user.email),
+			memberships.map((membership) => ({
+				to: membership.user.email,
 				template: {
-					id: "election-result",
+					id: "52943ec9-cc8e-4afd-a5f2-5cf47f2246d1",
+					variables: {
+						userFirstName: membership.user.firstName,
+						electionId,
+						electionTitle,
+						clubName: club?.name ?? `Club #${clubId}`,
+					},
 				},
-			}),
+			})),
 		]);
 	}
 
 	async notifyEscalationResolved(
 		requestId: number,
 		userId: number,
-		club: Pick<Club, "name">,
+		club: Pick<Club, "id" | "name">,
 		approved: boolean,
 	) {
-		const { email } = await this.prisma.user.findUniqueOrThrow({
+		const user = await this.prisma.user.findUniqueOrThrow({
 			where: { id: userId },
-			select: { email: true },
+			select: { email: true, firstName: true },
 		});
 		await Promise.allSettled([
 			this.createNotification({
@@ -96,9 +130,16 @@ export default class NotificationService {
 				metadata: { requestId },
 			}),
 			this.resend.emails.send({
-				to: email,
+				to: user.email,
 				template: {
-					id: "request-access",
+					id: approved
+						? "d34357e2-97a2-42b0-9254-6f4cbbf9fd72"
+						: "fa50eb21-accf-4795-a156-04b329174fa7",
+					variables: {
+						userFirstName: user.firstName,
+						clubId: club.id,
+						clubName: club.name,
+					},
 				},
 			}),
 		]);
