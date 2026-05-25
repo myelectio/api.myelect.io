@@ -16,7 +16,7 @@ const Response200JSONSchema = z.object({
 	data: z.array(ElectionPositionSchema.omit({ electionId: true })),
 });
 
-const ResponseErrorJSONSchema = z.object({
+const Response404JSONSchema = z.object({
 	success: z.literal(false),
 	error: z.object({ message: z.string() }),
 });
@@ -45,7 +45,7 @@ const route = createRoute({
 			description: "Election not found.",
 			content: {
 				"application/json": {
-					schema: ResponseErrorJSONSchema,
+					schema: Response404JSONSchema,
 				},
 			},
 		},
