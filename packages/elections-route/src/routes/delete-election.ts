@@ -81,7 +81,13 @@ export default defineOpenAPIRoute<typeof route, DatabaseEnv>({
 			return c.json({ success: false, error }, 400);
 		}
 
-		await prisma.election.delete({ where: { id: electionId } });
+		await prisma.$transaction([
+			prisma.electionCandidate.deleteMany({
+				where: { position: { electionId } },
+			}),
+			prisma.electionPosition.deleteMany({ where: { electionId } }),
+			prisma.election.delete({ where: { id: electionId } }),
+		]);
 		return c.json(
 			{
 				success: true,
