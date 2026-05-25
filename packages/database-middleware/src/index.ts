@@ -10,17 +10,13 @@ export type DatabaseEnv = {
 	};
 };
 
-export const databaseMiddleware = (() => {
-	let prisma: PrismaClient;
-
-	return createMiddleware<DatabaseEnv>(async (c, next) => {
-		if (!prisma) {
-			if (!c.env.DATABASE) throw new Error("Missing DATABASE binding.");
-			prisma = createPrisma(c.env.DATABASE);
-		}
+export const databaseMiddleware = createMiddleware<DatabaseEnv>(
+	async (c, next) => {
+		if (!c.env.DATABASE) throw new Error("Missing DATABASE binding.");
+		const prisma = createPrisma(c.env.DATABASE);
 		c.set("prisma", prisma);
 		await next();
-	});
-})();
+	},
+);
 
 export * from "@api.myelect.io/database";
